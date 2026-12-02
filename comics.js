@@ -1,4 +1,4 @@
-// Painted details for the feature wall in Guest bedroom: the glowing wing emblem and the moon lamp.
+// Painted details for the feature wall in the guest bedroom: the glowing wing emblem and the moon lamp.
 
 // Seeded random so every load paints the same posters.
 function makeRandom(seed) {

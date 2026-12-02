@@ -1147,7 +1147,7 @@ export function furnish({
   comicWall.b(moonU, 0.12, top + standH + moonR * 0.92 - 0.9, 1.8, 1.8, 0.003, new THREE.MeshBasicMaterial({
     map: glowTexture(THREE, "255,200,120"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
   }));
-  // ---- Guest entrance wall: floating shelves, four lit posters and a camera shelf. ----
+  // ---- Guest bedroom entrance wall: floating shelves, four lit posters and a camera shelf. ----
   {
     const w = frame(743, 623.4, pi);
     const dark = mat("#111217", "metal");
