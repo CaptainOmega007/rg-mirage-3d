@@ -61,21 +61,21 @@ async function loadFinishes(progress) {
       const t = await loader.loadAsync(base + id + "-Diffuse.jpg");
       t.colorSpace = T.SRGBColorSpace;
       t.wrapS = t.wrapT = T.RepeatWrapping;
-      t.anisotropy = 4;
+      t.anisotropy = 16;
       photos[name] = t;
       done();
     }),
     ...["linen", "plank"].map(async (name) => {
       const t = await loader.loadAsync(base + urls[name] + "-nor_gl.jpg");
       t.wrapS = t.wrapT = T.RepeatWrapping;
-      t.anisotropy = 4;
+      t.anisotropy = 16;
       normals[name] = t;
       done();
     }),
     ...["a", "b", "c", "d", "e"].map(async (k) => {
       const t = await loader.loadAsync(base + "poster-" + k + ".jpg");
       t.colorSpace = T.SRGBColorSpace;
-      t.anisotropy = 8;
+      t.anisotropy = 16;
       posterPhotos[k] = t;
       done();
     }),
@@ -173,7 +173,7 @@ function surface(finish) {
   const tex = new T.CanvasTexture(canvas);
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
   tex.colorSpace = T.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 16;
   finishes.set(finish, tex);
   return tex;
 }
@@ -229,7 +229,7 @@ function box(x, z, y, w, h, d, m, r = 0, round = 0) {
     a = mesh(
       cached(
         ["r", w, h, d, rad].join(","),
-        () => new RoundedBoxGeometry(w, h, d, 1, rad),
+        () => new RoundedBoxGeometry(w, h, d, 2, rad),
       ),
       m,
       x,
@@ -253,8 +253,8 @@ function ell(x, z, y, w, h, d, m, r = 0) {
   const small = Math.max(w, h, d) < 0.75;
   const a = mesh(
     small
-      ? cached("sphereLow", () => new T.SphereGeometry(0.5, 12, 8))
-      : cached("sphere", () => new T.SphereGeometry(0.5, 20, 12)),
+      ? cached("sphereLow", () => new T.SphereGeometry(0.5, 20, 12))
+      : cached("sphere", () => new T.SphereGeometry(0.5, 28, 18)),
     m,
     x,
     z,
@@ -266,7 +266,7 @@ function ell(x, z, y, w, h, d, m, r = 0) {
 }
 function cyl(x, z, y, rt, rb, h, m) {
   const a = mesh(
-    cached("c" + rt + "," + rb, () => new T.CylinderGeometry(rt, rb, 1, 24)),
+    cached("c" + rt + "," + rb, () => new T.CylinderGeometry(rt, rb, 1, 32)),
     m,
     x,
     z,
@@ -757,7 +757,8 @@ export function mode(walk) {
 let qualityName = "Balanced",
   dynamic = 1;
 function pixelRatio() {
-  const cap = { Performance: 0.9, Balanced: 1.35, Ultra: 2 }[qualityName];
+  const touch = matchMedia("(pointer: coarse)").matches;
+  const cap = { Performance: 1, Balanced: touch ? 1.75 : 2, Ultra: 3 }[qualityName];
   return Math.max(0.6, Math.min(devicePixelRatio, cap) * dynamic);
 }
 export function quality(name) {

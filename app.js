@@ -584,8 +584,8 @@ prefs.addEventListener("click", (e) => {
 });
 const qualityNotes = {
   Performance: "Lowest resolution and shadows. Best for older phones.",
-  Balanced: "Smooth and sharp. Suits most laptops and phones.",
-  Ultra: "Sharper, full-resolution shadows. Needs a strong GPU.",
+  Balanced: "High definition. Steps its resolution down by itself if frames slow.",
+  Ultra: "Native screen resolution and full-size shadows. Needs a strong GPU.",
 };
 let chosenQuality = ["Performance", "Balanced", "Ultra"].includes(saved.q) ? saved.q : "Balanced";
 function setQuality(q, persist = true) {

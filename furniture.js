@@ -345,11 +345,12 @@ export function furnish({
   // Original pigment landscapes, drawn at runtime so the gallery has no external assets.
   function landscape(f, u, y, width, height, variant) {
     const canvas = document.createElement("canvas");
-    canvas.width = 768;
-    canvas.height = 512;
+    canvas.width = 1536;
+    canvas.height = 1024;
     const ctx = canvas.getContext("2d"),
-      W = canvas.width,
-      H = canvas.height;
+      W = 768,
+      H = 512;
+    ctx.scale(2, 2);
     let seed = 2411 + variant * 257;
     const random = () =>
       (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -380,7 +381,7 @@ export function furnish({
       ctx.fillStyle = tones[band];
       ctx.fill();
     }
-    for (let i = 0; i < 12500; i++) {
+    for (let i = 0; i < 25000; i++) {
       const shade = random() > 0.45 ? "255,249,229" : "56,59,47";
       ctx.fillStyle = "rgba(" + shade + "," + (0.025 + random() * 0.09) + ")";
       ctx.fillRect(
@@ -392,7 +393,7 @@ export function furnish({
     }
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
+    texture.anisotropy = 16;
     const pigment = new THREE.MeshStandardMaterial({
       map: texture,
       roughness: 0.98,
@@ -1315,7 +1316,6 @@ export function furnish({
   for (const [x, z, a, w] of [
     [542, 360, -pi / 2, 3.52],
     [568, 352, pi / 2, 4.1],
-    [954, 538, 0, 4.08],
   ]) {
     const f = frame(x, z, a);
     rounded(f, 0, 0.22, 2.45, w, 0.5, 0.66, oak, 0.07);
@@ -1704,8 +1704,159 @@ export function furnish({
   vanity(frame(467, 848), 1.52, mat("#798578"));
   wc(frame(885, 904, pi));
   guestBath();
+  balconyWall();
   frame(885, 904, pi).b(0, -0.75, 2.92, 0.3, 0.03, 0.12, brass);
   shower(frame(949, 869.5, -pi / 2), 4.9, 2.79, mat("#b3a68f", "stone"), -1, brass);
+  // Guest bedroom balcony-side wall: a lit rounded mirror over a floating walnut dresser with a pouf,
+  // two short shelves, a mountain painting with a brass light, a long floating console and the split AC.
+  function balconyWall() {
+    const F = frame(800, 530.7, 0); // u runs east along the wall, v runs out into the room
+    const glowLine = mat("#ffb860", "glow");
+    const addMat = (a = 1) => new THREE.MeshBasicMaterial({
+      map: glowTexture(THREE, "255,175,85"), transparent: true, opacity: a, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const wood = mat("#935c34", "walnut"), woodDark = mat("#7a4a2a", "walnut");
+    const amber = new THREE.MeshStandardMaterial({ color: 0xb8742a, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.88 });
+    const clear = new THREE.MeshStandardMaterial({ color: 0xdfe9e6, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.4 });
+    const bloom = mat("#fff6ee", "linen"), twig = mat("#4a3a2a");
+    const lamp = new THREE.MeshStandardMaterial({ color: 0xfff0d6, emissive: 0xffcf8f, emissiveIntensity: 1.2, roughness: 0.8 });
+    const knightMat = mat("#1a1816", "metal");
+    const glassMir = new THREE.MeshStandardMaterial({ color: 0xd2dcda, metalness: 0.5, roughness: 0.04, emissive: 0x39413f, emissiveIntensity: 0.9 });
+    const rr = (w, h, r, d) => {
+      const sh = new THREE.Shape(), x = -w / 2, y = -h / 2;
+      sh.moveTo(x + r, y);
+      sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r);
+      sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r);
+      sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y);
+      return new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 16 });
+    };
+    const lg = new THREE.SphereGeometry(0.5, 12, 8);
+    const lf = (u, v, y, len, rx, ry, rz, m) => {
+      const o = F.mesh(lg, m, u, v, y);
+      o.rotation.order = "YXZ";
+      o.rotation.set(rx, o.rotation.y + ry, rz);
+      o.scale.set(len, len * 0.1, len * 0.72);
+    };
+    const r2 = (i) => ((i * 9301 + 49297) % 233280) / 233280;
+    const bush = (u, v, y, n, spread, h) => {
+      for (let i = 0; i < n; i++) {
+        const a = r2(i + u * 7) * 6.28, r = 0.02 + r2(i + 3) * spread;
+        lf(u + Math.cos(a) * r, v + Math.sin(a) * r * 0.8, y + r2(i + 7) * h, 0.2 + r2(i + 11) * 0.12, (r2(i + 2) - 0.5) * 1.2, r2(i + 5) * 6.28, r2(i + 9) - 0.5, i % 2 ? leaf : leafLight);
+      }
+    };
+    const vine = (u, v, yTop, len) => {
+      F.l(u, v, yTop, u, v, yTop - len, 0.01, leaf);
+      for (let k = 0; k < Math.round(len / 0.16); k++)
+        lf(u + (k % 2 ? 0.08 : -0.08), v + 0.02, yTop - 0.1 - k * 0.16, 0.2, 1.2, k, k % 2 ? 0.7 : -0.7, k % 2 ? leaf : leafLight);
+    };
+    // Cove light at the ceiling and a soft wash down the cream wall.
+    F.b(5.1, 0.04, 9.3, 10.2, 0.03, 0.04, glowLine);
+    F.b(5.1, 0.02, 7.6, 10.4, 1.8, 0.002, addMat(0.5));
+
+    // --- mirror (rounded, backlit) over the dresser ---
+    const mu = 1.65;
+    F.b(mu, 0.012, 2.0, 3.2, 5.6, 0.002, addMat(0.6));
+    F.mesh(rr(1.9, 4.6, 0.46, 0.03), glowLine, mu, 0.04, 5.35);
+    F.mesh(rr(1.76, 4.46, 0.42, 0.03), brass, mu, 0.06, 5.35);
+    F.mesh(rr(1.7, 4.4, 0.4, 0.03), glassMir, mu, 0.075, 5.35);
+
+    // --- floating dresser with underglow ---
+    const dep = 1.05, dy = 2.05;
+    rounded(F, mu, 0.03 + dep / 2, dy, 3.0, 0.66, dep, wood, 0.1);
+    F.b(mu, 0.03 + dep + 0.002, dy + 0.06, 1.42, 0.5, 0.02, woodDark);
+    F.b(mu - 1.5 + 0.12 + 0.74, 0.03 + dep + 0.002, dy + 0.06, 1.42, 0.5, 0.02, woodDark);
+    F.b(mu, 0.03 + dep / 2, dy - 0.03, 2.8, 0.02, dep - 0.2, glowLine);
+    F.b(mu, 0.012, 0.85, 4.0, 1.15, 0.002, addMat(0.75));
+    const dTop = dy + 0.66;
+    // Tray with two perfume bottles, blossom vase, mushroom lamp.
+    F.b(mu - 0.35, 0.5, dTop, 0.9, 0.025, 0.4, brass, 0, 0.01);
+    for (const [bu, bh] of [[-0.55, 0.3], [-0.25, 0.24]]) {
+      F.b(mu + bu, 0.5, dTop + 0.025, 0.14, bh, 0.1, amber, 0, 0.03);
+      F.c(mu + bu, 0.5, dTop + 0.025 + bh, 0.03, 0.03, 0.07, brass);
+    }
+    F.c(mu - 1.15, 0.5, dTop, 0.12, 0.1, 0.5, clear);
+    for (let i = 0; i < 7; i++) {
+      const a = i * 0.95, tu = mu - 1.15 + Math.cos(a) * 0.18 * (1 + i * 0.08), tv = 0.5 + Math.sin(a) * 0.1;
+      const ty = dTop + 1.0 + (i % 3) * 0.2;
+      F.l(mu - 1.15, 0.5, dTop + 0.35, tu, tv, ty, 0.006, twig);
+      F.e(tu, tv, ty, 0.09, 0.09, 0.09, bloom);
+    }
+    F.c(mu + 1.0, 0.5, dTop, 0.1, 0.1, 0.04, brass);
+    F.c(mu + 1.0, 0.5, dTop + 0.04, 0.035, 0.035, 0.36, brass);
+    F.mesh(new THREE.SphereGeometry(0.24, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), lamp, mu + 1.0, 0.5, dTop + 0.4);
+    halo(F, mu + 1.0, 0.5, dTop + 0.5, 1.6);
+    // Boucle pouf with a brass base.
+    const pu = mu, pv = 1.6;
+    F.c(pu, pv, 0.0, 0.82, 0.82, 0.14, brass);
+    const prof = [];
+    for (let i = 0; i <= 12; i++) { const t = (i / 12) * Math.PI / 2; prof.push(new THREE.Vector2(0.01 + Math.sin(t) * 0.8, 0.14 + (1 - Math.cos(t)) * 0.12)); }
+    for (let i = 1; i <= 8; i++) prof.push(new THREE.Vector2(0.81, 0.26 + i * 0.1));
+    for (let i = 1; i <= 12; i++) { const t = (i / 12) * Math.PI / 2; prof.push(new THREE.Vector2(0.81 * Math.cos(t) + 0.01, 1.06 + Math.sin(t) * 0.14)); }
+    F.mesh(new THREE.LatheGeometry(prof, 64), mat("#e8dfcf", "linen"), pu, pv, 0.0);
+    F.block(pu, pv, 1.8, 1.8);
+    F.block(mu, 0.55, 3.0, 1.1);
+    // Pothos trailing down the wall edge.
+    vine(0.18, 0.1, 9.4, 4.4);
+    vine(0.38, 0.1, 9.4, 2.4);
+    vine(0.1, 0.1, 9.4, 3.2);
+
+    // --- two short lit shelves ---
+    const su = 4.95;
+    for (const y of [5.75, 4.35]) {
+      F.b(su, 0.31, y, 2.4, 0.1, 0.62, wood, 0, 0.02);
+      F.b(su, 0.5, y - 0.012, 2.2, 0.012, 0.04, glowLine);
+      F.b(su, 0.012, y - 0.8, 2.8, 0.8, 0.002, addMat(0.6));
+    }
+    const t1 = 5.85, t2 = 4.45;
+    F.c(su - 0.85, 0.31, t1, 0.17, 0.13, 0.28, clay);
+    bush(su - 0.85, 0.31, t1 + 0.3, 30, 0.2, 0.36);
+    for (let k = 0; k < 6; k++) F.b(su - 0.15 + k * 0.1, 0.3, t1, 0.085, 0.5 + 0.06 * (k % 3), 0.34, books[k % 5]);
+    F.c(su + 0.75, 0.3, t1, 0.12, 0.11, 0.3, amber);
+    F.e(su + 0.75, 0.3, t1 + 0.14, 0.1, 0.12, 0.1, mat("#ffcf8f", "glow"));
+    halo(F, su + 0.75, 0.3, t1 + 0.16, 1.1);
+    vine(su - 1.0, 0.45, t1 - 0.02, 1.5);
+    for (let k = 0; k < 5; k++) F.b(su - 0.85 + k * 0.1, 0.3, t2, 0.085, 0.45 + 0.07 * (k % 3), 0.34, books[(k + 2) % 5]);
+    // Globe on a stand and a chess knight.
+    F.c(su + 0.1, 0.3, t2, 0.1, 0.12, 0.05, brass);
+    F.c(su + 0.1, 0.3, t2 + 0.05, 0.015, 0.015, 0.26, brass);
+    F.mesh(new THREE.SphereGeometry(0.2, 40, 28), new THREE.MeshStandardMaterial({ map: globeTexture(THREE), roughness: 0.4, metalness: 0.25 }), su + 0.1, 0.3, t2 + 0.5);
+    const ku = su + 0.8;
+    F.c(ku, 0.3, t2, 0.1, 0.11, 0.05, knightMat);
+    F.c(ku, 0.3, t2 + 0.05, 0.05, 0.095, 0.22, knightMat);
+    F.l(ku, 0.3, t2 + 0.27, ku + 0.03, 0.3, t2 + 0.46, 0.05, knightMat);
+    F.e(ku + 0.06, 0.3, t2 + 0.5, 0.09, 0.11, 0.1, knightMat);
+    F.l(ku + 0.04, 0.3, t2 + 0.49, ku + 0.2, 0.3, t2 + 0.44, 0.034, knightMat);
+
+    // --- painting with a brass picture light ---
+    const au = 8.0;
+    landscape(F, au, 3.95, 3.3, 2.15, 1);
+    F.b(au, 0.045, 6.5, 2.0, 0.035, 0.035, brass, 0, 0.01);
+    F.b(au, 0.07, 6.42, 0.3, 0.14, 0.14, brass, 0, 0.02);
+    F.b(au, 0.012, 6.1, 3.6, 1.0, 0.002, addMat(0.45));
+
+    // --- long floating console ---
+    const cu = 7.7, cw = 4.5, cd = 1.05, cy = 1.2;
+    rounded(F, cu, 0.03 + cd / 2, cy, cw, 1.2, cd, wood, 0.12);
+    for (let i = 0; i < 3; i++) F.b(cu - cw / 2 + 0.12 + (i + 0.5) * ((cw - 0.24) / 3), 0.03 + cd + 0.002, cy + 0.1, (cw - 0.24) / 3 - 0.06, 1.0, 0.02, woodDark);
+    F.b(cu, 0.03 + cd / 2, cy - 0.03, cw - 0.3, 0.02, cd - 0.2, glowLine);
+    F.b(cu, 0.012, 0.15, cw + 1.2, 1.1, 0.002, addMat(0.8));
+    const cT = cy + 1.2;
+    F.c(cu + 1.2, 0.5, cT, 0.1, 0.08, 0.3, china);
+    F.c(cu + 1.2, 0.5, cT + 0.3, 0.05, 0.08, 0.16, china);
+    for (let i = 0; i < 4; i++) {
+      const a = i * 1.7, tu = cu + 1.2 + Math.cos(a) * 0.2, tv = 0.5 + Math.sin(a) * 0.1;
+      F.l(cu + 1.2, 0.5, cT + 0.46, tu, tv, cT + 0.95 + (i % 2) * 0.2, 0.005, twig);
+      lf(tu, tv, cT + 0.95 + (i % 2) * 0.2, 0.16, 0.2, a, 0.4, i % 2 ? leaf : leafLight);
+    }
+    bush(cu + 1.2, 0.5, cT + 0.5, 14, 0.14, 0.4);
+    F.c(cu + 0.55, 0.5, cT, 0.1, 0.09, 0.2, amber);
+    F.e(cu + 0.55, 0.5, cT + 0.1, 0.07, 0.1, 0.07, mat("#ffcf8f", "glow"));
+    halo(F, cu + 0.55, 0.5, cT + 0.12, 0.9);
+    F.block(cu, 0.55, cw, 1.1);
+    light(...F.p(mu, 1.3), 5.6, 12, "#ffd9a6");
+    light(...F.p(7.0, 1.4), 5.4, 10, "#ffe0b0");
+  }
   // Guest bathroom: warm greige tile wainscot, a backlit rounded mirror, a floating walnut vanity,
   // two lit shelves with a small still life, and brass fittings beside the toilet.
   function guestBath() {
@@ -1952,7 +2103,6 @@ export function furnish({
     [465, 518, pi],
     [674, 518, pi],
     [712, 636, 0],
-    [951, 542, 0],
   ]) {
     const f = frame(x, z, a);
     f.b(0, 0.04, 3.47, 0.34, 0.4, 0.06, china, 0, 0.027);

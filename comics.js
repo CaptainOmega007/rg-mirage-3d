@@ -50,7 +50,7 @@ export function wingEmblemTexture(THREE, W, H) {
   c.stroke();
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = 16;
   return texture;
 }
 
@@ -116,14 +116,15 @@ function spaced(c, text, cx, y, gap) {
 function ridge(c, W, y0, amp, seed, color, step = 8) {
   const rnd = makeRandom(seed);
   const ph = [rnd() * 6, rnd() * 6, rnd() * 6];
+  const Hh = c.canvas.height / c.getTransform().a;
   c.fillStyle = color;
   c.beginPath();
-  c.moveTo(0, c.canvas.height);
+  c.moveTo(0, Hh);
   for (let x = 0; x <= W; x += step) {
     const t = x / W;
     c.lineTo(x, y0 - amp * (0.55 * Math.sin(t * 5 + ph[0]) + 0.3 * Math.sin(t * 11 + ph[1]) + 0.15 * Math.sin(t * 23 + ph[2])));
   }
-  c.lineTo(W, c.canvas.height);
+  c.lineTo(W, Hh);
   c.closePath();
   c.fill();
 }
@@ -143,9 +144,10 @@ function pines(c, W, baseY, seed, color, n, h) {
 export function motivationPoster(THREE, index) {
   const W = 480, H = 700;
   const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = W * 2;
+  canvas.height = H * 2;
   const c = canvas.getContext("2d");
+  c.scale(2, 2);
   const rnd = makeRandom(40 + index);
   const sky = c.createLinearGradient(0, 0, 0, H);
   if (index === 0) {
@@ -273,7 +275,7 @@ export function motivationPoster(THREE, index) {
   c.strokeRect(22, 22, W - 44, H - 44);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = 16;
   return texture;
 }
 
@@ -281,9 +283,10 @@ export function motivationPoster(THREE, index) {
 export function globeTexture(THREE) {
   const W = 512, H = 256;
   const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = W * 2;
+  canvas.height = H * 2;
   const c = canvas.getContext("2d");
+  c.scale(2, 2);
   c.fillStyle = "#0c0d12";
   c.fillRect(0, 0, W, H);
   c.fillStyle = "#d7ad55";

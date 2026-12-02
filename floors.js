@@ -120,7 +120,7 @@ export function marbleFloor(THREE, kind) {
     crema: { pal: PAL.crema, tile: 3, seed: 23, grout: "#c4b394", insert: false },
     green: { pal: PAL.green, tile: 2, seed: 41, grout: "#cbb878", insert: false },
   }[kind];
-  const px = kind === "green" ? 220 : 200;
+  const px = kind === "green" ? 260 : 240;
   const { c, ctx, S, t } = bookMatched(cfg.tile, cfg.pal, cfg.seed, px);
   const bump = document.createElement("canvas");
   bump.width = bump.height = S;
@@ -140,10 +140,10 @@ export function marbleFloor(THREE, kind) {
   const map = new THREE.CanvasTexture(c);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 8;
+  map.anisotropy = 16;
   const bumpMap = new THREE.CanvasTexture(bump);
   bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
-  bumpMap.anisotropy = 4;
+  bumpMap.anisotropy = 16;
   return { map, bumpMap, period: cfg.tile * 2 };
 }
 
@@ -207,6 +207,6 @@ export function parquetFloor(THREE, kind) {
   const map = new THREE.CanvasTexture(c);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 8;
+  map.anisotropy = 16;
   return { map, bumpMap: null, period: 6 };
 }

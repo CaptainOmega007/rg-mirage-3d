@@ -349,7 +349,7 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
     [840, 737],
   ])
     downlight(x, z);
-  splitAC(960, 541, 0);
+  splitAC(986, 538.6, 0);
 
   // Slim task lighting keeps the kitchen, study and sanitary rooms clear at eye level.
   box(255, 915, 9.38, 0.23, 0.12, 7.7, alabaster, 0, 0.04);
