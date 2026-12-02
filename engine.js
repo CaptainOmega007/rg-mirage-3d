@@ -493,11 +493,7 @@ function structure() {
     }
   }
   group = tall;
-  // Oak entry leaf, shown folded inward along its illustrated hinge side.
-  box(53, 847, 0, 0.14, 7.18, 3.4, oak);
-  obstacle(53, 847, 0.14, 3.4);
-  box(55.1, 818, 3.12, 0.08, 0.45, 0.18, bronze);
-  box(57.6, 821, 3.31, 0.18, 0.075, 0.34, bronze, 0, 0.028);
+  // The oak entry door is built closed in furniture.js.
   group = shell;
   for (const [x, z, u, v] of shafts)
     box(
@@ -618,7 +614,7 @@ export async function setup(canvas, progress) {
   ground.position.y = -0.39;
   ground.receiveShadow = true;
   grounds.add(ground);
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 8; i++) {
     const p = new T.PointLight(0xffdfbe, 0, 26, 1.7);
     pool.push(p);
     scene.add(p);
@@ -677,7 +673,7 @@ export function lighting(value) {
 const NEAR_IN = 1 * S,
   NEAR_OUT = 7 * S,
   FADE_OUT = 0.25,
-  MAX_LIGHTS = 7;
+  MAX_LIGHTS = 8;
 const AMBER = new T.Color(0xff8a2e);
 const roomState = new Map(),
   fixedLights = [];
@@ -718,6 +714,9 @@ function placeLights() {
       if (far !== first) picks.push([r.id, far]);
     }
   }
+  // The entrance always gets its own light, even though it is a small room.
+  const entry = picks.findIndex(([room]) => room === "foyer");
+  if (entry >= MAX_LIGHTS) picks.splice(MAX_LIGHTS - 1, 1, picks[entry]);
   picks.slice(0, Math.min(MAX_LIGHTS, pool.length)).forEach(([room, lamp], i) => {
     pool[i].position.copy(lamp.pos);
     // Every room light is a warm white (about 2700K). It leans further toward amber as it dims.

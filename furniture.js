@@ -27,6 +27,20 @@ export function furnish({
   const brass = mat("#d6b05c", "metal"),
     steel = mat("#959b96", "metal"),
     iron = mat("#393831", "metal");
+  const lampBlack = mat("#121317", "metal");
+  const tubeGlow = new THREE.MeshStandardMaterial({
+    color: 0xfff2dc, emissive: 0xffc98a, emissiveIntensity: 1.9, roughness: 0.55,
+  });
+  const haloMat = new THREE.SpriteMaterial({
+    map: glowTexture(THREE, "255,190,110"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  const halo = (f, u, v, y, size) => {
+    const sp = new THREE.Sprite(haloMat);
+    const [px, pz] = f.p(u, v);
+    sp.position.set(px / ft, y, pz / ft);
+    sp.scale.set(size, size, 1);
+    group.add(sp);
+  };
   const china = mat("#f7f3e9", "ceramic"),
     stone = mat("#ded0b8", "stone"),
     darkStone = mat("#8c8173", "stone");
@@ -447,13 +461,19 @@ export function furnish({
     piping(q, rail, 0.012, accentSeam);
     q.block(0, 0, 1.54, 1.43);
   }
+  const sofaPillows = ["#e3d5b7", "#b9693f", "#c9a24a", "#7d8c76", "#f1e8d6"].map((c) => mat(c, "linen"));
+  const floorGlow = new THREE.MeshBasicMaterial({
+    map: glowTexture(THREE, "255,176,96"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
   function sofa(f, seats, w, fabric = ivory) {
+    // A warm halo on the floor under the raised base makes the sofa float.
+    f.b(0, 0, 0.03, w + 1.6, 0.002, 4.0, floorGlow);
     rounded(f, 0, 0, 0.16, w - 0.35, 0.39, 2.57, walnut);
     rounded(f, 0, 0, 0.47, w, 0.56, 2.76, fabric, 0.22);
     const sw = (w - 0.7) / seats;
     for (let i = 0; i < seats; i++) {
       const u = (i - (seats - 1) / 2) * sw;
-      rounded(f, u, 0.22, 1.01, sw - 0.045, 0.5, 2.12, fabric, 0.23);
+      rounded(f, u, 0.24, 1.01, sw - 0.045, 0.62, 2.14, fabric, 0.27);
     }
     const half = w * 0.5 - 0.27;
     // Swept, padded horseshoe with a high centre back and sloping scroll arms.
@@ -491,10 +511,11 @@ export function furnish({
     for (let j = 0; j <= 38; j++)
       welt.push(wrap(0.007 + (0.986 * j) / 38, 0.36));
     piping(f, welt, 0.016, accentSeam);
-    if (seats === 3) {
-      const textile = mat("#aaa18a", "linen");
+    {
+      const textile = seats === 3 ? mat("#b7ab90", "linen") : mat("#a8664a", "linen");
+      const dirn = seats === 3 ? -1 : 1;
       const throwPt = (u, v) => {
-        const x = (u - 0.5) * 1.37 - w * 0.22 + 0.07 * Math.sin(4 * v);
+        const x = (u - 0.5) * 1.37 + dirn * w * 0.22 + 0.07 * Math.sin(4 * v);
         const drop = Math.max(0, (v - 0.6) / 0.4);
         const z = -0.27 + Math.min(v / 0.6, 1) * 1.65 + drop * 0.055;
         return [
@@ -517,6 +538,13 @@ export function furnish({
         piping(f, points, 0.013, cream);
       }
     }
+    // Layered scatter cushions in soft, warm textures: a plump square and a lumbar roll on each side.
+    for (const side of [-1, 1]) {
+      const sq = side < 0 ? sofaPillows[0] : sofaPillows[4];
+      const lum = side < 0 ? sofaPillows[1] : sofaPillows[2];
+      cushion(f, side * (w / 2 - 1.55), -0.22, 1.9, 0.86, 0.84, 0.4, sq, side * 0.12, -0.3);
+      cushion(f, side * (w / 2 - 1.1), 0.34, 1.86, 0.98, 0.5, 0.34, lum, side * -0.1, -0.12);
+    }
     for (const side of [-1, 1]) {
       cushion(
         f,
@@ -538,6 +566,17 @@ export function furnish({
   sofa(frame(62, 497, pi / 2), 3, 7.04);
   sofa(frame(147, 397), 2, 5.03);
   landscape(frame(27, 493, pi / 2), 0, 3.48, 5.56, 3.38, 0);
+  // Seating-area lighting: a picture light over the art with a warm wall wash, and a soft pool of
+  // light centred between the two sofas.
+  {
+    const art = frame(27, 493, pi / 2);
+    art.b(0, 0.19, 6.98, 2.6, 0.045, 0.1, brass, 0, 0.02);
+    art.b(0, 0.14, 6.96, 2.6, 0.03, 0.04, mat("#fff0d8", "glow"));
+    art.b(0, 0.09, 3.9, 5.2, 3.2, 0.002, new THREE.MeshBasicMaterial({
+      map: glowTexture(THREE, "255,160,70"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    light(...frame(120, 470, 0).p(0, 0), 6.4, 44, "#ffd7a0");
+  }
   const diningWall = frame(440, 691, -pi / 2);
   landscape(diningWall, -1.02, 3.72, 1.86, 2.71, 1);
   landscape(diningWall, 1.02, 3.72, 1.86, 2.71, 0);
@@ -549,6 +588,8 @@ export function furnish({
   lounge.block(0, 0.25, 2.46, 3.45);
   bookStack(lounge, -0.06, -0.36, 1.34);
   vase(lounge, 0.53, -0.64, 1.34, 0.17, 0.4, clay);
+  lounge.c(0.95, 0.5, 1.34, 0.085, 0.085, 0.03, brass);
+  lounge.c(0.95, 0.5, 1.37, 0.075, 0.075, 0.5, mat("#fff2dc", "glow"));
   // Media wall: fluted walnut flanks, a polished dark-marble slab edged in brass and backlit,
   // and a floating console with a marble top and a warm under-glow.
   const tv = frame(274, 453, -pi / 2);
@@ -655,6 +696,79 @@ export function furnish({
   art(foyer, 0, 0, 3.52, 2.05, 2.79, 1);
   vase(foyer, 1.1, 0.4, 2.35, 0.17, 0.4);
   sprigs(foyer, 1.1, 0.4, 2.66, 0.5);
+
+  // ---- Entrance: a closed fluted oak door, a fluted feature wall with a halo mirror and floating
+  // console, a floating bench with soft cushions, and a woven mat. ----
+  {
+    const lamp = mat("#fff2dc", "glow");
+    const additive = (rgb) => new THREE.MeshBasicMaterial({
+      map: glowTexture(THREE, rgb), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const rot = (o, rx, ry = 0, rz = 0) => {
+      o.rotation.order = "YXZ";
+      o.rotation.set(rx, o.rotation.y + ry, rz);
+      return o;
+    };
+    // The main door is shut: a flush oak leaf in the opening, fluted on the hall side.
+    const door = frame(97.5, 890, 0);
+    door.b(0, 0, 0, 3.76, 7.2, 0.17, ash);
+    for (let i = 0; i < 13; i++) door.b(-1.74 + i * 0.29, -0.1, 0.35, 0.11, 6.6, 0.025, i % 2 ? oak : ash, 0, 0.008);
+    door.b(0, -0.1, 0.0, 3.6, 0.42, 0.03, brass);
+    door.b(1.5, -0.2, 2.75, 0.045, 1.9, 0.045, brass, 0, 0.02);
+    for (const y of [2.95, 4.45]) door.b(1.5, -0.14, y, 0.03, 0.03, 0.1, brass);
+    door.b(1.5, -0.125, 5.05, 0.24, 0.62, 0.05, lampBlack, 0, 0.03);
+    door.b(1.5, -0.155, 5.35, 0.02, 0.1, 0.012, mat("#fff2dc", "glow"));
+    rot(door.mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 20), brass, 0, -0.105, 5.3), Math.PI / 2);
+    rot(door.mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.034, 16), mat("#0a0a0c", "metal"), 0, -0.108, 5.3), Math.PI / 2);
+    door.block(0, 0, 3.95, 0.5);
+    light(97, 826, 7.0, 22, "#ffd8a4");
+    // Stone-effect architrave and a slim LED line above the opening.
+    door.b(0, -0.03, 7.2, 4.1, 0.2, 0.34, oak, 0, 0.02);
+    door.b(0, -0.2, 7.18, 3.9, 0.02, 0.03, glowWarm);
+    // Woven mat inside the door with a brass hairline.
+    const mf = frame(97.5, 856, 0);
+    rounded(mf, 0, 0, 0.012, 3.5, 0.03, 2.1, mat("#463d31", "linen"), 0.02);
+    mf.b(0, 0, 0.044, 3.28, 0.006, 1.88, mat("#6d604d", "linen"));
+    mf.b(0, 0, 0.05, 3.1, 0.004, 1.7, brass);
+    mf.b(0, 0, 0.054, 3.04, 0.004, 1.64, mat("#463d31", "linen"));
+    // East wall: fluted walnut and oak panel, backlit, a halo mirror and a floating console.
+    const ew = frame(157, 830, -pi / 2);
+    ew.b(0, 0.05, 0.1, 4.9, 7.7, 0.1, walnut);
+    for (let i = 0; i < 24; i++) ew.b(-2.3 + i * 0.2, 0.115, 0.1, 0.12, 7.7, 0.05, i % 2 ? oak : walnut, 0, 0.01);
+    for (const sx of [-2.46, 2.46]) ew.b(sx, 0.07, 0.1, 0.04, 7.7, 0.04, glowWarm);
+    const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xcdd6d4, metalness: 0.45, roughness: 0.05, emissive: 0x39413f, emissiveIntensity: 0.9 });
+    ew.mesh(new THREE.CircleGeometry(1.08, 64), mirrorMat, 0, 0.19, 5.2);
+    ew.mesh(new THREE.TorusGeometry(1.1, 0.04, 10, 72), brass, 0, 0.19, 5.2);
+    ew.mesh(new THREE.TorusGeometry(1.2, 0.014, 8, 72), mat("#ffc47c", "glow"), 0, 0.14, 5.2);
+    ew.b(0, 0.07, 3.35, 4.4, 3.9, 0.002, additive("255,150,60"));
+    ew.b(0, 0.47, 2.5, 3.4, 0.2, 0.92, walnut, 0, 0.04);
+    ew.b(0, 0.47, 2.48, 3.2, 0.012, 0.74, glowWarm);
+    ew.b(0, 0.47, 0.05, 3.4, 0.002, 1.5, additive("255,160,80"));
+    ew.block(0, 0.47, 3.5, 0.95);
+    // On the console: a frosted pill lamp, a stack of books with a brass bowl, and a slim vase.
+    ew.c(-1.1, 0.47, 2.7, 0.085, 0.085, 0.03, brass);
+    ew.c(-1.1, 0.47, 2.73, 0.075, 0.075, 0.62, lamp);
+    halo(ew, -1.1, 0.47, 3.05, 2.2);
+    bookStack(ew, 0.55, 0.45, 2.7);
+    ew.c(0.55, 0.45, 2.88, 0.2, 0.12, 0.12, brass);
+    vase(ew, 1.35, 0.45, 2.7, 0.14, 0.62, china);
+    sprigs(ew, 1.35, 0.45, 3.22, 0.4);
+    // West wall: a floating walnut bench with plump cushions, a hook rail and a woven basket.
+    const wb = frame(26.5, 846, pi / 2);
+    wb.b(0, 0.66, 1.3, 3.1, 0.2, 1.3, walnut, 0, 0.04);
+    wb.b(0, 0.66, 1.28, 2.9, 0.012, 1.1, glowWarm);
+    wb.b(0, 0.7, 1.5, 2.95, 0.34, 1.2, mat("#d8c9ad", "linen"), 0, 0.14);
+    cushion(wb, -0.95, 0.28, 2.1, 0.8, 0.62, 0.3, sofaPillows[1], 0.12, -0.25);
+    cushion(wb, -0.3, 0.28, 2.08, 0.7, 0.58, 0.3, sofaPillows[4], -0.1, -0.25);
+    wb.c(0.95, 0.66, 0.08, 0.36, 0.3, 0.9, mat("#a98557", "linen"));
+    wb.b(0, 0.06, 5.0, 3.0, 0.12, 0.06, walnut, 0, 0.02);
+    for (const u of [-1.0, 0, 1.0]) {
+      wb.b(u, 0.14, 4.95, 0.03, 0.03, 0.1, brass);
+      wb.e(u, 0.18, 4.9, 0.1, 0.1, 0.1, brass);
+    }
+    wb.b(0, 0.04, 1.3, 3.4, 3.9, 0.002, additive("255,150,60"));
+    wb.block(0, 0.66, 3.1, 1.3);
+  }
 
   function bedside(f, u, v) {
     f.block(u, v, 1.18, 1.18);
@@ -1349,35 +1463,51 @@ export function furnish({
   const shadeGlow = new THREE.MeshStandardMaterial({
     color: 0xfff0d6, emissive: 0xffcf8f, emissiveIntensity: 1.0, roughness: 0.85, side: THREE.DoubleSide,
   });
-  function drumLamp(x, z, h = 5.7) {
+  // Sleek, minimal lamps: matte black hardware, thin stems and a single glowing light source.
+  // A slim standing tube of light on a thin black stem.
+  function tubeLamp(x, z, h = 5.4) {
     const f = frame(x, z, 0);
-    f.c(0, 0, 0, 0.52, 0.56, 0.08, lampBase);
-    f.c(0, 0, 0.08, 0.035, 0.035, h - 1.0, brass);
-    f.mesh(new THREE.CylinderGeometry(0.5, 0.58, 0.9, 32, 1, true), shadeGlow, 0, 0, h - 0.52);
-    f.c(0, 0, h - 1.0, 0.59, 0.59, 0.03, brass);
-    f.c(0, 0, h - 0.1, 0.51, 0.51, 0.03, brass);
-    f.block(0, 0, 1.1, 1.1);
-    light(x, z, h - 0.5, 9, "#ffe0b0");
+    f.c(0, 0, 0, 0.5, 0.52, 0.045, lampBlack);
+    f.c(0, 0, 0.045, 0.014, 0.014, h, lampBlack);
+    f.c(0, 0, h, 0.026, 0.026, 0.06, brass);
+    f.c(0, 0, h + 0.06, 0.055, 0.055, 1.35, tubeGlow);
+    f.c(0, 0, h + 1.41, 0.026, 0.026, 0.04, brass);
+    halo(f, 0, 0, h + 0.75, 3.4);
+    f.block(0, 0, 1.0, 1.0);
+    light(x, z, h + 0.7, 14, "#ffd9a6");
   }
+  // A slim arc that reaches over the seating and ends in a flat, glowing disc.
   function arcLamp(x, z, tx, tz) {
     const f = frame(x, z, Math.atan2(tx - x, tz - z));
     const reach = Math.hypot(tx - x, tz - z) / 24;
-    f.b(0, 0, 0, 1.1, 0.14, 0.8, lampBase, 0, 0.04);
-    f.c(0, 0, 0.14, 0.04, 0.04, 5.9, brass);
-    let prev = [0, 0, 6.04];
-    for (let i = 1; i <= 10; i++) {
-      const t = (i / 10) * (Math.PI / 2);
-      const p = [0, reach * Math.sin(t), 6.04 + 0.75 * (1 - Math.cos(t)) * 0.9 + 0.5 * Math.sin(t)];
-      f.l(prev[0], prev[1], prev[2], p[0], p[1], p[2], 0.035, brass);
+    f.b(0, 0, 0, 1.0, 0.12, 0.7, lampBlack, 0, 0.05);
+    f.c(0, 0, 0.12, 0.017, 0.017, 5.7, lampBlack);
+    let prev = [0, 0, 5.82];
+    for (let i = 1; i <= 12; i++) {
+      const t = (i / 12) * (Math.PI / 2);
+      const p = [0, reach * Math.sin(t), 5.82 + 0.8 * (1 - Math.cos(t)) * 0.9 + 0.5 * Math.sin(t)];
+      f.l(prev[0], prev[1], prev[2], p[0], p[1], p[2], 0.017, lampBlack);
       prev = p;
     }
-    f.mesh(new THREE.SphereGeometry(0.6, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), shadeGlow, 0, reach, prev[2] - 0.45);
-    f.block(0, 0, 1.2, 0.9);
-    light(...f.p(0, reach), prev[2] - 0.5, 14, "#ffe0b0");
+    f.c(0, reach, prev[2] - 0.1, 0.4, 0.4, 0.07, lampBlack);
+    f.c(0, reach, prev[2] - 0.115, 0.36, 0.36, 0.02, tubeGlow);
+    halo(f, 0, reach, prev[2] - 0.6, 3.2);
+    f.block(0, 0, 1.1, 0.8);
+    light(...f.p(0, reach), prev[2] - 0.6, 16, "#ffd9a6");
+  }
+  // A single frosted globe on a hairline stem.
+  function orbLamp(x, z, h = 4.4) {
+    const f = frame(x, z, 0);
+    f.c(0, 0, 0, 0.4, 0.42, 0.04, lampBlack);
+    f.c(0, 0, 0.04, 0.013, 0.013, h - 0.3, lampBlack);
+    f.e(0, 0, h + 0.05, 0.66, 0.66, 0.66, tubeGlow);
+    halo(f, 0, 0, h + 0.05, 2.8);
+    f.block(0, 0, 0.9, 0.9);
+    light(x, z, h + 0.1, 9, "#ffdcae");
   }
   arcLamp(44, 383, 100, 440);
-  drumLamp(40, 602);
-  drumLamp(430, 752);
+  tubeLamp(42, 606);
+  orbLamp(430, 752);
   plant(frame(38, 748), 0, 0, 1.3);
   plant(frame(428, 636), 0, 0, 1.15);
   plant(frame(262, 377), 0, 0, 1.1);
