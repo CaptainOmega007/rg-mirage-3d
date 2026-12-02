@@ -42,7 +42,7 @@ npm run build:html   # production build plus the single-file offline copy
 | `plan.js` | Room geometry and layout, in feet |
 | `furniture.js`, `comics.js`, `floors.js` | Furniture models, wall art and floor finishes (all procedural) |
 | `lighting.js`, `indirect.js`, `ceilings.js` | Fixtures, cove lighting and ceilings |
-| `engine.js` | Renderer, collision, finishing pass and quality scaling |
+| `engine.js` | Renderer, collision, room lighting and quality scaling |
 | `app.js`, `index.html`, `style.css` | Interface, minimaps and controls |
 
 ## Credits

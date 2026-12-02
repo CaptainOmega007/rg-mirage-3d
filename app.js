@@ -65,8 +65,6 @@ let view = "Dollhouse",
   joyX = 0,
   joyY = 0,
   last = 0,
-  lastMotion = 0,
-  stillDone = false,
   avgMs = 16,
   slowFrames = 0,
   follow = false,
@@ -482,7 +480,6 @@ function setView(v, positioned = false) {
   }
   view = v;
   dirty = true;
-  stillDone = false;
   keys.clear();
   joyX = joyY = 0;
   closeDirectory();
@@ -587,7 +584,7 @@ prefs.addEventListener("click", (e) => {
 });
 const qualityNotes = {
   Performance: "Lowest resolution and shadows. Best for older phones.",
-  Balanced: "Soft glow when you stop moving. Suits most laptops and phones.",
+  Balanced: "Smooth and sharp. Suits most laptops and phones.",
   Ultra: "Sharper, full-resolution shadows. Needs a strong GPU.",
 };
 let chosenQuality = ["Performance", "Balanced", "Ultra"].includes(saved.q) ? saved.q : "Balanced";
@@ -597,7 +594,6 @@ function setQuality(q, persist = true) {
   $("#qualityNote").textContent = qualityNotes[q];
   if (persist) store.set({ q });
   if (ready) quality(q);
-  stillDone = false;
   dirty = true;
 }
 all("#qualitySeg button").forEach((b) => (b.onclick = () => setQuality(b.dataset.q)));
@@ -619,7 +615,6 @@ for (const [sel, out, fmt, key] of ranges) {
     syncRange(el, out, fmt);
     store.set({ [key]: Number(el.value) });
     if (key === "leds") dimIndirect(el.value / 100);
-    stillDone = false;
     dirty = true;
   });
 }
@@ -653,7 +648,6 @@ $("#save").onclick = () => {
     a.download = "residence-plan.svg";
   } else {
     dirty = true;
-    stillDone = false;
     a.href = canvas.toDataURL();
     a.download = "rg-mirage-" + (view === "Walk" ? room.id : "dollhouse") + ".png";
   }
@@ -673,7 +667,6 @@ function setLight(s) {
   if (ready) lighting(s);
   setMenu(false);
   all("[data-phase]").forEach((b) => b.classList.toggle("active", b.dataset.phase === s));
-  stillDone = false;
   dirty = true;
 }
 for (const p of ["Daylight", "Golden hour", "Night"]) {
@@ -797,7 +790,6 @@ window.onblur = () => {
 let resizeTimer = 0;
 new ResizeObserver(() => {
   dirty = true;
-  stillDone = false;
   placePill(true);
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
@@ -853,21 +845,13 @@ function frame(now) {
     avgMs = avgMs * 0.9 + Math.min(raw, 100) * 0.1;
     if (++slowFrames >= 40) {
       slowFrames = 0;
-      if (adapt(avgMs)) stillDone = false;
+      adapt(avgMs);
     }
   }
   // Proximity lighting settles every frame; a render is only needed while a fade is running.
   if (view === "Walk" && updateLights(dt)) dirty = true;
-  if (dirty) {
-    lastMotion = now;
-    stillDone = false;
-  } else if (!stillDone && view === "Walk" && now - lastMotion > 280) {
-    // At rest, render one finishing frame with a soft glow.
-    stillDone = true;
-    dirty = true;
-  } else return;
+  if (!dirty) return;
   dirty = false;
-  const still = !stillDone ? false : now - lastMotion > 280;
   const w = stage.clientWidth,
     h = stage.clientHeight;
   camera.aspect = w / h;
@@ -890,7 +874,7 @@ function frame(now) {
   }
   camera.updateProjectionMatrix();
   updateMini();
-  draw(w, h, still);
+  draw(w, h);
   frames++;
 }
 try {
@@ -943,6 +927,12 @@ if (import.meta.env.DEV)
       dirty = true;
     },
     lights: lightLevels,
+    grab: () => {
+      const w = stage.clientWidth,
+        h = stage.clientHeight;
+      draw(w, h);
+      return renderer.domElement.toDataURL();
+    },
     render: () => (dirty = true),
     setPose: (x, z, tx, tz, p = -0.1) => {
       camera.position.set(x / 24, eyeHeight(), z / 24);

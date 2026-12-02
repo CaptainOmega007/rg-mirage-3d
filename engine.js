@@ -5,10 +5,6 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { rooms, walls, shafts } from "./plan.js";
 import { ceilings, SLAB, SOFFIT, inset } from "./ceilings.js";
 import { furnish } from "./furniture.js";
@@ -614,7 +610,7 @@ export async function setup(canvas, progress) {
   ground.position.y = -0.39;
   ground.receiveShadow = true;
   grounds.add(ground);
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 7; i++) {
     const p = new T.PointLight(0xffdfbe, 0, 19, 2);
     pool.push(p);
     scene.add(p);
@@ -665,14 +661,16 @@ export function lighting(value) {
   renderer.shadowMap.needsUpdate = true;
   updateLights();
 }
-// Proximity lighting. Each room has a steady on/off state with hysteresis (it turns on within
-// 2 ft of the room and only lets go beyond 5 ft) and a smooth level, so doorways never flicker.
-// The four real point lights are held by lamps until those lamps leave the nearest set, then they
-// fade out before changing owner, so lights never pop between lamps.
+// Room lighting. A small, fixed set of real point lights is placed once at start-up: each belongs
+// to one room and sits on one of that room's lamps for good. Nothing is ever reassigned or moved
+// while you walk. A room's light has a steady state with hysteresis (on within 2 ft of the room,
+// off only beyond 5 ft) and eases between the two, so crossing a doorway never flickers and the
+// light inside a room stays exactly constant.
 const NEAR_IN = 2 * S,
-  NEAR_OUT = 5 * S;
+  NEAR_OUT = 5 * S,
+  MAX_LIGHTS = 7;
 const roomState = new Map(),
-  slots = [];
+  fixedLights = [];
 let lastLightPos = null;
 function edgeDistance(x, z, poly) {
   let best = Infinity;
@@ -686,9 +684,39 @@ function edgeDistance(x, z, poly) {
   }
   return best;
 }
+const area = (poly) =>
+  Math.abs(poly.reduce((s, [x, z], i) => s + x * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * z, 0)) / 2;
 const smooth = (t) => t * t * (3 - 2 * t);
+// Choose the lamps that get a real light: the biggest indoor rooms first, one lamp each, and a
+// second, far-apart lamp in the largest rooms. Runs once, before the first frame.
+function placeLights() {
+  const byRoom = rooms
+    .filter((r) => !r.outdoor)
+    .map((r) => ({
+      r,
+      a: area(r.poly),
+      lamps: lamps.filter((l) => inside(l.pos.x * S, l.pos.z * S, r.poly)),
+    }))
+    .filter((e) => e.lamps.length)
+    .sort((x, y) => y.a - x.a);
+  const picks = [];
+  for (const { r, a, lamps: ls } of byRoom) {
+    const first = ls.slice().sort((p, q) => (q.intensity || 0) - (p.intensity || 0))[0];
+    picks.push([r.id, first]);
+    if (a > 150000 && ls.length > 1) {
+      const far = ls.slice().sort((p, q) => q.pos.distanceTo(first.pos) - p.pos.distanceTo(first.pos))[0];
+      if (far !== first) picks.push([r.id, far]);
+    }
+  }
+  picks.slice(0, Math.min(MAX_LIGHTS, pool.length)).forEach(([room, lamp], i) => {
+    pool[i].position.copy(lamp.pos);
+    pool[i].color.set(lamp.color || 0xffdfb8);
+    fixedLights.push({ light: pool[i], room, scale: Math.min(1.7, Math.max(0.38, (lamp.intensity || 14) / 14)) });
+  });
+}
 export function updateLights(dt = 0) {
   if (!pool.length) return false;
+  if (!fixedLights.length) placeLights();
   const px = camera.position.x * S,
     pz = camera.position.z * S;
   // A jump (choosing a room from the directory) settles at once instead of fading across the home.
@@ -702,70 +730,16 @@ export function updateLights(dt = 0) {
     if (!st.on && d <= NEAR_IN) st.on = true;
     else if (st.on && d > NEAR_OUT) st.on = false;
     const target = st.on ? 1 : 0;
-    if (snap || !walking) st.level = target;
+    if (snap) st.level = target;
     else if (st.level !== target) {
-      // Fast to arrive, slow to leave.
-      const step = dt * (target ? 4 : 1.1);
+      // Quick to arrive, slow to leave.
+      const step = dt * (target ? 3 : 0.9);
       st.level = target ? Math.min(1, st.level + step) : Math.max(0, st.level - step);
       if (st.level !== target) busy = true;
     }
   }
-  const roomOf = (l) => {
-    if (l.room === undefined) {
-      l.room = rooms.find((r) => inside(l.pos.x * S, l.pos.z * S, r.poly))?.id ?? null;
-    }
-    return l.room;
-  };
-  const held = new Set(slots.map((s) => s.lamp).filter(Boolean));
-  const want = walking
-    ? lamps
-        .filter((l) => (roomState.get(roomOf(l))?.level || 0) > 0.01)
-        .map((l) => ({
-          l,
-          score: l.pos.distanceTo(camera.position) * (held.has(l) ? 0.5 : 1),
-        }))
-        .sort((a, b) => a.score - b.score)
-        .slice(0, pool.length)
-        .map((e) => e.l)
-    : [];
-  const wanted = new Set(want);
-  pool.forEach((p, i) => {
-    const s = (slots[i] ||= { lamp: null, level: 0, age: 0 });
-    s.age += dt;
-    // A lamp keeps its light for at least a moment, so walking never makes lights trade places.
-    const roomGone = s.lamp && !((roomState.get(roomOf(s.lamp))?.level || 0) > 0.01);
-    if (s.lamp && !wanted.has(s.lamp) && (roomGone || s.age > 2)) {
-      // Fade the old lamp out before this light moves on.
-      s.level = snap ? 0 : Math.max(0, s.level - dt * 3.5);
-      if (s.level > 0) busy = true;
-      else s.lamp = null;
-    } else if (s.lamp) {
-      s.level = snap ? 1 : Math.min(1, s.level + dt * 4);
-      if (s.level < 1) busy = true;
-    }
-    if (!s.lamp) {
-      const next = want.find((l) => !slots.some((o) => o.lamp === l));
-      if (next) {
-        s.lamp = next;
-        s.age = 0;
-        s.level = snap ? 1 : 0;
-        busy = true;
-      }
-    }
-    const l = s.lamp;
-    if (!l) {
-      p.intensity = 0;
-      return;
-    }
-    const roomLevel = roomState.get(roomOf(l))?.level ?? 1;
-    p.color.set(l.color || 0xffdfb8);
-    p.position.copy(l.pos);
-    p.intensity =
-      (phase === "Night" ? 24 : phase === "Golden hour" ? 14 : 5) *
-      Math.min(1.7, Math.max(0.38, (l.intensity || 14) / 14)) *
-      smooth(s.level) *
-      smooth(roomLevel);
-  });
+  const base = phase === "Night" ? 24 : phase === "Golden hour" ? 14 : 5;
+  for (const f of fixedLights) f.light.intensity = base * f.scale * smooth(roomState.get(f.room)?.level || 0);
   return busy;
 }
 // Debug read-out of the real point lights, used by the dev-only test hooks.
@@ -778,9 +752,7 @@ export function mode(walk) {
   lighting(phase);
 }
 let qualityName = "Balanced",
-  dynamic = 1,
-  composer = null,
-  bloom = null;
+  dynamic = 1;
 function pixelRatio() {
   const cap = { Performance: 0.9, Balanced: 1.35, Ultra: 2 }[qualityName];
   return Math.max(0.6, Math.min(devicePixelRatio, cap) * dynamic);
@@ -796,46 +768,26 @@ export function quality(name) {
     sun.shadow.map = null;
   }
   renderer.shadowMap.needsUpdate = true;
-  if (composer) {
-    composer.dispose();
-    composer = null;
-  }
 }
-// Adaptive resolution: if moving frames run slow the pixel ratio steps down, and it recovers
-// when frames are comfortably fast again. Returns true when the ratio changed.
+// Adaptive resolution: if frames run slow the pixel ratio steps down, and it only recovers when
+// frames are comfortably fast, so it never hunts back and forth. Returns true when it changed.
 export function adapt(ms) {
   const before = dynamic;
   if (ms > 30) dynamic = Math.max(0.62, dynamic - 0.08);
-  else if (ms < 17 && dynamic < 1) dynamic = Math.min(1, dynamic + 0.04);
+  else if (ms < 12 && dynamic < 1) dynamic = Math.min(1, dynamic + 0.04);
   if (dynamic === before) return false;
   renderer.setPixelRatio(pixelRatio());
-  composer?.setPixelRatio(pixelRatio());
   return true;
 }
-// A finishing pass for stills: soft bloom on LEDs, neon, glass pendants and the sky, with
-// multisampling and the same tone mapping. Moving frames skip it to stay light.
-function finishing(w, h) {
-  if (!composer) {
-    const target = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples: 4 });
-    composer = new EffectComposer(renderer, target);
-    composer.addPass(new RenderPass(scene, camera));
-    bloom = new UnrealBloomPass(new T.Vector2(w, h), 0.3, 0.55, 1.2);
-    composer.addPass(bloom);
-    composer.addPass(new OutputPass());
-  }
-  composer.setPixelRatio(renderer.getPixelRatio());
-  composer.setSize(w, h);
-  bloom.strength = phase === "Night" ? 0.4 : phase === "Golden hour" ? 0.3 : 0.2;
-  composer.render();
-}
-export function draw(w, h, still = false) {
+// One render path for every frame, moving or still, so brightness and glow never change when you
+// stop or start walking.
+export function draw(w, h) {
   if (
     renderer.domElement.width !== Math.floor(w * renderer.getPixelRatio()) ||
     renderer.domElement.height !== Math.floor(h * renderer.getPixelRatio())
   )
     renderer.setSize(w, h, false);
-  if (still && qualityName !== "Performance" && walking) finishing(w, h);
-  else renderer.render(scene, camera);
+  renderer.render(scene, camera);
 }
 export function inside(x, z, poly) {
   let b = false;
