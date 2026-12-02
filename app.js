@@ -927,6 +927,7 @@ if (import.meta.env.DEV)
       dirty = true;
     },
     lights: lightLevels,
+    tick: (dt) => updateLights(dt),
     grab: () => {
       const w = stage.clientWidth,
         h = stage.clientHeight;

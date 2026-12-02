@@ -1,4 +1,4 @@
-import { comicTexture, wingEmblemTexture, moonTexture, glowTexture } from "./comics.js";
+import { wingEmblemTexture, moonTexture, glowTexture } from "./comics.js";
 // Interior furnishings. Plan positions follow the source drawing, at 24 px/foot.
 // Local furniture frames use feet and a front-facing +z axis.
 export function furnish({
@@ -11,6 +11,7 @@ export function furnish({
   mat,
   obstacle,
   light,
+  posters,
 }) {
   const ft = 24,
     pi = Math.PI;
@@ -797,18 +798,17 @@ export function furnish({
   comicWall.b(0, 0.05, 0.16, 6.3, 0.04, 0.02, comicGlow);
   comicWall.b(0, 0.046, 8.55, 6.3, 1.1, 0.002, warmCove);
   comicWall.b(0, 0.046, -0.15, 6.3, 1.0, 0.002, warmCove);
-  const posters = [
-    ["rooftop", -2.2, 5.6, 1.6, 2.3],
-    ["profile", 2.28, 5.75, 1.6, 2.5],
-    ["street", -2.08, 3.04, 1.67, 2.24],
-    ["skyline", 0, 3.02, 1.72, 2.3],
-    ["crow", 2.14, 3.0, 1.8, 2.4],
+  // The five framed prints are the straightened photos of the supplied reference.
+  const prints = [
+    ["a", -2.2, 5.6, 1.6, 2.28],
+    ["b", 2.28, 5.75, 1.6, 2.45],
+    ["c", -2.08, 3.04, 1.67, 2.22],
+    ["d", 0, 3.02, 1.72, 2.33],
+    ["e", 2.14, 3.0, 1.8, 2.4],
   ];
   const frameBlack = mat("#0a0b0f", "metal");
-  for (const [kind, u, y, pw, ph] of posters) {
-    const px = Math.round(400 * pw);
-    const tex = comicTexture(THREE, kind, px, Math.round((px * ph) / pw));
-    const paper = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0 });
+  for (const [key, u, y, pw, ph] of prints) {
+    const paper = new THREE.MeshStandardMaterial({ map: posters[key], roughness: 0.55, metalness: 0 });
     comicWall.b(u, 0.07, y - 0.06, pw + 0.12, ph + 0.12, 0.07, frameBlack, 0, 0.012);
     comicWall.b(u, 0.108, y, pw, ph, 0.012, paper);
   }

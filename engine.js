@@ -53,8 +53,8 @@ async function loadFinishes(progress) {
   let count = 0;
   const done = () =>
     progress(
-      2 + Math.round((++count / 9) * 16),
-      "Loading local material library · " + count + " / 9",
+      2 + Math.round((++count / 14) * 16),
+      "Loading local material library · " + count + " / 14",
     );
   await Promise.all([
     ...Object.entries(urls).map(async ([name, id]) => {
@@ -70,6 +70,13 @@ async function loadFinishes(progress) {
       t.wrapS = t.wrapT = T.RepeatWrapping;
       t.anisotropy = 4;
       normals[name] = t;
+      done();
+    }),
+    ...["a", "b", "c", "d", "e"].map(async (k) => {
+      const t = await loader.loadAsync(base + "poster-" + k + ".jpg");
+      t.colorSpace = T.SRGBColorSpace;
+      t.anisotropy = 8;
+      posterPhotos[k] = t;
       done();
     }),
     (async () => {
@@ -293,8 +300,9 @@ function obstacle(x, z, w, d) {
 function light(x, z, y, intensity, color) {
   lamps.push({ pos: new T.Vector3(x / S, y, z / S), intensity, color });
 }
+const posterPhotos = {};
 function api() {
-  return { THREE: T, group, box, ell, cyl, beam, mat, light, rooms, obstacle };
+  return { THREE: T, group, box, ell, cyl, beam, mat, light, rooms, obstacle, posters: posterPhotos };
 }
 function polygon(poly, y, m, flip = false) {
   const sh = new T.Shape();
@@ -663,11 +671,12 @@ export function lighting(value) {
 }
 // Room lighting. A small, fixed set of real point lights is placed once at start-up: each belongs
 // to one room and sits on one of that room's lamps for good. Nothing is ever reassigned or moved
-// while you walk. A room's light has a steady state with hysteresis (on within 2 ft of the room,
-// off only beyond 5 ft) and eases between the two, so crossing a doorway never flickers and the
-// light inside a room stays exactly constant.
-const NEAR_IN = 2 * S,
-  NEAR_OUT = 5 * S,
+// while you walk. A room's light switches on at full brightness the moment you step in (or reach
+// its doorway) and stays exactly constant for as long as you are there. It only starts to dim
+// once you are well clear of the room, and then fades out gently, so doorways never flicker.
+const NEAR_IN = 1 * S,
+  NEAR_OUT = 7 * S,
+  FADE_OUT = 0.25,
   MAX_LIGHTS = 7;
 const roomState = new Map(),
   fixedLights = [];
@@ -727,15 +736,12 @@ export function updateLights(dt = 0) {
     let st = roomState.get(r.id);
     if (!st) roomState.set(r.id, (st = { on: false, level: 0 }));
     const d = walking ? (inside(px, pz, r.poly) ? 0 : edgeDistance(px, pz, r.poly)) : Infinity;
-    if (!st.on && d <= NEAR_IN) st.on = true;
+    if (d <= NEAR_IN) st.on = true;
     else if (st.on && d > NEAR_OUT) st.on = false;
-    const target = st.on ? 1 : 0;
-    if (snap) st.level = target;
-    else if (st.level !== target) {
-      // Quick to arrive, slow to leave.
-      const step = dt * (target ? 3 : 0.9);
-      st.level = target ? Math.min(1, st.level + step) : Math.max(0, st.level - step);
-      if (st.level !== target) busy = true;
+    if (snap || st.on) st.level = st.on ? 1 : 0;
+    else if (st.level > 0) {
+      st.level = Math.max(0, st.level - dt * FADE_OUT);
+      busy = true;
     }
   }
   const base = phase === "Night" ? 24 : phase === "Golden hour" ? 14 : 5;
