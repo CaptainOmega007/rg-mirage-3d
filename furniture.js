@@ -1594,7 +1594,7 @@ export function furnish({
     f.block(0, 0, w, 1.38);
   }
   const showerGlass = mat("#b9d6cf", "glass");
-  function shower(f, w, d, finish, side = 1) {
+  function shower(f, w, d, finish, side = 1, metal = steel) {
     // A framed front screen returns the glass around the wet zone, leaving a clear entry.
     const fw = w * 0.52,
       fu = side * (w * 0.49 - fw / 2);
@@ -1610,14 +1610,23 @@ export function furnish({
       f.b(side * w * 0.49, d * t - d * 0.1 + d * 0.1, 0.06, 0.06, 6.55, 0.05, brass);
     f.block(side * w * 0.49, -d * 0.1, 0.046, d * 0.78);
     f.b(0, 0, 0.013, w, 0.042, d, finish);
-    f.b(0, d * 0.35, 0.059, 0.94, 0.009, 0.13, steel);
+    f.b(0, d * 0.35, 0.059, 0.94, 0.009, 0.13, metal);
     f.b(side * w * 0.49, -d * 0.1, 0.065, 0.046, 6.56, d * 0.78, glass);
-    f.b(side * w * 0.49, -d * 0.1, 6.62, 0.068, 0.07, d * 0.78, steel);
-    f.c(0, -d * 0.43, 3.1, 0.05, 0.05, 3.79, steel);
-    f.l(0, -d * 0.43, 6.86, 0, -d * 0.1, 6.86, 0.05, steel);
-    f.c(0, -d * 0.1, 6.69, 0.32, 0.33, 0.12, steel);
+    f.b(side * w * 0.49, -d * 0.1, 6.62, 0.068, 0.07, d * 0.78, metal);
+    f.c(0, -d * 0.43, 3.1, 0.05, 0.05, 3.79, metal);
+    f.l(0, -d * 0.43, 6.86, 0, -d * 0.1, 6.86, 0.05, metal);
+    f.c(0, -d * 0.1, 6.69, 0.32, 0.33, 0.12, metal);
     for (const u of [-0.18, 0.18])
       f.c(u, -d * 0.43, 3.16, 0.083, 0.085, 0.1, brass);
+    // A hand shower on a slim rail, a polished stone threshold and a flush linear drain.
+    if (metal === brass) {
+      f.l(w * 0.3, -d * 0.485, 3.0, w * 0.3, -d * 0.485, 5.3, 0.016, brass);
+      f.b(w * 0.3, -d * 0.45, 3.9, 0.07, 0.1, 0.07, brass, 0, 0.02);
+      f.c(w * 0.3, -d * 0.4, 3.45, 0.032, 0.026, 0.55, brass);
+      f.c(w * 0.3, -d * 0.4, 4.0, 0.05, 0.03, 0.09, brass);
+      f.b(side * (w * 0.49 - fw / 2) * 0 + 0, d * 0.31, 0.012, w, 0.06, 0.16, mat("#d8cfbf", "stone"));
+      f.b(0, d * 0.28, 0.07, 0.94, 0.006, 0.05, lampBlack);
+    }
   }
   // Fit continuous cladding on solid wall sections, with a slim recessed shelf on the wet walls.
   const limestone = mat("#d2c5af", "stone"),
@@ -1676,10 +1685,11 @@ export function furnish({
   const commonTile = frame(517, 825, pi);
   tileWall(commonTile, 6.15, 8.1, pebble, 3, 4);
   niche(commonTile, 0.62, 4.03, 1.72, slate);
+  const greige = mat("#bcae98", "stone");
   const guestTile = frame(984, 842, -pi / 2);
-  tileWall(guestTile, 3.53, 8.35, chalk, 3, 4);
+  tileWall(guestTile, 3.53, 8.35, greige, 4, 8);
   niche(guestTile, 0.6, 3.78, 1.44, darkStone);
-  tileWall(frame(891, 939, pi), 7.78, 4.12, limestone, 4, 2);
+  tileWall(frame(891, 939, pi), 7.78, 4.12, greige, 8, 4);
   tileWall(frame(586, 873, -pi / 2), 3.22, 4.43, pebble, 6, 3);
   const paper = frame(544, 835);
   art(paper, 0, 0, 4.14, 1.77, 2.21, 1);
@@ -1692,8 +1702,107 @@ export function furnish({
   wc(frame(548, 875, -pi / 2));
   vanity(frame(467, 848), 1.52, mat("#798578"));
   wc(frame(885, 904, pi));
-  vanity(frame(823, 918, pi), 1.79, walnut);
-  shower(frame(949, 844, -pi / 2), 2.94, 2.79, stone, -1);
+  guestBath();
+  frame(885, 904, pi).b(0, -0.75, 2.92, 0.3, 0.03, 0.12, brass);
+  shower(frame(949, 844, -pi / 2), 2.94, 2.79, mat("#a99d89", "stone"), -1, brass);
+  // Guest bathroom: warm greige tile wainscot, a backlit rounded mirror, a floating walnut vanity,
+  // two lit shelves with a small still life, and brass fittings beside the toilet.
+  function guestBath() {
+    const S = frame(891, 939, pi); // u runs west, v runs out from the south wall
+    const glowLine = mat("#ffb860", "glow");
+    const addMat = (rgb, a = 1) => new THREE.MeshBasicMaterial({
+      map: glowTexture(THREE, rgb), transparent: true, opacity: a, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const amber = new THREE.MeshStandardMaterial({ color: 0x6b3a14, roughness: 0.2, metalness: 0.1, emissive: 0x3a1a05, emissiveIntensity: 0.35 });
+    const towel = mat("#ece3d3", "linen");
+    // Light along the wainscot cap and a wash up the wall above it.
+    S.b(0, 0.06, 4.12, 7.7, 0.03, 0.04, glowLine);
+    S.b(0, 0.03, 4.18, 7.7, 2.2, 0.002, addMat("255,170,80", 0.55));
+    // --- vanity (world frame as before, pulled back to the tile) ---
+    const v = frame(823, 918, pi);
+    const w = 1.79;
+    rounded(v, 0, -0.2, 0.95, w, 1.4, 1.3, walnut, 0.05);
+    for (const y of [0.98, 1.68]) {
+      v.b(0, 0.455, y, w - 0.12, 0.02, 0.02, mat("#2c1a10", "walnut"));
+      v.b(0, 0.48, y + 0.5, w * 0.55, 0.035, 0.03, brass, 0, 0.012);
+    }
+    v.b(0, -0.2, 0.9, w - 0.1, 0.02, 1.2, glowLine);
+    v.b(0, -0.2, 0.04, w + 0.9, 0.002, 2.2, addMat("255,170,80", 0.65));
+    rounded(v, 0, -0.2, 2.35, w + 0.08, 0.13, 1.4, mat("#e9e0cf", "stone"), 0.05);
+    v.e(0, -0.1, 2.67, w * 0.62, 0.34, 1.0, china);
+    v.e(0, -0.1, 2.83, w * 0.5, 0.04, 0.78, mat("#d9d3c6", "ceramic"));
+    v.c(0, -0.62, 2.48, 0.04, 0.045, 0.78, brass);
+    v.l(0, -0.62, 3.26, 0, -0.34, 3.2, 0.032, brass);
+    // Items on the counter: blossom vase, an amber bottle on a small tray.
+    v.c(0.7, -0.55, 2.48, 0.02, 0.02, 0.02, brass);
+    v.c(0.74, -0.55, 2.48, 0.06, 0.07, 0.4, lampBlack);
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.3;
+      v.l(0.74, -0.55, 2.86, 0.74 + Math.cos(a) * 0.22, -0.55 + Math.sin(a) * 0.1, 3.3 + (i % 3) * 0.14, 0.006, mat("#3b2c20"));
+      v.e(0.74 + Math.cos(a) * 0.22, -0.55 + Math.sin(a) * 0.1, 3.32 + (i % 3) * 0.14, 0.08, 0.08, 0.08, mat("#fff6ee", "linen"));
+    }
+    v.c(0.55, -0.3, 2.48, 0.06, 0.06, 0.26, amber);
+    v.c(0.55, -0.3, 2.74, 0.016, 0.016, 0.08, brass);
+    // Woven mat on the green floor.
+    rounded(v, 0, 0.9, 0.012, 2.1, 0.03, 1.1, mat("#cbbba2", "linen"), 0.02);
+    // Rounded-rectangle mirror with a glowing rim.
+    const mu = 2.83;
+    const mirrorBox = new THREE.MeshStandardMaterial({ color: 0xd2dcda, metalness: 0.5, roughness: 0.05, emissive: 0x39413f, emissiveIntensity: 0.9 });
+    S.b(mu, 0.04, 3.6, 1.72, 2.7, 0.03, glowLine, 0, 0.3);
+    S.b(mu, 0.06, 3.68, 1.54, 2.54, 0.03, brass, 0, 0.27);
+    S.b(mu, 0.075, 3.72, 1.46, 2.46, 0.03, mirrorBox, 0, 0.26);
+    S.b(mu, 0.02, 3.2, 3.0, 3.6, 0.002, addMat("255,185,100", 0.5));
+    // --- two walnut shelves above the toilet ---
+    const sc = 0.35;
+    for (const y of [5.35, 4.45]) {
+      S.b(sc, 0.37, y, 2.5, 0.12, 0.72, walnut, 0, 0.025);
+      S.b(sc, 0.66, y - 0.01, 2.3, 0.012, 0.04, glowLine);
+      S.b(sc, 0.03, y - 0.7, 2.7, 0.7, 0.002, addMat("255,150,60", 0.7));
+    }
+    const top1 = 5.47, top2 = 4.57;
+    // Pothos with a vine trailing down the shelf end.
+    const px = -0.55;
+    S.c(px, 0.4, top1, 0.17, 0.13, 0.26, china);
+    const lg = new THREE.SphereGeometry(0.5, 10, 6);
+    const lf2 = (u, vv, y, len, rx, ry, rz, m) => {
+      const o = S.mesh(lg, m, u, vv, y);
+      o.rotation.order = "YXZ";
+      o.rotation.set(rx, o.rotation.y + ry, rz);
+      o.scale.set(len, len * 0.1, len * 0.72);
+    };
+    const r2 = (i) => ((i * 9301 + 49297) % 233280) / 233280;
+    for (let i = 0; i < 26; i++) {
+      const a = r2(i) * 6.28, r = 0.03 + r2(i + 3) * 0.18;
+      lf2(px + Math.cos(a) * r, 0.4 + Math.sin(a) * r * 0.8, top1 + 0.3 + r2(i + 7) * 0.32, 0.2 + r2(i + 11) * 0.12, (r2(i + 2) - 0.5) * 1.2, r2(i + 5) * 6.28, r2(i + 9) - 0.5, i % 2 ? leaf : leafLight);
+    }
+    for (const [vu, vv, len] of [[px - 0.35, 0.55, 1.5], [px - 0.2, 0.65, 0.9]]) {
+      S.l(px, 0.4, top1 + 0.3, vu, vv, top1 - 0.03, 0.009, leaf);
+      S.l(vu, vv, top1 - 0.03, vu, vv, top1 - 0.03 - len, 0.009, leaf);
+      for (let k = 0; k < Math.round(len / 0.14); k++)
+        lf2(vu + (k % 2 ? 0.07 : -0.07), vv + 0.02, top1 - 0.1 - k * 0.14, 0.17, 1.2, k, k % 2 ? 0.7 : -0.7, k % 2 ? leaf : leafLight);
+    }
+    // Reed diffuser, framed mountain print.
+    S.c(0.35, 0.4, top1, 0.05, 0.06, 0.24, lampBlack);
+    for (let i = 0; i < 5; i++) S.l(0.35, 0.4, top1 + 0.24, 0.35 + (i - 2) * 0.05, 0.4 + (i % 2 ? 0.03 : -0.03), top1 + 0.78, 0.004, mat("#5a4a3a"));
+    landscape(frame(...S.p(1.0, 0.18), pi), 0, top1, 0.62, 0.82, 1);
+    // Lower shelf: folded towels, amber pump bottles, a candle lantern.
+    for (let i = 0; i < 3; i++) S.b(-0.55, 0.38, top2 + i * 0.1, 0.62 - i * 0.02, 0.1, 0.4, towel, (i - 1) * 0.05, 0.03);
+    for (const bu of [0.15, 0.48]) {
+      S.c(bu, 0.4, top2, 0.06, 0.06, 0.4, amber);
+      S.c(bu, 0.4, top2 + 0.4, 0.018, 0.018, 0.1, brass);
+      S.b(bu, 0.44, top2 + 0.15, 0.1, 0.16, 0.01, mat("#efe6d2", "linen"));
+    }
+    S.c(1.1, 0.4, top2, 0.11, 0.1, 0.22, amber);
+    S.e(1.1, 0.4, top2 + 0.11, 0.1, 0.12, 0.1, mat("#ffcf8f", "glow"));
+    halo(S, 1.1, 0.4, top2 + 0.12, 1.2);
+    // Brass fittings by the toilet: health faucet and paper holder.
+    S.b(1.28, 0.06, 2.55, 0.08, 0.15, 0.08, brass, 0, 0.02);
+    S.l(1.28, 0.09, 2.52, 1.35, 0.1, 1.0, 0.012, brass);
+    S.b(-0.9, 0.08, 2.4, 0.04, 0.04, 0.22, brass);
+    S.c(-0.9, 0.16, 2.3, 0.07, 0.07, 0.3, mat("#f4efe4", "linen"));
+    light(...S.p(0.4, 1.0), 6.0, 10, "#ffe0b0");
+    v.block(0, -0.1, w, 1.2);
+  }
   // ---- Standing lamps and plants for the drawing and dining areas ----
   const lampBase = mat("#2a2a28", "stone");
   const shadeGlow = new THREE.MeshStandardMaterial({
