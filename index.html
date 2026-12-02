@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="RG Mirage 3D: a walkable 3D tour of a luxury three-bedroom apartment. Works on desktop, tablet and phone."
+    />
+    <meta property="og:title" content="RG Mirage 3D · Apartment walkthrough" />
+    <meta
+      property="og:description"
+      content="Walk through a luxury three-bedroom apartment in 3D, in your browser."
+    />
+    <meta name="theme-color" content="#faf9f6" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23fbfaf7' stroke='%23324738' stroke-width='3'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Georgia,serif' font-style='italic' font-size='26' fill='%23324738'%3ERG%3C/text%3E%3C/svg%3E"
+    />
+    <title>RG Mirage 3D · Apartment walkthrough</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="monogram">RG</span><span>Mirage 3D</span>
+      </div>
+      <span class="header-note">Interactive apartment study</span>
+      <div class="tools">
+        <button
+          id="spacesBtn"
+          aria-label="Browse spaces"
+          title="Browse spaces"
+        ></button
+        ><button
+          id="settings"
+          aria-label="View settings"
+          title="View settings"
+        ></button
+        ><button id="full" aria-label="Fullscreen" title="Fullscreen"></button>
+      </div>
+    </header>
+    <main>
+      <section id="stage" aria-label="Apartment viewer">
+        <canvas
+          id="world"
+          tabindex="0"
+          aria-label="Interactive 3D apartment"
+        ></canvas>
+        <div id="map"></div>
+        <div class="scene-title" aria-live="polite">
+          <span class="eyebrow" id="kicker">APARTMENT OVERVIEW</span>
+          <h1 id="title">Type 3 Residence</h1>
+          <p id="sub">Three bedrooms, a study and open-air terraces</p>
+        </div>
+        <div id="atmos">
+          <button
+            id="light"
+            aria-label="Lighting environment"
+            aria-haspopup="menu"
+            aria-expanded="false"
+          ></button>
+          <div class="menu" id="lightMenu" role="menu"></div>
+        </div>
+        <div class="bottom">
+          <div class="switch" aria-label="Viewer mode">
+            <span class="pill" aria-hidden="true"></span>
+            <button data-mode="Dollhouse">Dollhouse</button
+            ><button data-mode="Plan">Floor plan</button
+            ><button data-mode="Walk">Walk</button>
+          </div>
+          <div class="hint" id="hint">Drag to orbit · Scroll to zoom</div>
+        </div>
+        <div id="coach" role="status"></div>
+        <button id="compass" title="Reset view" aria-label="Reset view">
+          <span>PLAN</span><b>▲</b>
+        </button>
+        <div id="mini" hidden>
+          <button
+            id="miniOpen"
+            title="Open the floor plan"
+            aria-label="Open the floor plan"
+          ></button>
+          <button
+            id="miniFollow"
+            aria-pressed="false"
+            title="Rotate the map with your view"
+            aria-label="Rotate the map with your view"
+          ></button>
+        </div>
+        <button id="dirToggle" hidden aria-pressed="false" title="Show rooms (R)">
+          Rooms
+        </button>
+        <div id="joy" hidden role="application" aria-label="Walk pad">
+          <i></i>
+        </div>
+        <div id="bigmap" role="dialog" aria-label="Floor plan">
+          <div class="bm-head">
+            <div>
+              <span class="eyebrow">YOU ARE HERE</span>
+              <b id="bmRoom">Living &amp; dining</b>
+            </div>
+            <button id="bmClose" aria-label="Close floor plan">×</button>
+          </div>
+          <div class="bm-body" id="bmBody"></div>
+          <p class="bm-note">Tap a room to walk there</p>
+        </div>
+        <button id="restore" hidden>Exit photo mode</button>
+        <div id="loader">
+          <div class="loader-card">
+            <span class="monogram">RG</span>
+            <span class="eyebrow">RG MIRAGE 3D</span>
+            <h2>Opening the residence</h2>
+            <progress value="0" max="100"></progress>
+            <p>Preparing the viewer</p>
+          </div>
+        </div>
+      </section>
+      <div id="scrim"></div>
+      <aside id="spaces" aria-label="Space directory">
+        <div class="grab" id="grab" aria-hidden="true"><i></i></div>
+        <div class="asidehead">
+          <div class="eyebrow">EXPLORE THE HOME</div>
+          <h2>Space directory</h2>
+          <button id="hideDir" aria-label="Close space directory">×</button>
+        </div>
+        <div id="directory"></div>
+        <footer>
+          <b>1,218 <small>ft²</small></b
+          ><span>Carpet area</span><b>2,180 <small>ft²</small></b
+          ><span>Total area</span>
+        </footer>
+      </aside>
+    </main>
+    <dialog id="prefs">
+      <form method="dialog" class="dlg-head">
+        <h2>View settings</h2>
+        <button aria-label="Close settings">×</button>
+      </form>
+      <section>
+        <label class="row">
+          <span class="lab">Warm indirect LEDs</span>
+          <output id="ledPercent" for="leds">100%</output>
+          <input type="range" id="leds" min="0" max="100" value="100" />
+        </label>
+        <label class="row">
+          <span class="lab">Field of view</span>
+          <output id="fovOut" for="fov">68°</output>
+          <input id="fov" type="range" min="50" max="90" value="68" />
+        </label>
+        <label class="row">
+          <span class="lab">Room scale</span>
+          <output id="scaleOut" for="scale">115%</output>
+          <input id="scale" type="range" min="100" max="130" value="115" />
+        </label>
+        <div class="row">
+          <span class="lab">Graphics quality</span>
+          <div class="seg" id="qualitySeg" role="radiogroup" aria-label="Graphics quality">
+            <button role="radio" data-q="Performance">Performance</button
+            ><button role="radio" data-q="Balanced">Balanced</button
+            ><button role="radio" data-q="Ultra">Ultra</button>
+          </div>
+          <small id="qualityNote">Balanced suits most laptops and phones.</small>
+        </div>
+      </section>
+      <div class="actions">
+        <button id="photo">Photo mode</button
+        ><button id="save">Save view</button
+        ><button id="reset">Reset camera</button>
+      </div>
+      <p>
+        Walk with WASD or the arrow keys, hold Shift to sprint, press R for the
+        room list. On touch screens use the walk pad and drag to look.
+      </p>
+    </dialog>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

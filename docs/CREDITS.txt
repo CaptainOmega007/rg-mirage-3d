@@ -1,0 +1,18 @@
+RG Mirage 3D
+
+The architectural trace, original furniture geometry, lighting fixtures, gallery works and procedural finishes were authored for this project. The supplied floor plan is private and belongs to its respective rights holder. The outdoor panorama is illustrative scenery. It does not depict the apartment's actual view.
+
+Three.js is distributed under the MIT License. See THREE-LICENSE.txt.
+
+Poly Haven photography and surface maps are CC0. Material colors were adjusted locally, image maps optimized and local normal maps retained for linen and flooring.
+https://polyhaven.com/license
+https://polyhaven.com/a/wood_floor
+https://polyhaven.com/a/rough_linen
+https://polyhaven.com/a/rosewood_veneer1
+https://polyhaven.com/a/marble_01
+https://polyhaven.com/a/marble_tiles
+https://polyhaven.com/a/plastered_wall_02
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy
+
+Design reference: the timber, upholstery and soft profiles of the Karimoku Case Kinuta Terrace collection informed the interior palette. The project uses original furniture models.
+https://www.karimoku-case.com/furniture/n-s01/

@@ -1,0 +1,1354 @@
+import { comicTexture, batEmblemTexture, glowTexture } from "./comics.js";
+// Interior furnishings. Plan positions follow the source drawing, at 24 px/foot.
+// Local furniture frames use feet and a front-facing +z axis.
+export function furnish({
+  THREE,
+  group,
+  box,
+  ell,
+  cyl,
+  beam,
+  mat,
+  obstacle,
+  light,
+}) {
+  const ft = 24,
+    pi = Math.PI;
+  const oak = mat("#a47a4f", "oak"),
+    walnut = mat("#4a2e20", "walnut"),
+    ash = mat("#c29d6e", "oak");
+  const ivory = mat("#e9dfcd", "linen"),
+    cream = mat("#f4eddf", "linen"),
+    taupe = mat("#8d7562", "linen");
+  const sage = mat("#2f6652", "linen"),
+    clay = mat("#a1503a", "ceramic"),
+    slate = mat("#2b302d");
+  const brass = mat("#d6b05c", "metal"),
+    steel = mat("#959b96", "metal"),
+    iron = mat("#393831", "metal");
+  const china = mat("#f7f3e9", "ceramic"),
+    stone = mat("#ded0b8", "stone"),
+    darkStone = mat("#8c8173", "stone");
+  const leaf = mat("#64794c"),
+    leafLight = mat("#859063"),
+    soil = mat("#584836");
+  const glass = mat("#c6d5cd", "glass"),
+    mirror = mat("#c5d1cd", "metal"),
+    black = mat("#202424");
+  const books = ["#c6ae8e", "#b2ad96", "#978778", "#d7cfbc", "#958f83"].map(
+    (c) => mat(c, "linen"),
+  );
+  function frame(x, z, angle = 0) {
+    const c = Math.cos(angle),
+      s = Math.sin(angle);
+    const pos = (u, v) => [x + ft * (u * c + v * s), z + ft * (-u * s + v * c)];
+    return {
+      p: pos,
+      mesh(geometry, material, u = 0, v = 0, y = 0) {
+        const obj = new THREE.Mesh(geometry, material),
+          [px, pz] = pos(u, v);
+        obj.position.set(px / ft, y, pz / ft);
+        obj.rotation.y = angle;
+        group.add(obj);
+        return obj;
+      },
+      b(u, v, y, w, h, d, m, a = 0, r = 0) {
+        return box(...pos(u, v), y, w, h, d, m, angle + a, r);
+      },
+      e(u, v, y, w, h, d, m, a = 0) {
+        return ell(...pos(u, v), y, w, h, d, m, angle + a);
+      },
+      c(u, v, y, rt, rb, h, m) {
+        return cyl(...pos(u, v), y, rt, rb, h, m);
+      },
+      l(u, v, y, U, V, Y, r, m) {
+        return beam(...pos(u, v), y, ...pos(U, V), Y, r, m);
+      },
+      block(u, v, w, d) {
+        const [px, pz] = pos(u, v);
+        obstacle(
+          px,
+          pz,
+          Math.abs(c) * w + Math.abs(s) * d,
+          Math.abs(s) * w + Math.abs(c) * d,
+        );
+      },
+    };
+  }
+  const rounded = (f, u, v, y, w, h, d, m, r = 0.12) =>
+    f.b(u, v, y, w, h, d, m, 0, r);
+  // Sampling in local feet keeps custom upholstery, bindings and cloth on the same scale.
+  function surface(f, cols, rows, sample, material, reverse = false) {
+    const pos = [],
+      uv = [],
+      indices = [];
+    for (let j = 0; j <= rows; j++)
+      for (let i = 0; i <= cols; i++) {
+        const u = i / cols,
+          v = j / rows;
+        pos.push(...sample(u, v));
+        uv.push(u, v);
+        if (i < cols && j < rows) {
+          const a = j * (cols + 1) + i,
+            b = a + 1,
+            c = a + cols + 1,
+            d = c + 1;
+          indices.push(...(reverse ? [a, c, b, b, c, d] : [a, b, c, b, d, c]));
+        }
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    return f.mesh(g, material);
+  }
+  function piping(f, points, radius, finish) {
+    const path = new THREE.CatmullRomCurve3(
+      points.map((p) => new THREE.Vector3(...p)),
+    );
+    return f.mesh(
+      new THREE.TubeGeometry(
+        path,
+        Math.max(12, points.length * 3),
+        radius,
+        6,
+        false,
+      ),
+      finish,
+    );
+  }
+  function turned(f, u, v, y, profile, material, segments = 36) {
+    return f.mesh(
+      new THREE.LatheGeometry(
+        profile.map(([r, h]) => new THREE.Vector2(r, h)),
+        segments,
+      ),
+      material,
+      u,
+      v,
+      y,
+    );
+  }
+  const accentSeam = mat("#bcaa94", "linen");
+  const shapeSign = (n, p) => Math.sign(n) * Math.pow(Math.abs(n), p);
+  function wovenCover(f, width, depth, accent, variation) {
+    const start = -depth / 2 + 1.24,
+      end = depth / 2 + 0.12;
+    function point(u, v) {
+      const a = u * 2 - 1,
+        across = Math.abs(a),
+        drop = Math.max(0, (across - 0.84) / 0.16);
+      const toe = Math.max(0, (v - 0.915) / 0.085);
+      const z =
+        start +
+        (end - start) * v +
+        0.035 * Math.sin(3.8 * a + v * 7 + variation) * v;
+      const x =
+        a * (width / 2 + 0.1) + 0.025 * Math.sin(15 * v + variation) * drop;
+      const fold =
+        0.026 * Math.sin(12 * a + v * 8 + variation) +
+        0.027 * Math.cos(17 * v - 6 * a);
+      const quilt =
+        0.031 * Math.pow(Math.sin(u * pi * 7) * Math.sin(v * pi * 6), 2);
+      return [
+        x,
+        1.76 +
+          0.048 * (1 - a * a) +
+          fold +
+          quilt -
+          0.6 * drop * drop -
+          0.47 * toe * toe,
+        z,
+      ];
+    }
+    surface(f, 36, 35, point, ivory, true);
+    // A folded runner has a raised selvage and an irregular fall at either side.
+    const runner = (u, v) => {
+      const depthT = 0.57 + 0.29 * v + 0.026 * Math.sin(u * pi * 2 + variation);
+      const p = point(u, depthT);
+      p[1] +=
+        0.08 +
+        0.035 * Math.sin(u * 29 + v * 1.5) +
+        0.048 * Math.exp(-Math.pow((v - 0.13) * 9, 2));
+      return p;
+    };
+    surface(f, 40, 10, runner, accent, true);
+    for (const t of [0.035, 0.965]) {
+      const edge = [];
+      for (let i = 0; i <= 24; i++) edge.push(runner(i / 24, t));
+      piping(f, edge, 0.011, cream);
+    }
+    const folded = (u, v) => {
+      const p = point(u, 0.13 * v);
+      p[1] += 0.039 + 0.071 * Math.sin(v * pi);
+      return p;
+    };
+    surface(f, 32, 6, folded, cream, true);
+  }
+  function pot(f, u, v, y, r, h, m) {
+    f.c(u, v, y, r, r * 0.7, h, m);
+    f.c(u, v, y + h - 0.025, r * 0.84, r * 0.84, 0.03, soil);
+  }
+  function plant(f, u, v, scale = 1, y = 0) {
+    if (y === 0) f.block(u, v, 0.88 * scale, 0.88 * scale);
+    pot(f, u, v, y, 0.47 * scale, 0.8 * scale, stone);
+    const base = y + 0.73 * scale;
+    for (let i = 0; i < 8; i++) {
+      const a = i * 2.4,
+        range = (0.32 + 0.055 * (i % 4)) * scale;
+      const U = u + Math.cos(a) * range,
+        V = v + Math.sin(a) * range,
+        H = base + (1 + 0.13 * (i % 5)) * scale;
+      f.l(u, v, base, U, V, H, 0.023 * scale, leaf);
+      f.e(
+        U,
+        V,
+        H,
+        0.36 * scale,
+        0.53 * scale,
+        0.17 * scale,
+        i % 2 ? leaf : leafLight,
+        a,
+      );
+    }
+  }
+  function vase(f, u, v, y, rad = 0.23, h = 0.56, m = china) {
+    const clayProfile = [
+      [0.03, 0],
+      [0.52, 0.015],
+      [0.59, 0.08],
+      [0.84, 0.15],
+      [1, 0.37],
+      [0.98, 0.52],
+      [0.84, 0.65],
+      [0.54, 0.78],
+      [0.4, 0.88],
+      [0.41, 0.97],
+      [0.45, 0.99],
+      [0.46, 1],
+      [0.35, 1],
+      [0.34, 0.95],
+      [0.34, 0.85],
+    ];
+    turned(
+      f,
+      u,
+      v,
+      y,
+      clayProfile.map(([r, z]) => [rad * r, h * z]),
+      m,
+    );
+    f.c(u, v, y + h * 0.82, rad * 0.34, rad * 0.33, h * 0.015, slate);
+  }
+  function sprigs(f, u, v, y, scale = 1) {
+    for (let stem = 0; stem < 3; stem++) {
+      const reach = (stem - 1) * 0.58,
+        dir = ((stem % 2) - 0.5) * 0.35;
+      const base = [u, y, v],
+        mid = [
+          u + reach * 0.28 * scale,
+          y + 0.44 * scale,
+          v + dir * 0.4 * scale,
+        ];
+      const tip = [
+        u + reach * scale,
+        y + (1.0 + 0.11 * (stem % 2)) * scale,
+        v + dir * scale,
+      ];
+      piping(f, [base, mid, tip], 0.014 * scale, walnut);
+      for (let i = 2; i < 8; i++) {
+        const t = i / 8,
+          side = i % 2 ? 1 : -1;
+        const x = u + reach * scale * t * t,
+          z = v + dir * t * scale,
+          h = y + (tip[1] - y) * t;
+        const leafMesh = f.e(
+          x + 0.08 * scale * side,
+          z,
+          h + 0.035 * scale,
+          0.245 * scale,
+          0.034 * scale,
+          0.092 * scale,
+          i % 3 ? leaf : leafLight,
+          side * 0.36,
+        );
+        leafMesh.rotateZ(side * 0.49);
+      }
+    }
+  }
+  function bookStack(f, u, v, y) {
+    f.b(u, v, y, 0.91, 0.075, 0.64, books[1], 0.07, 0.012);
+    f.b(u + 0.03, v - 0.02, y + 0.08, 0.84, 0.07, 0.57, books[3], -0.09, 0.012);
+  }
+  const rugBand = mat("#27483d", "linen"),
+    rugInk = mat("#6e5a3d", "linen");
+  function rug(f, w, d, m) {
+    rounded(f, 0, 0, 0.013, w, 0.035, d, m, 0.02);
+    // Bordered field with a quiet central cartouche, finished with a brass hairline.
+    f.b(0, 0, 0.047, w - 0.28, 0.008, d - 0.28, rugBand);
+    f.b(0, 0, 0.054, w - 0.8, 0.008, d - 0.8, m);
+    f.b(0, 0, 0.062, w - 0.86, 0.004, d - 0.86, brass);
+    f.b(0, 0, 0.066, w - 0.9, 0.006, d - 0.9, m);
+    f.e(0, 0, 0.07, w * 0.5, 0.012, d * 0.46, rugInk);
+    f.e(0, 0, 0.074, w * 0.42, 0.012, d * 0.38, m);
+    for (const side of [-1, 1])
+      f.b(0, side * (d / 2 - 0.12), 0.049, w - 0.14, 0.007, 0.036, taupe);
+  }
+  function art(f, u, v, y, w, h, style = 0) {
+    f.b(u, v, y, w, 0.999 * h, 0.085, oak);
+    f.b(u, v + 0.055, y + 0.055, w - 0.11, h - 0.11, 0.035, cream);
+    f.e(
+      u - w * 0.13,
+      v + 0.085,
+      y + h * 0.6,
+      w * 0.48,
+      h * 0.44,
+      0.022,
+      style ? sage : taupe,
+    );
+    f.e(
+      u + w * 0.12,
+      v + 0.105,
+      y + h * 0.42,
+      w * 0.36,
+      h * 0.48,
+      0.02,
+      style ? taupe : clay,
+    );
+    f.b(
+      u + w * 0.21,
+      v + 0.12,
+      y + h * 0.22,
+      w * 0.04,
+      h * 0.5,
+      0.012,
+      iron,
+      -0.05,
+    );
+  }
+  // Original pigment landscapes, drawn at runtime so the gallery has no external assets.
+  function landscape(f, u, y, width, height, variant) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 768;
+    canvas.height = 512;
+    const ctx = canvas.getContext("2d"),
+      W = canvas.width,
+      H = canvas.height;
+    let seed = 2411 + variant * 257;
+    const random = () =>
+      (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const tones = variant
+      ? ["#e5d7bf", "#dbb890", "#b5977e", "#a98d76", "#767d69", "#596553"]
+      : ["#dfd8c7", "#d9c2a2", "#bec0ab", "#9ca695", "#838b76", "#535e50"];
+    ctx.fillStyle = tones[0];
+    ctx.fillRect(0, 0, W, H);
+    const sunX = W * (variant ? 0.32 : 0.71),
+      sunY = H * 0.29;
+    ctx.fillStyle = variant ? "#d1a382" : "#e6c895";
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, variant ? 53 : 43, 0, 2 * pi);
+    ctx.fill();
+    for (let band = 1; band < tones.length; band++) {
+      ctx.beginPath();
+      ctx.moveTo(-5, H);
+      for (let x = -5; x <= W + 5; x += 3) {
+        const wave =
+          Math.sin(x / (100 + band * 20) + band * 1.55 + variant) *
+          (0.047 + band * 0.009);
+        const ridge =
+          H * (0.3 + band * 0.091 + wave + 0.028 * Math.cos(x / 54 + band)) +
+          random() * 1.8;
+        ctx.lineTo(x, ridge);
+      }
+      ctx.lineTo(W + 5, H);
+      ctx.fillStyle = tones[band];
+      ctx.fill();
+    }
+    for (let i = 0; i < 12500; i++) {
+      const shade = random() > 0.45 ? "255,249,229" : "56,59,47";
+      ctx.fillStyle = "rgba(" + shade + "," + (0.025 + random() * 0.09) + ")";
+      ctx.fillRect(
+        random() * W,
+        random() * H,
+        1 + random() * 7,
+        0.5 + random() * 1.4,
+      );
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    const pigment = new THREE.MeshStandardMaterial({
+      map: texture,
+      roughness: 0.98,
+    });
+    f.b(u, 0, y, width, height, 0.12, walnut);
+    f.b(u, 0.075, y + 0.055, width - 0.11, height - 0.11, 0.042, ivory);
+    // A box front has conventional upright UVs; its thin edges are concealed by the linen mat.
+    f.b(u, 0.101, y + 0.17, width - 0.34, height - 0.34, 0.018, pigment);
+  }
+  function cushion(f, u, v, y, w, h, d, material, turn, lean) {
+    const mesh = f.e(u, v, y, w, h, d, material, turn);
+    const g = mesh.geometry.clone(),
+      p = g.attributes.position;
+    // Rounded rectangular pillow with fuller corners, tapered edge and shallow gathered ends.
+    const signed = (n, e) => Math.sign(n) * Math.pow(Math.abs(n), e);
+    for (let i = 0; i < p.count; i++) {
+      let x = 2 * p.getX(i),
+        up = 2 * p.getY(i),
+        z = 2 * p.getZ(i);
+      const gather =
+        1 - 0.12 * Math.pow(Math.abs(x), 3) * Math.pow(1 - Math.abs(z), 2);
+      p.setXYZ(
+        i,
+        0.5 * signed(x, 0.68),
+        0.5 * signed(up, 0.79) * gather,
+        0.5 * signed(z, 0.68),
+      );
+    }
+    g.computeVertexNormals();
+    mesh.geometry = g;
+    mesh.rotateX(lean);
+    mesh.rotateZ(turn * 0.27);
+  }
+  function chair(f, u, v, angle = 0, fabric = ivory) {
+    const q = frame(
+      ...f.p(u, v),
+      angle +
+        Math.atan2(f.p(0, 1)[0] - f.p(0, 0)[0], f.p(0, 1)[1] - f.p(0, 0)[1]),
+    );
+    for (const i of [-1, 1])
+      for (const j of [-1, 1])
+        q.l(i * 0.71, j * 0.68, 0.04, i * 0.55, j * 0.49, 1.45, 0.062, walnut);
+    rounded(q, 0, 0, 1.38, 1.58, 0.28, 1.48, fabric, 0.12);
+    for (const i of [-1, 1])
+      q.l(i * 0.56, -0.54, 1.52, i * 0.61, -0.64, 2.58, 0.065, walnut);
+    const back = (t, v) => {
+      const a = (t - 0.5) * 2.97,
+        profile = v * pi * 2;
+      const end = Math.pow(Math.abs(t * 2 - 1), 4),
+        thick = 0.122 * (1 - 0.58 * end);
+      const rad = 0.79 + thick * Math.cos(profile);
+      return [
+        Math.sin(a) * rad,
+        2.3 - 0.17 * end + 0.43 * (1 - 0.54 * end) * Math.sin(profile),
+        -0.01 - Math.cos(a) * (rad * 0.91),
+      ];
+    };
+    surface(q, 26, 14, back, fabric, true);
+    for (const t of [0, 1]) {
+      const [x, , z] = back(t, 0.25);
+      const cap = q.e(x, z, 2.13, 0.13, 0.395, 0.16, fabric);
+      cap.rotateY(0.14);
+    }
+    const rail = [];
+    for (let j = 0; j <= 16; j++) rail.push(back(j / 16, 0.24));
+    piping(q, rail, 0.012, accentSeam);
+    q.block(0, 0, 1.54, 1.43);
+  }
+  function sofa(f, seats, w, fabric = ivory) {
+    rounded(f, 0, 0, 0.16, w - 0.35, 0.39, 2.57, walnut);
+    rounded(f, 0, 0, 0.47, w, 0.56, 2.76, fabric, 0.22);
+    const sw = (w - 0.7) / seats;
+    for (let i = 0; i < seats; i++) {
+      const u = (i - (seats - 1) / 2) * sw;
+      rounded(f, u, 0.22, 1.01, sw - 0.045, 0.5, 2.12, fabric, 0.23);
+    }
+    const half = w * 0.5 - 0.27;
+    // Swept, padded horseshoe with a high centre back and sloping scroll arms.
+    const layout = [
+      [-half, 1.68, 0.95],
+      [-half, 1.76, 0.38],
+      [-half, 1.89, -0.38],
+      [-half + 0.18, 2.04, -0.87],
+      [-half + 0.66, 2.04, -1.035],
+      [0, 2.0, -1.065],
+      [half - 0.66, 2.04, -1.035],
+      [half - 0.18, 2.04, -0.87],
+      [half, 1.89, -0.38],
+      [half, 1.76, 0.38],
+      [half, 1.68, 0.95],
+    ];
+    const curve = new THREE.CatmullRomCurve3(
+      layout.map((a) => new THREE.Vector3(...a)),
+    );
+    const wrap = (t, v) => {
+      const p = curve.getPoint(t),
+        dir = curve.getTangent(t),
+        n = Math.hypot(dir.x, dir.z);
+      const ring = 2 * pi * v,
+        cap = Math.sin((Math.min(1, Math.min(t, 1 - t) / 0.045) * pi) / 2);
+      const radius = 0.306 * shapeSign(Math.cos(ring), 0.73) * cap;
+      return [
+        p.x + (dir.z / n) * radius,
+        p.y + 0.64 * shapeSign(Math.sin(ring), 0.78) * cap,
+        p.z - (dir.x / n) * radius,
+      ];
+    };
+    surface(f, 62, 16, wrap, fabric, true);
+    const welt = [];
+    for (let j = 0; j <= 38; j++)
+      welt.push(wrap(0.007 + (0.986 * j) / 38, 0.36));
+    piping(f, welt, 0.016, accentSeam);
+    if (seats === 3) {
+      const textile = mat("#aaa18a", "linen");
+      const throwPt = (u, v) => {
+        const x = (u - 0.5) * 1.37 - w * 0.22 + 0.07 * Math.sin(4 * v);
+        const drop = Math.max(0, (v - 0.6) / 0.4);
+        const z = -0.27 + Math.min(v / 0.6, 1) * 1.65 + drop * 0.055;
+        return [
+          x,
+          1.55 +
+            0.047 * Math.sin(17 * u + v * 2) +
+            0.025 * Math.cos(4 * v + u * 7) -
+            drop * 0.97,
+          z,
+        ];
+      };
+      surface(f, 21, 19, throwPt, textile, true);
+      for (const t of [0.89, 0.94]) {
+        const points = [];
+        for (let k = 0; k <= 15; k++) {
+          const p = throwPt(k / 15, t);
+          p[2] += 0.011;
+          points.push(p);
+        }
+        piping(f, points, 0.013, cream);
+      }
+    }
+    for (const side of [-1, 1]) {
+      cushion(
+        f,
+        side * (w / 2 - 0.82),
+        -0.52,
+        1.97,
+        1.03,
+        1.0,
+        0.42,
+        side < 0 ? sage : taupe,
+        side * 0.18,
+        -0.26,
+      );
+    }
+    f.block(0, 0, w, 2.7);
+  }
+  // Two linked sofa runs form the L shown on the drawing.
+  rug(frame(137, 496), 7.25, 6.75, mat("#bfa77f", "linen"));
+  sofa(frame(62, 497, pi / 2), 3, 7.04);
+  sofa(frame(147, 397), 2, 5.03);
+  landscape(frame(27, 493, pi / 2), 0, 3.48, 5.56, 3.38, 0);
+  const diningWall = frame(440, 691, -pi / 2);
+  landscape(diningWall, -1.02, 3.72, 1.86, 2.71, 1);
+  landscape(diningWall, 1.02, 3.72, 1.86, 2.71, 0);
+  const lounge = frame(143, 495);
+  lounge.c(0.12, -0.34, 0.04, 0.67, 0.8, 1.1, walnut);
+  lounge.e(0.12, -0.34, 1.22, 2.48, 0.24, 2.32, stone);
+  lounge.c(-0.47, 1.13, 0.04, 0.52, 0.6, 0.83, oak);
+  lounge.e(-0.47, 1.13, 0.97, 1.91, 0.19, 1.75, darkStone);
+  lounge.block(0, 0.25, 2.46, 3.45);
+  bookStack(lounge, -0.06, -0.36, 1.34);
+  vase(lounge, 0.53, -0.64, 1.34, 0.17, 0.4, clay);
+  // Media wall: fluted walnut flanks, a polished dark-marble slab edged in brass and backlit,
+  // and a floating console with a marble top and a warm under-glow.
+  const tv = frame(274, 453, -pi / 2);
+  const darkMarble = mat("#2a2a28", "stone");
+  darkMarble.roughness = 0.16;
+  const glowWarm = mat("#ffd9a0", "glow");
+  tv.b(0, 0, 0.12, 5.9, 7.7, 0.13, walnut);
+  for (const side of [-1, 1])
+    for (let i = 0; i < 4; i++)
+      tv.b(side * (2.38 + i * 0.19), 0.135, 0.2, 0.1, 7.5, 0.05, i % 2 ? oak : walnut);
+  tv.b(0, 0.135, 1.95, 4.8, 4.55, 0.05, darkMarble);
+  for (const y of [1.92, 6.5]) tv.b(0, 0.16, y, 4.9, 0.05, 0.04, brass);
+  for (const x of [-2.43, 2.43]) tv.b(x, 0.16, 1.92, 0.05, 4.63, 0.04, brass);
+  for (const x of [-2.5, 2.5]) tv.b(x, 0.1, 1.9, 0.035, 4.7, 0.03, glowWarm);
+  tv.b(0, 0.1, 6.56, 5.0, 0.035, 0.03, glowWarm);
+  tv.b(0, 0.2, 3.0, 4.38, 2.46, 0.12, black, 0, 0.05);
+  tv.b(0, 0.265, 3.06, 4.26, 2.34, 0.01, mat("#323a39"));
+  rounded(tv, 0, 0.42, 0.62, 5.7, 0.78, 0.88, walnut, 0.06);
+  for (const u of [-1.9, 0, 1.9]) tv.b(u, 0.87, 0.7, 0.018, 0.62, 0.014, brass);
+  tv.b(0, 0.42, 1.4, 5.8, 0.06, 0.94, darkMarble);
+  tv.b(0, 0.42, 1.37, 5.82, 0.025, 0.96, brass);
+  tv.b(0, 0.42, 0.56, 5.5, 0.03, 0.7, glowWarm);
+  vase(tv, -2.15, 0.42, 1.46, 0.2, 0.58, clay);
+  vase(tv, 2.05, 0.42, 1.46, 0.17, 0.4, china);
+  bookStack(tv, 1.45, 0.42, 1.46);
+  tv.e(-1.35, 0.42, 1.78, 0.55, 0.55, 0.55, brass);
+  tv.block(0, 0.42, 5.7, 0.88);
+  const dining = frame(312, 659);
+  for (const u of [-1.46, 1.46]) {
+    const column = turned(
+      dining,
+      u,
+      0,
+      0.055,
+      [
+        [0.02, 0],
+        [0.59, 0],
+        [0.6, 0.07],
+        [0.56, 0.13],
+        [0.43, 0.51],
+        [0.385, 1.38],
+        [0.45, 1.89],
+        [0.59, 2.26],
+        [0.59, 2.39],
+        [0.02, 2.39],
+      ],
+      walnut,
+      48,
+    );
+    column.scale.z = 1.41;
+    const foot = turned(
+      dining,
+      u,
+      0,
+      0.04,
+      [
+        [0.03, 0],
+        [0.6, 0],
+        [0.6, 0.05],
+        [0.03, 0.05],
+      ],
+      brass,
+    );
+    foot.scale.z = 1.41;
+  }
+  // A softly beveled racetrack top has continuous grain across the long dimension.
+  const contour = new THREE.Shape(),
+    hw = 2.86,
+    hd = 1.47,
+    r = 0.79;
+  contour.moveTo(-hw + r, -hd);
+  contour.lineTo(hw - r, -hd);
+  contour.quadraticCurveTo(hw, -hd, hw, -hd + r);
+  contour.lineTo(hw, hd - r);
+  contour.quadraticCurveTo(hw, hd, hw - r, hd);
+  contour.lineTo(-hw + r, hd);
+  contour.quadraticCurveTo(-hw, hd, -hw, hd - r);
+  contour.lineTo(-hw, -hd + r);
+  contour.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
+  const tabletop = new THREE.ExtrudeGeometry(contour, {
+    depth: 0.13,
+    bevelEnabled: true,
+    bevelThickness: 0.044,
+    bevelSize: 0.046,
+    bevelSegments: 3,
+    curveSegments: 12,
+  });
+  tabletop.rotateX(-pi / 2);
+  dining.mesh(tabletop, oak, 0, 0, 2.49);
+  for (const u of [-1.82, 0, 1.82])
+    for (const side of [-1, 1]) {
+      chair(dining, u, side * 1.94, side > 0 ? pi : 0);
+      dining.c(u, side * 0.88, 2.675, 0.34, 0.31, 0.045, china);
+    }
+  dining.block(0, 0, 5.73, 4.98);
+  vase(dining, 0, 0, 2.67, 0.3, 0.68, clay);
+  sprigs(dining, 0, 0, 3.23, 0.83);
+  const foyer = frame(30, 744, pi / 2);
+  rounded(foyer, 1.08, 0.39, 0.18, 1.57, 2.17, 0.8, ash, 0.06);
+  rounded(foyer, -0.8, 0.39, 0.18, 2.19, 1.17, 0.8, oak, 0.06);
+  rounded(foyer, -0.8, 0.39, 1.37, 2.21, 0.2, 0.83, sage, 0.095);
+  foyer.b(-0.8, 0.805, 0.89, 1.96, 0.025, 0.027, walnut);
+  foyer.block(0, 0.39, 3.76, 0.8);
+  art(foyer, 0, 0, 3.52, 2.05, 2.79, 1);
+  vase(foyer, 1.1, 0.4, 2.35, 0.17, 0.4);
+  sprigs(foyer, 1.1, 0.4, 2.66, 0.5);
+
+  function bedside(f, u, v) {
+    f.block(u, v, 1.18, 1.18);
+    f.c(u, v, 0.12, 0.52, 0.48, 1.46, oak);
+    f.c(u, v, 1.58, 0.64, 0.64, 0.095, stone);
+    bookStack(f, u, v, 1.68);
+  }
+  function bed(f, w, d, accent, wood, headType) {
+    const head = -d / 2;
+    f.b(0, 0.1, 0.012, w + 1.31, 0.034, d + 0.67, ivory, 0, 0.015);
+    rounded(f, 0, 0, 0.18, w - 0.33, 0.38, d - 0.3, wood);
+    rounded(f, 0, 0, 0.48, w + 0.13, 0.56, d + 0.1, accent, 0.22);
+    rounded(f, 0, 0, 0.98, w, 0.63, d - 0.05, cream, 0.28);
+    wovenCover(f, w, d, accent, headType);
+    for (const side of [-1, 1]) {
+      cushion(
+        f,
+        side * w * 0.235,
+        head + 0.74,
+        1.95,
+        w * 0.43,
+        0.49,
+        1.24,
+        cream,
+        side * 0.045,
+        0.24,
+      );
+      cushion(
+        f,
+        side * w * 0.205,
+        head + 1.18,
+        1.9,
+        w * 0.33,
+        0.43,
+        0.84,
+        accent,
+        side * 0.08,
+        0.15,
+      );
+    }
+    rounded(f, 0, head - 0.22, 0.44, w + 0.45, 3.13, 0.41, accent, 0.18);
+    const back = head - { 0: 0.43, 1: 0.55, 2: 0.29 }[headType];
+    const full = w + 2.92;
+    if (headType === 1) {
+      const chalk = mat("#aab39e");
+      f.b(0, back, 0.06, full, 5.57, 0.095, chalk);
+      f.b(0, back + 0.045, 5.6, full, 0.12, 0.17, ash);
+      for (const side of [-1, 1]) {
+        f.b(
+          side * (full * 0.5 - 0.1),
+          back + 0.069,
+          0.11,
+          0.09,
+          5.4,
+          0.09,
+          ash,
+        );
+        art(f, side * 1.02, back + 0.09, 4.06, 1.75, 1.36, side > 0 ? 1 : 0);
+      }
+      for (let i = -2; i <= 2; i++)
+        rounded(
+          f,
+          (i * w) / 5,
+          head + 0.015,
+          1.63,
+          w / 5 - 0.045,
+          2.2,
+          0.19,
+          accent,
+          0.085,
+        );
+    } else if (headType === 2) {
+      const putty = mat("#c9b9a4", "stone");
+      for (const side of [-1, 1]) {
+        f.b(side * (full * 0.5 - 0.47), back, 0.1, 0.94, 6.89, 0.105, walnut);
+        f.b(
+          side * (full * 0.5 - 0.93),
+          back + 0.06,
+          0.12,
+          0.04,
+          6.78,
+          0.06,
+          brass,
+        );
+      }
+      f.b(0, back, 0.12, full - 1.9, 6.86, 0.09, putty);
+      const emblem = mat("#d9cbb7", "stone");
+      f.e(-0.19, back + 0.09, 4.92, 2.62, 2.54, 0.105, emblem);
+      f.e(0.46, back + 0.15, 4.89, 1.32, 1.45, 0.085, putty);
+      f.e(0, head - 0.3, 3.13, w + 0.67, 1.86, 0.32, wood);
+      f.e(0, head - 0.08, 3.05, w + 0.2, 1.37, 0.24, accent);
+    } else {
+      f.b(0, back, 0.08, full, 4.07, 0.15, wood);
+      f.b(0, back + 0.04, 4.14, full, 0.075, 0.24, brass);
+      landscape(frame(...f.p(0, back + 0.05), pi), 0, 4.52, 3.84, 2.28, 1);
+      for (let i = 0; i < 3; i++)
+        rounded(
+          f,
+          (i - 1) * (w / 3),
+          head + 0.01,
+          1.64,
+          w / 3 - 0.028,
+          2.22,
+          0.23,
+          accent,
+          0.105,
+        );
+    }
+    f.block(0, 0, w + 0.1, d + 0.1);
+    for (const side of [-1, 1])
+      bedside(f, side * (w * 0.5 + 0.76), head + 0.28);
+  }
+  function wardrobe(f, w, h, finish) {
+    const d = 1.92,
+      n = Math.ceil(w / 1.75);
+    f.b(0, 0, 0.06, w, h, d, finish);
+    f.block(0, 0, w, d);
+    for (let i = 0; i < n; i++) {
+      const u = (i - (n - 1) / 2) * (w / n);
+      f.b(u, d * 0.5, 0.17, w / n - 0.045, h - 0.24, 0.09, finish, 0, 0.034);
+      f.b(u + (w / n) * 0.27, d * 0.5 + 0.072, 3.2, 0.032, 1.72, 0.045, brass);
+    }
+  }
+  bed(frame(380, 383, pi / 2), 5.12, 6.48, sage, ash, 1);
+  wardrobe(frame(340, 215), 3.8, 8.5, ash);
+  bed(frame(757, 338, -pi / 2), 5.48, 6.46, mat("#6b2d3c", "linen"), walnut, 2);
+  wardrobe(frame(789, 168), 4.0, 8.5, oak);
+  bed(frame(981, 705, pi), 5.12, 6.34, mat("#33496a", "linen"), walnut, 0);
+  wardrobe(frame(1132, 731, -pi / 2), 4.38, 8.45, walnut);
+  // Guest bedroom feature wall: dark ink-blue backdrop, comic posters, a neon bolt and a collector ledge.
+  const comicWall = frame(794.6, 712, pi / 2);
+  comicWall.b(0, 0.02, 0.0, 6.7, 9.5, 0.04, mat("#1c2540", "linen"));
+  comicWall.b(0, 0.045, 0.0, 6.7, 0.28, 0.03, brass);
+  comicWall.b(0, 0.045, 9.2, 6.7, 0.06, 0.03, brass);
+  const comicGlow = mat("#ffe2b0", "glow");
+  const comicLight = mat("#ffe8bd", "glow");
+  const posters = [
+    ["fox", -2.15, 3.15, 1.8, 2.7],
+    ["star", 0, 3.0, 2.1, 3.1],
+    ["volt", 2.15, 3.15, 1.8, 2.7],
+    ["cosmo", -2.1, 6.6, 1.9, 1.06],
+    ["alley", 2.1, 6.6, 1.9, 1.06],
+  ];
+  for (const [kind, u, y, w, h] of posters) {
+    const px = Math.round(220 * w);
+    const tex = comicTexture(THREE, kind, px, Math.round((px * h) / w));
+    const paper = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0 });
+    comicWall.b(u, 0.07, y, w + 0.16, h + 0.16, 0.06, iron, 0, 0.01);
+    comicWall.b(u, 0.108, y + 0.08, w, h, 0.012, paper);
+    comicWall.b(u, 0.1, y + h + 0.17, w * 0.7, 0.03, 0.06, comicLight);
+  }
+  // Glowing bat emblem: an original silhouette in a neon oval, centred above the posters.
+  const emblemTex = batEmblemTexture(THREE, 1100, 750);
+  const emblem = new THREE.MeshStandardMaterial({
+    map: emblemTex, emissiveMap: emblemTex, emissive: new THREE.Color(0xffffff), emissiveIntensity: 1.7,
+    transparent: true, alphaTest: 0.02, roughness: 0.6, metalness: 0,
+  });
+  const halo = new THREE.MeshBasicMaterial({
+    map: glowTexture(THREE), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  comicWall.b(0, 0.102, 5.45, 5.6, 3.3, 0.004, halo);
+  comicWall.b(0, 0.125, 6.25, 2.6, 1.77, 0.01, emblem);
+  light(...comicWall.p(0, 1.1), 7.2, 12, "#a8ebff");
+  // Collector ledge with a few original toy figures.
+  comicWall.b(0, 0.3, 2.3, 6.0, 0.07, 0.55, walnut, 0, 0.02);
+  comicWall.b(0, 0.34, 2.27, 5.8, 0.02, 0.04, comicGlow);
+  const toy = (u, col, h) => {
+    comicWall.b(u, 0.3, 2.37, 0.3, 0.05, 0.3, iron);
+    comicWall.b(u, 0.3, 2.42, 0.16, h, 0.16, mat(col, "ceramic"), 0, 0.05);
+    comicWall.e(u, 0.3, 2.42 + h, 0.2, 0.2, 0.2, mat("#e6c29b", "ceramic"));
+  };
+  [["#26467f", 0.5], ["#d6b05c", 0.58], ["#e9e2cf", 0.46], ["#8ff0ff", 0.52], ["#6b2d3c", 0.6]].forEach(([c, h], i) => toy(-2.4 + i * 1.2, c, h));
+  light(...comicWall.p(-1.2, 1.2), 5.8, 10, "#ffe9cf");
+  light(...comicWall.p(1.4, 1.2), 5.8, 8, "#ffe3bd");
+  // Narrow wall-mounted dressing consoles keep the bedside paths open.
+  for (const [x, z, a, w] of [
+    [542, 360, -pi / 2, 3.52],
+    [568, 352, pi / 2, 4.1],
+    [954, 538, 0, 4.08],
+  ]) {
+    const f = frame(x, z, a);
+    rounded(f, 0, 0.22, 2.45, w, 0.5, 0.66, oak, 0.07);
+    f.b(0, 0.04, 3.12, w * 0.56, 2.67, 0.08, brass, 0, 0.04);
+    f.b(0, 0.094, 3.18, w * 0.56 - 0.1, 2.55, 0.03, mirror, 0, 0.014);
+  }
+  function countertop(f, w, d, finish = oak) {
+    f.b(0, 0, 0.11, w, 2.69, d, finish);
+    const count = Math.ceil(w / 1.85);
+    for (let i = 0; i < count; i++) {
+      const u = ((i - (count - 1) / 2) * w) / count;
+      f.b(u, d / 2 + 0.015, 0.28, w / count - 0.035, 2.38, 0.06, finish);
+      f.b(u, d / 2 + 0.05, 2.56, w / count - 0.06, 0.036, 0.025, walnut);
+    }
+    rounded(f, 0, 0, 2.8, w + 0.055, 0.15, d + 0.08, stone, 0.05);
+    f.block(0, 0, w, d);
+  }
+  const kitchenWest = frame(186, 969, pi / 2);
+  countertop(kitchenWest, 7.52, 1.82);
+  const kitchenSouth = frame(281, 1044, pi);
+  countertop(kitchenSouth, 6.15, 1.67, ash);
+  const kitchenEast = frame(330, 838, -pi / 2);
+  countertop(kitchenEast, 5.03, 1.61, ash);
+  rounded(kitchenEast, 0.71, 0, 2.955, 1.72, 0.065, 1.14, steel, 0.032);
+  rounded(kitchenEast, 0.71, 0.02, 3.022, 1.51, 0.03, 0.94, slate, 0.014);
+  kitchenEast.l(0.71, -0.53, 3.04, 0.71, -0.53, 3.96, 0.045, steel);
+  kitchenEast.l(0.71, -0.53, 3.96, 0.71, 0.02, 3.96, 0.045, steel);
+  // Full-height stone upstands terminate at the ends of each working run.
+  const quartz = mat("#dbcdb7", "stone"),
+    warmStrip = mat("#fff1d2", "glow");
+  for (const [f, width, offset] of [
+    [kitchenWest, 7.45, -0.84],
+    [kitchenSouth, 6.1, -1.02],
+    [kitchenEast, 4.98, -0.91],
+  ]) {
+    f.b(0, offset, 2.96, width, 2.4, 0.055, quartz);
+    f.b(0, offset + 0.044, 2.98, width, 0.09, 0.09, stone);
+    for (const side of [-1, 1])
+      f.b(
+        (side * width) / 4,
+        offset + 0.03,
+        2.99,
+        0.022,
+        2.34,
+        0.015,
+        darkStone,
+      );
+  }
+  const board = rounded(
+    kitchenSouth,
+    1.13,
+    -0.67,
+    3.03,
+    1.03,
+    1.37,
+    0.09,
+    oak,
+    0.045,
+  );
+  board.rotateZ(0.1);
+  const cook = frame(185, 925, pi / 2);
+  cook.b(0, 0, 2.96, 2.05, 0.075, 1.5, black, 0, 0.03);
+  for (const u of [-0.49, 0.49])
+    for (const v of [-0.34, 0.34]) {
+      cook.c(u, v, 3.036, 0.242, 0.242, 0.035, steel);
+      cook.c(u, v, 3.074, 0.18, 0.18, 0.032, iron);
+    }
+  cook.b(0, -0.18, 5.65, 2.4, 0.24, 1.49, steel);
+  cook.b(0, -0.51, 5.88, 1.13, 2.68, 0.65, steel);
+  const fridge = frame(185, 806, pi / 2);
+  rounded(fridge, 0, 0, 0.06, 2.68, 6.46, 1.86, steel, 0.15);
+  for (const [y, h] of [
+    [0.25, 1.91],
+    [2.25, 4.09],
+  ])
+    rounded(fridge, 0, 0.92, y, 2.6, h, 0.14, steel, 0.065);
+  fridge.b(-1.03, 1.04, 3.29, 0.06, 1.59, 0.09, iron);
+  fridge.block(0, 0, 2.68, 1.88);
+  // Glass-fronted wall cabinets: brass-framed doors, lit shelves and display ware.
+  const fluted = mat("#f4ead6", "glow");
+  function glassCabinet(f, u, w, y = 5.3, h = 2.62, d = 1.12, solid = false) {
+    if (solid) {
+      f.b(u, 0, y, w, h, d, ash, 0, 0.03);
+      f.b(u, d / 2 + 0.01, y + 0.04, w - 0.08, h - 0.08, 0.02, walnut);
+      for (const yy of [0.02, h - 0.06]) f.b(u, d / 2 + 0.02, y + yy, w - 0.04, 0.04, 0.03, brass);
+      f.b(u + w / 2 - 0.25, d / 2 + 0.05, y + 0.25, 0.03, 0.7, 0.03, brass);
+      return;
+    }
+    f.b(u, 0, y, w, h, 0.05, ash); // back panel
+    for (const side of [-1, 1]) f.b(u + side * (w / 2 - 0.025), 0, y, 0.05, h, d, walnut);
+    f.b(u, 0, y, w, 0.05, d, walnut);
+    f.b(u, 0, y + h - 0.05, w, 0.05, d, walnut);
+    for (let i = 1; i <= 2; i++) {
+      const sy = y + (h * i) / 3;
+      f.b(u, 0.02, sy, w - 0.1, 0.035, d - 0.08, glass);
+      f.b(u, d / 2 - 0.1, sy + 0.035, w - 0.14, 0.022, 0.03, fluted);
+      for (let k = 0; k < 3; k++) {
+        f.c(u - w * 0.28 + k * w * 0.28, -0.05, sy + 0.035, 0.17, 0.15, 0.1 + 0.03 * k, china);
+        f.c(u - w * 0.28 + k * w * 0.28, -0.05, sy + 0.135 + 0.03 * k, 0.15, 0.14, 0.09, china);
+      }
+    }
+    for (let k = 0; k < 4; k++)
+      f.c(u - w * 0.33 + k * w * 0.22, 0.05, y + 0.05, 0.075, 0.06, 0.34, glass);
+    f.b(u, d / 2 - 0.03, y + h / 2, w - 0.1, h - 0.1, 0.02, glass);
+    for (const x of [-1, 1]) f.b(u + x * (w / 2 - 0.05), d / 2 - 0.02, y + 0.03, 0.04, h - 0.06, 0.05, brass);
+    for (const yy of [0.03, h - 0.07]) f.b(u, d / 2 - 0.02, y + yy, w - 0.06, 0.04, 0.05, brass);
+    f.b(u, d / 2 - 0.02, y + 0.03, 0.03, h - 0.06, 0.05, brass);
+    f.b(u + 0.13, d / 2 + 0.03, y + h / 2 - 0.35, 0.03, 0.7, 0.04, brass);
+  }
+  const overhead = frame(333, 842, -pi / 2);
+  for (const u of [-1.62, 0, 1.62]) glassCabinet(overhead, u, 1.58);
+  overhead.b(0, 0.03, 5.27, 4.81, 0.045, 0.8, walnut);
+  overhead.b(0, 0.32, 5.24, 4.64, 0.029, 0.09, warmStrip);
+  light(...overhead.p(0, 0.37), 5.19, 0.72, "#ffe4ba");
+  light(...overhead.p(0, 0.1), 6.8, 7, "#ffe2b0");
+  const westUppers = frame(177, 1016, pi / 2);
+  for (const u of [-0.8, 0.8]) glassCabinet(westUppers, u, 1.58, 5.3, 2.62, 1.0);
+  westUppers.b(0, 0.34, 5.24, 3.2, 0.029, 0.09, warmStrip);
+  light(...westUppers.p(0, 0.2), 6.8, 7, "#ffe2b0");
+  glassCabinet(westUppers, 2.25, 1.3, 5.3, 2.62, 1.0, true);
+  // South run: solid, glass, solid uppers; bridge cabinet over the refrigerator.
+  const southUppers = frame(281, 1057.5, pi);
+  glassCabinet(southUppers, -1.6, 1.58, 5.3, 2.62, 1.0, true);
+  glassCabinet(southUppers, 0, 1.58, 5.3, 2.62, 1.0);
+  glassCabinet(southUppers, 1.6, 1.58, 5.3, 2.62, 1.0, true);
+  southUppers.b(0, 0.34, 5.24, 4.8, 0.029, 0.09, warmStrip);
+  light(...southUppers.p(0, 0.2), 6.8, 7, "#ffe2b0");
+  const bridge = frame(185, 806, pi / 2);
+  bridge.b(0, 0, 6.58, 2.9, 2.05, 1.9, ash, 0, 0.03);
+  bridge.b(0, 0.96, 6.62, 2.82, 1.97, 0.02, walnut);
+  bridge.b(0, 0.99, 7.55, 2.8, 0.03, 0.03, brass);
+  bridge.b(0.9, 1.0, 6.75, 0.03, 0.7, 0.03, brass);
+  for (const u of [-1.8, -0.95, -0.1])
+    kitchenSouth.c(u, 0, 2.96, 0.16, 0.16, 0.42, china);
+  // ---- Study: library wall, executive desk, reading nook ----
+  const glowStrip = mat("#ffe2b0", "glow");
+  const leather = mat("#6b3d24", "linen");
+  const navy = mat("#34495e", "linen");
+  const lampGlass = new THREE.MeshStandardMaterial({
+    color: 0x2f8f68, emissive: 0x1f7a52, emissiveIntensity: 0.7, roughness: 0.25, side: THREE.DoubleSide,
+  });
+  const lampShade = new THREE.MeshStandardMaterial({
+    color: 0xfff0d6, emissive: 0xffcf8f, emissiveIntensity: 1.0, roughness: 0.8, side: THREE.DoubleSide,
+  });
+  const lib = frame(787.5, 699, -pi / 2);
+  const L = 5.5,
+    bays = 4,
+    bw = L / bays;
+  rounded(lib, 0, 0.7, 0.08, L, 2.75, 1.4, walnut, 0.03);
+  for (let i = 0; i < bays; i++) {
+    const c = (i - (bays - 1) / 2) * bw;
+    for (const sd of [-1, 1]) {
+      const cu = c + sd * bw * 0.25;
+      lib.b(cu, 1.405, 0.2, bw / 2 - 0.06, 2.5, 0.03, oak, 0, 0.01);
+      for (let g = 0; g < 5; g++) lib.b(cu + (g - 2) * 0.1, 1.425, 0.25, 0.012, 2.4, 0.01, walnut);
+      lib.b(c + sd * 0.07, 1.45, 1.3, 0.02, 0.45, 0.02, brass);
+    }
+  }
+  lib.b(0, 0.72, 2.83, L + 0.04, 0.07, 1.46, darkMarble);
+  lib.b(0, 0.72, 2.9, L + 0.05, 0.02, 1.47, brass);
+  lib.b(0, 0.05, 2.9, L, 5.4, 0.1, walnut);
+  for (let i = 0; i <= bays; i++) lib.b(-L / 2 + i * bw, 0.45, 2.9, 0.06, 5.4, 0.9, walnut);
+  for (const y of [3.9, 5.0, 6.1, 7.2]) lib.b(0, 0.45, y, L, 0.05, 0.88, oak);
+  lib.b(0, 0.45, 8.3, L + 0.06, 0.12, 1.0, walnut);
+  lib.b(0, 0.9, 8.27, L - 0.2, 0.025, 0.05, glowStrip);
+  // Open bays hold books and objects; the end bays are glass-fronted display cabinets.
+  for (const i of [1, 2]) {
+    const c = (i - (bays - 1) / 2) * bw;
+    for (const y of [2.93, 3.95, 5.05, 6.15, 7.25]) {
+      const n = 5;
+      for (let k = 0; k < n; k++) {
+        const h = 0.62 + 0.18 * ((k * 5 + i + Math.floor(y)) % 4);
+        lib.b(c - bw / 2 + 0.3 + k * ((bw - 0.4) / n), 0.45, y + 0.05, 0.17, y > 7 ? Math.min(h, 0.8) : h, 0.5, books[(k + i) % 5]);
+      }
+    }
+    vase(lib, c + 0.6, 0.45, 7.3, 0.15, 0.45, clay);
+  }
+  for (const i of [0, 3]) {
+    const c = (i - (bays - 1) / 2) * bw;
+    for (const y of [2.93, 3.95, 5.05, 6.15, 7.25]) {
+      vase(lib, c - 0.45, 0.45, y + 0.05, 0.15, 0.5, i ? china : clay);
+      lib.e(c + 0.35, 0.45, y + 0.3, 0.3, 0.3, 0.3, brass);
+      lib.c(c + 0.1, 0.5, y + 0.05, 0.14, 0.12, 0.2, china);
+    }
+    lib.b(c, 0.93, 2.95, bw - 0.12, 5.3, 0.02, glass);
+    for (const u of [c - bw / 2 + 0.07, c + bw / 2 - 0.07]) lib.b(u, 0.93, 2.93, 0.04, 5.35, 0.04, brass);
+    lib.b(c + (i ? -0.1 : 0.1), 0.96, 5.2, 0.03, 0.9, 0.03, brass);
+  }
+  for (const [y, w] of [[3.88, 2], [4.98, 2], [6.08, 2], [7.18, 2]]) light(...lib.p(0, 0.6), y - 0.2, 4, "#ffe0b0");
+  lib.block(0, 0.7, L, 1.4);
+  // Wall desk: the long side sits against the east wall, with the chair pulled up facing it.
+  const desk = frame(787.5, 836, -pi / 2);
+  desk.b(0, 1.07, 2.45, 5.1, 0.12, 2.1, walnut, 0, 0.04);
+  desk.b(0, 1.2, 2.575, 3.6, 0.012, 1.3, leather);
+  desk.b(0, 1.07, 2.44, 5.16, 0.025, 2.16, brass);
+  desk.b(1.7, 1.0, 0.1, 1.6, 2.34, 1.9, walnut, 0, 0.03);
+  for (const y of [0.25, 0.95, 1.65]) {
+    desk.b(1.7, 1.97, y, 1.4, 0.6, 0.025, oak);
+    desk.b(1.7, 1.99, y + 0.27, 0.5, 0.03, 0.02, brass);
+  }
+  for (const v of [0.25, 2.0]) desk.c(-2.45, v, 0, 0.045, 0.045, 2.45, brass);
+  desk.b(-2.45, 1.1, 0.0, 0.07, 2.4, 1.9, walnut, 0, 0.02);
+  // Desktop: monitor against the wall, lamp, books, framed photograph.
+  desk.c(0, 0.7, 2.62, 0.27, 0.31, 0.09, iron);
+  desk.b(0, 0.62, 2.7, 0.15, 0.4, 0.12, iron);
+  desk.b(0, 0.62, 3.0, 1.98, 1.09, 0.095, iron, 0, 0.045);
+  desk.b(0, 0.67, 3.06, 1.85, 0.97, 0.02, mat("#455352"));
+  desk.b(0, 1.55, 2.575, 1.1, 0.03, 0.4, mat("#222"));
+  desk.c(-2.0, 0.65, 2.58, 0.28, 0.3, 0.05, brass);
+  desk.c(-2.0, 0.65, 2.63, 0.03, 0.03, 0.95, brass);
+  const shade = desk.mesh(new THREE.CylinderGeometry(0.2, 0.34, 0.34, 28, 1, true), lampGlass, -2.0, 0.65, 3.35);
+  shade.rotation.y = 0;
+  desk.c(-2.0, 0.65, 3.66, 0.2, 0.2, 0.025, brass);
+  light(...desk.p(-2.0, 0.9), 3.4, 5, "#ffe0b0");
+  bookStack(desk, 1.0, 0.8, 2.575);
+  desk.c(2.2, 0.55, 2.575, 0.1, 0.1, 0.28, brass);
+  desk.b(-1.05, 0.85, 2.575, 0.5, 0.65, 0.04, walnut);
+  desk.b(-1.05, 0.87, 2.6, 0.42, 0.55, 0.012, cream);
+  // Wall storage above the desk: two floating shelves and a fluted cabinet, lit from below.
+  for (const y of [4.75, 5.95]) {
+    desk.b(-0.75, 0.42, y, 3.2, 0.06, 0.8, oak, 0, 0.01);
+    desk.b(-0.75, 0.46, y - 0.045, 3.1, 0.018, 0.04, glowStrip);
+    for (let k = 0; k < 9; k++) {
+      const h = 0.55 + 0.17 * ((k * 5 + Math.floor(y)) % 4);
+      desk.b(-2.1 + k * 0.19, 0.4, y + 0.06, 0.16, h, 0.5, books[(k + 1) % 5]);
+    }
+  }
+  vase(desk, 0.55, 0.4, 4.81, 0.14, 0.5, china);
+  vase(desk, 0.55, 0.4, 6.01, 0.14, 0.42, clay);
+  desk.b(1.75, 0.55, 4.75, 1.8, 2.6, 1.1, walnut, 0, 0.04);
+  for (const sd of [-1, 1]) {
+    desk.b(1.75 + sd * 0.45, 1.11, 4.85, 0.82, 2.4, 0.02, oak);
+    for (let g = 0; g < 4; g++) desk.b(1.75 + sd * 0.45 + (g - 1.5) * 0.17, 1.125, 4.9, 0.012, 2.3, 0.01, walnut);
+    desk.b(1.75 + sd * 0.1, 1.14, 5.9, 0.03, 0.5, 0.03, brass);
+  }
+  desk.b(1.75, 0.55, 4.7, 1.7, 0.03, 0.9, glowStrip);
+  light(...desk.p(1.75, 0.9), 4.5, 3, "#ffe0b0");
+  desk.block(0, 1.07, 5.1, 2.1);
+  chair(desk, 0, 3.0, pi, leather);
+  rug(frame(688, 790, -pi / 2), 6.4, 4.6, navy);
+  // Quiet gallery on the west wall, clear of the doors.
+  const studyWest = frame(595.6, 750, pi / 2);
+  landscape(studyWest, 1.55, 4.0, 2.9, 2.0, 1);
+  landscape(studyWest, -1.55, 4.0, 2.9, 2.0, 0);
+  for (const u of [-3.45, 3.45]) {
+    studyWest.b(u, 0.08, 5.0, 0.18, 0.4, 0.16, brass, 0, 0.05);
+    studyWest.b(u, 0.2, 5.38, 0.14, 0.04, 0.2, glowStrip);
+    light(...studyWest.p(u, 0.6), 5.3, 2, "#ffd9a0");
+  }
+  // North wall: a single framed piece beside the door.
+  art(frame(738, 631.5, 0), 0, 0, 3.8, 2.1, 2.8, 1);
+
+  // Bathrooms each use a local wall frame, with fixture fronts facing into the room.
+  function wc(f) {
+    rounded(f, 0, -0.39, 0.12, 1.23, 1.53, 0.63, china, 0.22);
+    f.e(0, 0.16, 0.8, 1.47, 1.14, 2.0, china);
+    f.e(0, 0.2, 1.31, 1.44, 0.18, 1.82, china);
+    rounded(f, 0, -0.75, 1.34, 1.44, 1.54, 0.47, china, 0.13);
+    f.b(0, -0.75, 2.89, 0.26, 0.027, 0.1, steel);
+    f.block(0, 0, 1.42, 2.02);
+  }
+  function vanity(f, w, finish, basin = china) {
+    rounded(f, 0, 0, 0.68, w, 1.66, 1.38, finish, 0.055);
+    f.b(0, 0.704, 1.52, w - 0.12, 0.035, 0.018, walnut);
+    rounded(f, 0, 0, 2.35, w + 0.055, 0.12, 1.45, stone, 0.055);
+    f.e(0, 0.03, 2.56, w * 0.7, 0.28, 1.0, basin);
+    f.e(0, 0.04, 2.695, w * 0.55, 0.025, 0.7, stone);
+    f.c(0, -0.43, 2.46, 0.051, 0.065, 0.64, steel);
+    f.l(0, -0.43, 3.07, 0, -0.05, 3.07, 0.044, steel);
+    const halo = mat("#ffe0ae", "glow");
+    f.b(0, -0.715, 3.3, w * 0.88 + 0.34, 2.82, 0.02, halo);
+    f.b(0, 0.0, 0.62, w - 0.2, 0.03, 1.15, halo);
+    light(...f.p(0, 0.3), 5.0, 9, "#ffe3bd");
+    rounded(f, 0, -0.68, 3.39, w * 0.88, 2.62, 0.11, brass, 0.05);
+    rounded(f, 0, -0.611, 3.46, w * 0.88 - 0.13, 2.48, 0.04, mirror, 0.019);
+    f.block(0, 0, w, 1.38);
+  }
+  const showerGlass = mat("#b9d6cf", "glass");
+  function shower(f, w, d, finish, side = 1) {
+    // A framed front screen returns the glass around the wet zone, leaving a clear entry.
+    const fw = w * 0.52,
+      fu = side * (w * 0.49 - fw / 2);
+    f.b(fu, d * 0.31, 0.06, fw, 6.5, 0.04, showerGlass);
+    f.b(fu, d * 0.31, 0.02, fw + 0.06, 0.06, 0.07, brass);
+    f.b(fu, d * 0.31, 6.56, fw + 0.06, 0.07, 0.07, brass);
+    f.b(fu - side * fw * 0.5, d * 0.31, 0.06, 0.05, 6.55, 0.07, brass);
+    f.b(fu + side * fw * 0.5, d * 0.31, 0.06, 0.05, 6.55, 0.07, brass);
+    f.c(fu + side * fw * 0.34, d * 0.34, 3.0, 0.02, 0.02, 1.3, brass);
+    f.block(fu, d * 0.31, fw, 0.06);
+    f.b(side * w * 0.49, -d * 0.1, 0.02, 0.07, 0.06, d * 0.8, brass);
+    for (const t of [-0.49, 0.29])
+      f.b(side * w * 0.49, d * t - d * 0.1 + d * 0.1, 0.06, 0.06, 6.55, 0.05, brass);
+    f.block(side * w * 0.49, -d * 0.1, 0.046, d * 0.78);
+    f.b(0, 0, 0.013, w, 0.042, d, finish);
+    f.b(0, d * 0.35, 0.059, 0.94, 0.009, 0.13, steel);
+    f.b(side * w * 0.49, -d * 0.1, 0.065, 0.046, 6.56, d * 0.78, glass);
+    f.b(side * w * 0.49, -d * 0.1, 6.62, 0.068, 0.07, d * 0.78, steel);
+    f.c(0, -d * 0.43, 3.1, 0.05, 0.05, 3.79, steel);
+    f.l(0, -d * 0.43, 6.86, 0, -d * 0.1, 6.86, 0.05, steel);
+    f.c(0, -d * 0.1, 6.69, 0.32, 0.33, 0.12, steel);
+    for (const u of [-0.18, 0.18])
+      f.c(u, -d * 0.43, 3.16, 0.083, 0.085, 0.1, brass);
+  }
+  // Fit continuous cladding on solid wall sections, with a slim recessed shelf on the wet walls.
+  const limestone = mat("#d2c5af", "stone"),
+    pebble = mat("#b1b9ae", "stone"),
+    chalk = mat("#ded9cc", "stone");
+  function tileWall(f, w, h, finish, cols, rows) {
+    const grout = mat("#a99f8d");
+    f.b(0, 0, 0.035, w, h, 0.036, grout);
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < cols; i++) {
+        f.b(
+          ((i + 0.5) * w) / cols - w / 2,
+          0.031,
+          (j * h) / rows + 0.045,
+          w / cols - 0.022,
+          h / rows - 0.021,
+          0.035,
+          finish,
+        );
+      }
+  }
+  function niche(f, u, height, w, finish) {
+    f.b(u, 0.065, height, w, 1.08, 0.05, walnut);
+    f.b(u, 0.104, height + 0.12, w - 0.17, 0.87, 0.04, finish);
+    for (const side of [-1, 1])
+      f.b(u + side * (w / 2 - 0.045), 0.17, height, 0.09, 1.09, 0.21, stone);
+    for (const y of [height, height + 1.01])
+      f.b(u, 0.17, y, w, 0.09, 0.22, stone);
+    f.b(u, 0.238, height + 0.976, w - 0.2, 0.032, 0.042, warmStrip);
+    for (const side of [-1, 1]) {
+      f.c(
+        u + side * 0.23,
+        0.2,
+        height + 0.096,
+        0.092,
+        0.092,
+        side > 0 ? 0.35 : 0.44,
+        side > 0 ? china : clay,
+      );
+      f.c(
+        u + side * 0.23,
+        0.2,
+        height + (side > 0 ? 0.446 : 0.536),
+        0.052,
+        0.052,
+        0.06,
+        iron,
+      );
+    }
+    light(...f.p(u, 0.28), height + 0.87, 0.61, "#ffe9cd");
+  }
+  const primaryTile = frame(943, 277);
+  tileWall(primaryTile, 4.1, 8.42, limestone, 2, 4);
+  niche(primaryTile, 0.67, 3.92, 1.55, darkStone);
+  tileWall(frame(992, 311, -pi / 2), 3.12, 8.42, limestone, 2, 4);
+  const commonTile = frame(517, 825, pi);
+  tileWall(commonTile, 6.15, 8.1, pebble, 3, 4);
+  niche(commonTile, 0.62, 4.03, 1.72, slate);
+  const guestTile = frame(984, 842, -pi / 2);
+  tileWall(guestTile, 3.53, 8.35, chalk, 3, 4);
+  niche(guestTile, 0.6, 3.78, 1.44, darkStone);
+  tileWall(frame(891, 939, pi), 7.78, 4.12, limestone, 4, 2);
+  tileWall(frame(586, 873, -pi / 2), 3.22, 4.43, pebble, 6, 3);
+  const paper = frame(544, 835);
+  art(paper, 0, 0, 4.14, 1.77, 2.21, 1);
+  wc(frame(883, 395, pi / 2));
+  vanity(frame(974, 481, -pi / 2), 2.22, oak);
+  shower(frame(941, 312), 3.64, 2.84, stone, -1);
+  wc(frame(556, 730, -pi / 2));
+  vanity(frame(568, 653, -pi / 2), 1.98, ash);
+  shower(frame(485, 788, pi), 2.78, 2.7, darkStone, -1);
+  wc(frame(548, 875, -pi / 2));
+  vanity(frame(467, 848), 1.52, mat("#798578"));
+  wc(frame(885, 904, pi));
+  vanity(frame(823, 918, pi), 1.79, walnut);
+  shower(frame(949, 844, -pi / 2), 2.94, 2.79, stone, -1);
+  // ---- Standing lamps and plants for the drawing and dining areas ----
+  const lampBase = mat("#2a2a28", "stone");
+  const shadeGlow = new THREE.MeshStandardMaterial({
+    color: 0xfff0d6, emissive: 0xffcf8f, emissiveIntensity: 1.0, roughness: 0.85, side: THREE.DoubleSide,
+  });
+  function drumLamp(x, z, h = 5.7) {
+    const f = frame(x, z, 0);
+    f.c(0, 0, 0, 0.52, 0.56, 0.08, lampBase);
+    f.c(0, 0, 0.08, 0.035, 0.035, h - 1.0, brass);
+    f.mesh(new THREE.CylinderGeometry(0.5, 0.58, 0.9, 32, 1, true), shadeGlow, 0, 0, h - 0.52);
+    f.c(0, 0, h - 1.0, 0.59, 0.59, 0.03, brass);
+    f.c(0, 0, h - 0.1, 0.51, 0.51, 0.03, brass);
+    f.block(0, 0, 1.1, 1.1);
+    light(x, z, h - 0.5, 9, "#ffe0b0");
+  }
+  function arcLamp(x, z, tx, tz) {
+    const f = frame(x, z, Math.atan2(tx - x, tz - z));
+    const reach = Math.hypot(tx - x, tz - z) / 24;
+    f.b(0, 0, 0, 1.1, 0.14, 0.8, lampBase, 0, 0.04);
+    f.c(0, 0, 0.14, 0.04, 0.04, 5.9, brass);
+    let prev = [0, 0, 6.04];
+    for (let i = 1; i <= 10; i++) {
+      const t = (i / 10) * (Math.PI / 2);
+      const p = [0, reach * Math.sin(t), 6.04 + 0.75 * (1 - Math.cos(t)) * 0.9 + 0.5 * Math.sin(t)];
+      f.l(prev[0], prev[1], prev[2], p[0], p[1], p[2], 0.035, brass);
+      prev = p;
+    }
+    f.mesh(new THREE.SphereGeometry(0.6, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), shadeGlow, 0, reach, prev[2] - 0.45);
+    f.block(0, 0, 1.2, 0.9);
+    light(...f.p(0, reach), prev[2] - 0.5, 14, "#ffe0b0");
+  }
+  arcLamp(44, 383, 100, 440);
+  drumLamp(40, 602);
+  drumLamp(430, 752);
+  plant(frame(38, 748), 0, 0, 1.3);
+  plant(frame(428, 636), 0, 0, 1.15);
+  plant(frame(262, 377), 0, 0, 1.1);
+
+  // ---- Balconies: warm teak, woven rugs, slatted screens, lanterns, planters ----
+  const weave = mat("#c9b08a", "linen"),
+    weaveBand = mat("#8a5a3a", "linen"),
+    planterStone = mat("#5c5147", "stone"),
+    warmPanel = new THREE.MeshStandardMaterial({
+      color: 0xf2d9b0, emissive: 0xffb866, emissiveIntensity: 0.55, roughness: 0.9,
+    });
+  function balconyRug(f, w, d) {
+    f.b(0, 0, 0.03, w, 0.02, d, weave, 0, 0.01);
+    for (const sd of [-1, 1]) f.b(0, sd * (d / 2 - 0.2), 0.05, w - 0.1, 0.01, 0.1, weaveBand);
+    for (const sd of [-1, 1]) f.b(sd * (w / 2 - 0.2), 0, 0.05, 0.1, 0.01, d - 0.1, weaveBand);
+  }
+  function slatScreen(f, w, h, y = 0.5) {
+    f.b(0, 0, y, w, h, 0.03, warmPanel);
+    const n = Math.floor(w / 0.22);
+    for (let i = 0; i < n; i++) f.b(-w / 2 + 0.11 + i * 0.22, 0.06, y, 0.09, h, 0.07, i % 2 ? walnut : oak);
+    for (const yy of [y - 0.04, y + h]) f.b(0, 0.05, yy, w + 0.1, 0.06, 0.1, brass);
+  }
+  function lantern(f, u, v) {
+    f.c(u, v, 0.02, 0.26, 0.28, 0.05, brass);
+    f.mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.95, 18, 1, true), shadeGlow, u, v, 0.55);
+    for (let k = 0; k < 4; k++) {
+      const a = (k * pi) / 2 + pi / 4;
+      f.l(u + Math.cos(a) * 0.2, v + Math.sin(a) * 0.2, 0.06, u + Math.cos(a) * 0.17, v + Math.sin(a) * 0.17, 1.05, 0.012, brass);
+    }
+    f.c(u, v, 1.02, 0.22, 0.05, 0.1, brass);
+    light(...f.p(u, v), 0.9, 5, "#ffcf8a");
+  }
+  function planter(f, u, v, len) {
+    f.b(u, v, 0.03, len, 0.75, 0.6, planterStone, 0, 0.04);
+    f.block(u, v, len, 0.6);
+    f.b(u, v, 0.77, len - 0.08, 0.04, 0.5, soil);
+    const n = Math.floor(len / 0.5);
+    for (let i = 0; i < n; i++) {
+      const x = u - len / 2 + 0.3 + i * ((len - 0.6) / Math.max(1, n - 1));
+      f.e(x, v, 1.15 + 0.15 * (i % 3), 0.42, 0.55 + 0.12 * (i % 3), 0.38, i % 2 ? leaf : leafLight);
+      f.e(x + 0.1, v + 0.06, 1.0, 0.3, 0.38, 0.28, i % 2 ? leafLight : leaf);
+    }
+  }
+  function terrace(x, z, angle, scale = 1) {
+    const f = frame(x, z, angle);
+    chair(f, -1.22, 0, -0.4, ivory);
+    chair(f, 1.22, 0, 0.4, taupe);
+    f.c(0, 0.76, 0.03, 0.09, 0.39, 1.13, brass);
+    f.c(0, 0.76, 1.16, 0.54, 0.5, 0.1, stone);
+    vase(f, 0, 0.76, 1.26, 0.14, 0.27, clay);
+    plant(f, -2.28, -0.9, scale);
+  }
+  terrace(168, 264, 0, 1.22);
+  terrace(631, 109, pi, 1.0);
+  const sageBalcony = frame(458, 163, pi / 2);
+  chair(sageBalcony, 0, 0, -0.15, sage);
+  plant(sageBalcony, -1.32, -1.0, 0.93);
+  const eastBalcony = frame(1121, 439, pi);
+  chair(eastBalcony, 0, 0, -0.43, taupe);
+  plant(eastBalcony, -0.89, 0.1, 0.74);
+  // Living balcony
+  slatScreen(frame(279.5, 276, -pi / 2), 5.2, 6.2);
+  balconyRug(frame(168, 268), 6.6, 4.4);
+  planter(frame(170, 207, 0), 0, 0, 6.4);
+  lantern(frame(250, 224), 0, 0);
+  lantern(frame(250, 332), 0, 0);
+  // Sage bedroom balcony
+  balconyRug(frame(458, 160), 4.4, 3.4);
+  planter(frame(470, 61, 0), 0, 0, 4.6);
+  lantern(frame(512, 215), 0, 0);
+  lantern(frame(430, 215), 0, 0);
+  // Primary bedroom balcony
+  balconyRug(frame(631, 112), 6.2, 3.6);
+  planter(frame(632, 61, 0), 0, 0, 6.6);
+  lantern(frame(556, 150), 0, 0);
+  lantern(frame(712, 150), 0, 0);
+  // Guest balcony
+  slatScreen(frame(1001.5, 462, pi / 2), 3.8, 6.2);
+  balconyRug(frame(1104, 462), 3.4, 3.2);
+  planter(frame(1090, 415, 0), 0, 0, 3.6);
+  lantern(frame(1138, 508), 0, 0);
+  const laundry = frame(556, 994, pi);
+  laundry.b(0, 0, 0.06, 2.24, 2.83, 2.08, china, 0, 0.13);
+  laundry.e(0, 1.04, 1.35, 1.47, 1.47, 0.11, steel);
+  laundry.e(0, 1.11, 1.35, 1.16, 1.16, 0.08, black);
+  laundry.b(0, 1.065, 2.46, 1.86, 0.22, 0.05, steel);
+  laundry.block(0, 0, 2.24, 2.08);
+  const utility = frame(660, 970, pi);
+  utility.b(0, 0, 0.12, 2.61, 2.45, 0.99, ash, 0, 0.035);
+  utility.b(0, 0, 2.57, 2.66, 0.12, 1.04, stone);
+  utility.block(0, 0, 2.61, 0.99);
+  pot(utility, 0.61, 0, 2.69, 0.21, 0.31, clay);
+  plant(frame(432, 1044), 0, 0, 0.79);
+  // Select architectural switches and skirting-level outlets at occupied walls.
+  for (const [x, z, a] of [
+    [35, 835, pi / 2],
+    [465, 518, pi],
+    [674, 518, pi],
+    [712, 636, 0],
+    [951, 542, 0],
+  ]) {
+    const f = frame(x, z, a);
+    f.b(0, 0.04, 3.47, 0.34, 0.4, 0.06, china, 0, 0.027);
+    for (const u of [-0.07, 0.07])
+      f.b(u, 0.076, 3.56, 0.087, 0.19, 0.011, stone);
+  }
+}
