@@ -774,6 +774,51 @@ export function furnish({
     f.c(u, v, 1.58, 0.64, 0.64, 0.095, stone);
     bookStack(f, u, v, 1.68);
   }
+  // Round walnut drum with a cream top and a brass plinth; each carries its own small still life.
+  function bedsideDrum(f, u, v, side) {
+    f.block(u, v, 1.18, 1.18);
+    f.c(u, v, 0, 0.5, 0.52, 0.1, brass);
+    f.c(u, v, 0.1, 0.5, 0.5, 1.5, walnut);
+    f.c(u, v, 1.6, 0.56, 0.56, 0.1, mat("#efe6d4", "stone"));
+    const top = 1.7;
+    const lg = new THREE.SphereGeometry(0.5, 10, 6);
+    const lf = (x, y, z, len, rx, ry, rz, m) => {
+      const o = f.mesh(lg, m, x, z, y);
+      o.rotation.order = "YXZ";
+      o.rotation.set(rx, o.rotation.y + ry, rz);
+      o.scale.set(len, len * 0.1, len * 0.72);
+    };
+    if (side < 0) {
+      const t = (i) => ((i * 7919) % 100) / 100;
+      f.b(u, v + 0.05, top, 0.62, 0.07, 0.46, mat("#d9cfb9", "linen"), 0.1, 0.01);
+      f.b(u, v + 0.05, top + 0.07, 0.56, 0.06, 0.42, mat("#2a3f63", "linen"), -0.08, 0.01);
+      const py = top + 0.13;
+      f.c(u - 0.02, v + 0.03, py, 0.14, 0.11, 0.24, mat("#efe8d8", "ceramic"));
+      for (let i = 0; i < 22; i++) {
+        const a = t(i) * 6.28, r = 0.03 + t(i + 5) * 0.14;
+        lf(u - 0.02 + Math.cos(a) * r, py + 0.26 + t(i + 9) * 0.26, v + 0.03 + Math.sin(a) * r, 0.16 + t(i + 3) * 0.1, (t(i) - 0.5) * 1.2, t(i + 1) * 6.28, (t(i + 2) - 0.5), i % 2 ? leaf : leafLight);
+      }
+      for (const dx of [-0.2, -0.28]) {
+        f.l(u - 0.1, v + 0.1, py + 0.22, u + dx, v + 0.34, py - 0.06, 0.008, leafDark2);
+        for (let k = 0; k < 4; k++) lf(u + dx - 0.02, py - 0.04 - k * 0.0, v + 0.34 + k * 0.0, 0.12, 1.2, k, 0.4 * k, leafDark2);
+      }
+    } else {
+      f.b(u + 0.05, v - 0.05, top, 0.5, 0.05, 0.36, mat("#16161a", "linen"), -0.2, 0.01);
+      f.c(u + 0.18, v + 0.16, top, 0.075, 0.075, 0.1, lampBlack);
+      f.e(u + 0.18, v + 0.16, top + 0.105, 0.06, 0.05, 0.06, mat("#ffcf8f", "glow"));
+      halo(f, u + 0.18, v + 0.16, top + 0.12, 0.9);
+      f.c(u - 0.1, v - 0.02, top + 0.05, 0.05, 0.1, 0.4, lampBlack);
+      f.c(u - 0.1, v - 0.02, top + 0.45, 0.04, 0.04, 0.04, lampBlack);
+      for (let i = 0; i < 6; i++) {
+        const a = i * 1.05, rx = Math.cos(a) * (0.12 + 0.03 * (i % 3)), rz = Math.sin(a) * 0.1;
+        const hx = u - 0.1 + rx, hz = v - 0.02 + rz, hy = top + 0.95 + (i % 3) * 0.2;
+        f.l(u - 0.1, v - 0.02, top + 0.47, hx, hz, hy, 0.006, mat("#3b2c20"));
+        for (let k = 0; k < 4; k++) f.e(hx - rx * 0.12 * k, hz - rz * 0.12 * k, hy - 0.09 * k, 0.07, 0.07, 0.07, mat(k % 2 ? "#f7e9e4" : "#fff6ee", "linen"));
+        f.e(hx, hz, hy + 0.005, 0.03, 0.03, 0.03, mat("#e2a24a", "paint"));
+      }
+    }
+  }
+  const leafDark2 = mat("#2f6a3a");
   function bed(f, w, d, accent, wood, headType) {
     const head = -d / 2;
     f.b(0, 0.1, 0.012, w + 1.31, 0.034, d + 0.67, ivory, 0, 0.015);
@@ -859,9 +904,34 @@ export function furnish({
       f.e(0, head - 0.3, 3.13, w + 0.67, 1.86, 0.32, wood);
       f.e(0, head - 0.08, 3.05, w + 0.2, 1.37, 0.24, accent);
     } else {
+      // Headboard wall: walnut wainscot with a brass cap, a soft plaster centre, fluted walnut slat
+      // panels either side, and warm LED coves along the ceiling edge, the panel tops and behind the slats.
+      const glowLine = mat("#ffb860", "glow");
+      const washAdd = (rgb, a = 1) => new THREE.MeshBasicMaterial({
+        map: glowTexture(THREE, rgb), transparent: true, opacity: a, blending: THREE.AdditiveBlending, depthWrite: false,
+      });
       f.b(0, back, 0.08, full, 4.07, 0.15, wood);
       f.b(0, back + 0.04, 4.14, full, 0.075, 0.24, brass);
-      landscape(frame(...f.p(0, back + 0.05), pi), 0, 4.52, 3.84, 2.28, 1);
+      f.b(0, back + 0.03, 4.235, full - 0.06, 0.022, 0.05, glowLine);
+      f.b(0, back + 0.0, 4.22, 4.9, 4.95, 0.05, mat("#dccaa8", "paint"));
+      for (const sd of [-1, 1]) {
+        const cu = sd * 3.2;
+        f.b(cu, back + 0.015, 4.22, 1.64, 4.95, 0.05, mat("#2c1a10", "walnut"));
+        for (let i = 0; i < 11; i++) f.b(cu + (i - 5) * 0.145, back + 0.085, 4.22, 0.1, 4.95, 0.08, i % 2 ? walnut : wood, 0, 0.014);
+        f.b(sd * 2.42, back + 0.03, 4.22, 0.035, 4.95, 0.02, glowLine);
+        f.b(sd * 3.2, back + 0.03, 9.1, 1.64, 0.035, 0.02, glowLine);
+        f.b(sd * 2.1, back + 0.06, 4.6, 1.1, 4.2, 0.002, washAdd("255,160,70", 0.4));
+        f.b(sd * 3.2, back + 0.15, 4.4, 2.0, 4.8, 0.002, washAdd("255,150,60", 0.3));
+      }
+      f.b(0, back + 0.03, 9.2, full, 0.04, 0.05, glowLine);
+      f.b(0, back + 0.07, 8.3, full, 1.4, 0.002, washAdd("255,170,90", 0.45));
+      landscape(frame(...f.p(0, back + 0.05), pi), 0, 4.72, 3.84, 2.28, 1);
+      // Slim black picture light with its own warm glow on the painting.
+      f.b(0, back + 0.12, 7.28, 0.14, 0.2, 0.05, lampBlack, 0, 0.01);
+      f.b(0, back + 0.25, 7.36, 0.03, 0.03, 0.26, lampBlack);
+      f.b(0, back + 0.37, 7.32, 1.9, 0.06, 0.09, lampBlack, 0, 0.02);
+      f.b(0, back + 0.37, 7.31, 1.8, 0.012, 0.05, mat("#fff0d8", "glow"));
+      f.b(0, back + 0.15, 6.0, 3.6, 1.4, 0.002, washAdd("255,185,110", 0.25));
       for (let i = 0; i < 3; i++)
         rounded(
           f,
@@ -875,9 +945,15 @@ export function furnish({
           0.105,
         );
     }
+    if (headType === 0) {
+      cushion(f, 0, head + 1.62, 1.88, w * 0.3, 0.42, 0.34, mat("#9a4a2e", "linen"), 0.02, 0.18);
+      const seam = mat("#1d2a3f", "linen");
+      for (let i = 0; i < 3; i++)
+        for (const k of [-0.5, 0.5]) f.b((i - 1) * (w / 3) + k * (w / 3) * 0.44, head + 0.135, 1.76, 0.014, 2.0, 0.01, seam);
+    }
     f.block(0, 0, w + 0.1, d + 0.1);
     for (const side of [-1, 1])
-      bedside(f, side * (w * 0.5 + 0.76), head + 0.28);
+      (headType === 0 ? bedsideDrum : bedside)(f, side * (w * 0.5 + 0.76), head + 0.28, side);
   }
   function wardrobe(f, w, h, finish) {
     const d = 1.92,
