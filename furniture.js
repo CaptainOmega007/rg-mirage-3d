@@ -1685,10 +1685,11 @@ export function furnish({
   const commonTile = frame(517, 825, pi);
   tileWall(commonTile, 6.15, 8.1, pebble, 3, 4);
   niche(commonTile, 0.62, 4.03, 1.72, slate);
-  const greige = mat("#bcae98", "stone");
-  const guestTile = frame(984, 842, -pi / 2);
-  tileWall(guestTile, 3.53, 8.35, greige, 4, 8);
-  niche(guestTile, 0.6, 3.78, 1.44, darkStone);
+  const greige = mat("#c9bba4", "stone");
+  greige.emissive = new THREE.Color(0x30261a); // a warm lift so the tile never reads muddy at night
+  const guestTile = frame(984, 870.5, -pi / 2);
+  tileWall(guestTile, 6.1, 8.35, greige, 7, 8);
+  niche(guestTile, -1.55, 3.78, 1.9, darkStone);
   tileWall(frame(891, 939, pi), 7.78, 4.12, greige, 8, 4);
   tileWall(frame(586, 873, -pi / 2), 3.22, 4.43, pebble, 6, 3);
   const paper = frame(544, 835);
@@ -1704,7 +1705,7 @@ export function furnish({
   wc(frame(885, 904, pi));
   guestBath();
   frame(885, 904, pi).b(0, -0.75, 2.92, 0.3, 0.03, 0.12, brass);
-  shower(frame(949, 844, -pi / 2), 2.94, 2.79, mat("#a99d89", "stone"), -1, brass);
+  shower(frame(949, 869.5, -pi / 2), 4.9, 2.79, mat("#b3a68f", "stone"), -1, brass);
   // Guest bathroom: warm greige tile wainscot, a backlit rounded mirror, a floating walnut vanity,
   // two lit shelves with a small still life, and brass fittings beside the toilet.
   function guestBath() {
@@ -1748,9 +1749,18 @@ export function furnish({
     // Rounded-rectangle mirror with a glowing rim.
     const mu = 2.83;
     const mirrorBox = new THREE.MeshStandardMaterial({ color: 0xd2dcda, metalness: 0.5, roughness: 0.05, emissive: 0x39413f, emissiveIntensity: 0.9 });
-    S.b(mu, 0.04, 3.6, 1.72, 2.7, 0.03, glowLine, 0, 0.3);
-    S.b(mu, 0.06, 3.68, 1.54, 2.54, 0.03, brass, 0, 0.27);
-    S.b(mu, 0.075, 3.72, 1.46, 2.46, 0.03, mirrorBox, 0, 0.26);
+    const rr = (w, h, r, d) => {
+      const sh = new THREE.Shape(), x = -w / 2, y = -h / 2;
+      sh.moveTo(x + r, y);
+      sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r);
+      sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r);
+      sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y);
+      return new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 10 });
+    };
+    S.mesh(rr(1.72, 2.7, 0.34, 0.03), glowLine, mu, 0.04, 4.95);
+    S.mesh(rr(1.54, 2.54, 0.3, 0.03), brass, mu, 0.06, 4.95);
+    S.mesh(rr(1.46, 2.46, 0.27, 0.03), mirrorBox, mu, 0.075, 4.95);
     S.b(mu, 0.02, 3.2, 3.0, 3.6, 0.002, addMat("255,185,100", 0.5));
     // --- two walnut shelves above the toilet ---
     const sc = 0.35;
