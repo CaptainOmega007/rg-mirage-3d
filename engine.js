@@ -389,17 +389,6 @@ function structure() {
       : ["masterBath", "guestBath", "powder", "commonBath"].includes(r.id) ? "green"
       : "ivory";
     polygon(r.poly, 0.012, r.outdoor ? f : floorMat(kind));
-    // Inlaid threshold borders: brass line, dark marble band, brass line.
-    if (!r.outdoor && !["masterBath", "guestBath", "powder", "commonBath", "foyer", "passage"].includes(r.id)) {
-      const c = ceilings.find((c) => c.id === r.id);
-      const wood = ["master", "sage", "guest"].includes(r.id);
-      const band = polish(mat(wood ? "#2e1c12" : "#4a3f36", wood ? "walnut" : "stone"), wood ? 0.35 : 0.18);
-      const gold = polish(mat("#d6b05c", "metal"), 0.25);
-      const rim = (a, b, m, y) => ring(inset(c.outline, a), inset(c.outline, b), y, m);
-      rim(11, 13, gold, 0.016);
-      rim(13, 29, band, 0.015);
-      rim(29, 31, gold, 0.016);
-    }
     if (!r.outdoor) {
       group = overhead;
       const c = ceilings.find((c) => c.id === r.id);

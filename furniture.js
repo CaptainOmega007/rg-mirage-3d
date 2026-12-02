@@ -301,14 +301,10 @@ export function furnish({
   function rug(f, w, d, m) {
     rounded(f, 0, 0, 0.013, w, 0.035, d, m, 0.02);
     // Bordered field with a quiet central cartouche, finished with a brass hairline.
-    f.b(0, 0, 0.047, w - 0.28, 0.008, d - 0.28, rugBand);
-    f.b(0, 0, 0.054, w - 0.8, 0.008, d - 0.8, m);
-    f.b(0, 0, 0.062, w - 0.86, 0.004, d - 0.86, brass);
-    f.b(0, 0, 0.066, w - 0.9, 0.006, d - 0.9, m);
-    f.e(0, 0, 0.07, w * 0.5, 0.012, d * 0.46, rugInk);
-    f.e(0, 0, 0.074, w * 0.42, 0.012, d * 0.38, m);
-    for (const side of [-1, 1])
-      f.b(0, side * (d / 2 - 0.12), 0.049, w - 0.14, 0.007, 0.036, taupe);
+    f.b(0, 0, 0.047, w - 0.28, 0.014, d - 0.28, rugBand);
+    f.b(0, 0, 0.061, w - 0.8, 0.012, d - 0.8, m);
+    f.e(0, 0, 0.073, w * 0.5, 0.024, d * 0.46, rugInk);
+    f.e(0, 0, 0.085, w * 0.42, 0.024, d * 0.38, m);
   }
   function art(f, u, v, y, w, h, style = 0) {
     f.b(u, v, y, w, 0.999 * h, 0.085, oak);
@@ -467,7 +463,7 @@ export function furnish({
   });
   function sofa(f, seats, w, fabric = ivory) {
     // A warm halo on the floor under the raised base makes the sofa float.
-    f.b(0, 0, 0.03, w + 1.6, 0.002, 4.0, floorGlow);
+    f.b(0, 0, 0.1, w + 1.6, 0.002, 4.0, floorGlow);
     rounded(f, 0, 0, 0.16, w - 0.35, 0.39, 2.57, walnut);
     rounded(f, 0, 0, 0.47, w, 0.56, 2.76, fabric, 0.22);
     const sw = (w - 0.7) / seats;
@@ -728,9 +724,7 @@ export function furnish({
     // Woven mat inside the door with a brass hairline.
     const mf = frame(97.5, 856, 0);
     rounded(mf, 0, 0, 0.012, 3.5, 0.03, 2.1, mat("#463d31", "linen"), 0.02);
-    mf.b(0, 0, 0.044, 3.28, 0.006, 1.88, mat("#6d604d", "linen"));
-    mf.b(0, 0, 0.05, 3.1, 0.004, 1.7, brass);
-    mf.b(0, 0, 0.054, 3.04, 0.004, 1.64, mat("#463d31", "linen"));
+    mf.b(0, 0, 0.044, 3.2, 0.014, 1.8, mat("#6d604d", "linen"));
     // East wall: fluted walnut and oak panel, backlit, a halo mirror and a floating console.
     const ew = frame(157, 830, -pi / 2);
     ew.b(0, 0.05, 0.1, 4.9, 7.7, 0.1, walnut);

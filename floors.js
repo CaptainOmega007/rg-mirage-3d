@@ -116,9 +116,9 @@ const wrap = (ctx, S, fn) => {
 
 export function marbleFloor(THREE, kind) {
   const cfg = {
-    ivory: { pal: PAL.ivory, tile: 3, seed: 11, grout: "#b9a98c", insert: true },
-    crema: { pal: PAL.crema, tile: 3, seed: 23, grout: "#a89272", insert: true },
-    green: { pal: PAL.green, tile: 2, seed: 41, grout: "#d4b45e", insert: false },
+    ivory: { pal: PAL.ivory, tile: 3, seed: 11, grout: "#d3c6ad", insert: false },
+    crema: { pal: PAL.crema, tile: 3, seed: 23, grout: "#c4b394", insert: false },
+    green: { pal: PAL.green, tile: 2, seed: 41, grout: "#cbb878", insert: false },
   }[kind];
   const px = kind === "green" ? 220 : 200;
   const { c, ctx, S, t } = bookMatched(cfg.tile, cfg.pal, cfg.seed, px);
@@ -127,7 +127,7 @@ export function marbleFloor(THREE, kind) {
   const bx = bump.getContext("2d");
   bx.fillStyle = "#fff";
   bx.fillRect(0, 0, S, S);
-  const gw = kind === "green" ? 5 : 4;
+  const gw = 2;
   for (const ctxx of [ctx, bx]) {
     ctxx.fillStyle = ctxx === ctx ? cfg.grout : "#555";
     for (let i = 0; i <= 2; i++) {
@@ -136,36 +136,7 @@ export function marbleFloor(THREE, kind) {
       ctxx.fillRect(0, p - gw / 2, S, gw);
     }
   }
-  // Dark cabochon diamonds with a brass outline at every four-corner joint.
-  if (cfg.insert) {
-    const r = t * 0.115;
-    const dia = (x, y, k, fill, stroke) => {
-      ctx.beginPath();
-      ctx.moveTo(x, y - r * k);
-      ctx.lineTo(x + r * k, y);
-      ctx.lineTo(x, y + r * k);
-      ctx.lineTo(x - r * k, y);
-      ctx.closePath();
-      ctx.fillStyle = fill;
-      ctx.fill();
-      if (stroke) {
-        ctx.lineWidth = 2.6;
-        ctx.strokeStyle = stroke;
-        ctx.stroke();
-      }
-    };
-    wrap(ctx, S, (ox, oy) => {
-      for (const [x, y] of [[ox, oy], [ox + t, oy], [ox, oy + t], [ox + t, oy + t]]) {
-        dia(x, y, 1.18, "#d6b05c");
-        dia(x, y, 1.0, "#241e1b");
-        dia(x, y, 0.55, "#3a2f27", "#d6b05c");
-      }
-    });
-  } else {
-    // Brass studs where the green tiles meet.
-    ctx.fillStyle = "#d4b45e";
-    for (const x of [0, t, S]) for (const y of [0, t, S]) ctx.fillRect(x - 4, y - 4, 8, 8);
-  }
+  // Plain polished stone: no inlays, studs or dark joints, so nothing shimmers when you move.
   const map = new THREE.CanvasTexture(c);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.colorSpace = THREE.SRGBColorSpace;
@@ -190,17 +161,17 @@ export function parquetFloor(THREE, kind) {
   const c = document.createElement("canvas");
   c.width = c.height = S;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = "#1c120b";
+  ctx.fillStyle = pal[0];
   ctx.fillRect(0, 0, S, S);
   const plank = (x, y, w, h, horizontal) => {
     const col = pal[Math.floor(rnd() * pal.length)];
     ctx.fillStyle = col;
-    ctx.fillRect(x + 1.5, y + 1.5, w - 3, h - 3);
+    ctx.fillRect(x, y, w, h);
     // Grain runs along the length of each plank.
     const [r, g, b] = hex(col);
     ctx.save();
     ctx.beginPath();
-    ctx.rect(x + 1.5, y + 1.5, w - 3, h - 3);
+    ctx.rect(x, y, w, h);
     ctx.clip();
     const off = rnd() * 40;
     for (let i = 0; i < 26; i++) {
