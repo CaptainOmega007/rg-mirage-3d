@@ -173,7 +173,7 @@ function planSvg(kind) {
       utility3: "Study utility",
       powder: "Toilet",
       masterBath: "Primary ensuite",
-      guestBath: "Guest ensuite",
+      guestBath: "Guest bath",
       commonBath: "Common bath",
       foyer: "Foyer",
     },

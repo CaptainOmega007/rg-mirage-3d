@@ -148,7 +148,7 @@ export const rooms = [
   ),
   space(
     "guestBath",
-    "Guest ensuite",
+    "Guest bathroom",
     "8′3″ × 6′",
     rect(791, 797, 990, 944),
     [842, 845],

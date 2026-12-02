@@ -619,7 +619,7 @@ export async function setup(canvas, progress) {
   ground.receiveShadow = true;
   grounds.add(ground);
   for (let i = 0; i < 7; i++) {
-    const p = new T.PointLight(0xffdfbe, 0, 19, 2);
+    const p = new T.PointLight(0xffdfbe, 0, 26, 1.7);
     pool.push(p);
     scene.add(p);
   }
@@ -678,6 +678,7 @@ const NEAR_IN = 1 * S,
   NEAR_OUT = 7 * S,
   FADE_OUT = 0.25,
   MAX_LIGHTS = 7;
+const AMBER = new T.Color(0xff8a2e);
 const roomState = new Map(),
   fixedLights = [];
 let lastLightPos = null;
@@ -719,8 +720,10 @@ function placeLights() {
   }
   picks.slice(0, Math.min(MAX_LIGHTS, pool.length)).forEach(([room, lamp], i) => {
     pool[i].position.copy(lamp.pos);
-    pool[i].color.set(lamp.color || 0xffdfb8);
-    fixedLights.push({ light: pool[i], room, scale: Math.min(1.7, Math.max(0.38, (lamp.intensity || 14) / 14)) });
+    // Every room light is a warm white (about 2700K). It leans further toward amber as it dims.
+    const tint = new T.Color(lamp.color || 0xffdfb8).lerp(new T.Color(0xffc890), 0.45);
+    pool[i].color.copy(tint);
+    fixedLights.push({ light: pool[i], room, tint, scale: Math.min(1.7, Math.max(0.55, (lamp.intensity || 14) / 14)) });
   });
 }
 export function updateLights(dt = 0) {
@@ -744,8 +747,14 @@ export function updateLights(dt = 0) {
       busy = true;
     }
   }
-  const base = phase === "Night" ? 24 : phase === "Golden hour" ? 14 : 5;
-  for (const f of fixedLights) f.light.intensity = base * f.scale * smooth(roomState.get(f.room)?.level || 0);
+  const base = phase === "Night" ? 42 : phase === "Golden hour" ? 36 : 28;
+  for (const f of fixedLights) {
+    const lv = smooth(roomState.get(f.room)?.level || 0);
+    f.light.intensity = base * f.scale * lv;
+    // The dimmer the light, the warmer and deeper its colour: full level is the warm white, the tail
+    // of a fade slides to amber instead of going grey.
+    f.light.color.copy(f.tint).lerp(AMBER, (1 - lv) * 0.85);
+  }
   return busy;
 }
 // Debug read-out of the real point lights, used by the dev-only test hooks.

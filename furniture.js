@@ -822,43 +822,141 @@ export function furnish({
     map: glowTexture(THREE, "255,150,60"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
   }));
   comicWall.b(0, 0.12, 6.45, 2.5, 1.08, 0.01, emblem);
-  // Floating walnut shelf with a lit underside.
-  comicWall.b(0, 0.3, 1.82, 6.15, 0.1, 0.6, walnut, 0, 0.02);
-  comicWall.b(0, 0.3, 1.77, 5.95, 0.025, 0.5, comicGlow);
-  comicWall.b(0, 0.046, 0.7, 6.3, 1.1, 0.002, warmCove);
-  const top = 1.92;
-  // Pothos in a pot, with vines trailing down past the shelf.
-  const wallPot = mat("#e9e2cf", "ceramic");
-  comicWall.c(-2.45, 0.3, top, 0.2, 0.15, 0.34, wallPot);
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    comicWall.e(-2.45 + Math.cos(a) * 0.24, 0.3 + Math.sin(a) * 0.17, top + 0.4 + (i % 4) * 0.12, 0.26, 0.05, 0.19, i % 2 ? leaf : leafLight, a);
+  // Floating walnut shelf: a thick, softly rounded slab with a warm LED strip glowing under it.
+  const shelfY = 1.7,
+    shelfT = 0.2,
+    top = shelfY + shelfT;
+  comicWall.b(0, 0.35, shelfY, 6.2, shelfT, 0.7, walnut, 0, 0.035);
+  comicWall.b(0, 0.35, shelfY - 0.012, 5.9, 0.012, 0.52, comicGlow);
+  comicWall.b(0, 0.046, 0.5, 6.3, 1.25, 0.002, warmCove);
+  comicWall.b(0, 0.05, shelfY - 0.62, 5.8, 0.6, 0.002, warmCove);
+  comicWall.b(0, 0.05, shelfY - 0.28, 5.6, 0.3, 0.002, new THREE.MeshBasicMaterial({
+    map: glowTexture(THREE, "255,128,36"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  // Shared small shapes. A mesh placed with frame.mesh keeps its centre at the given height, and
+  // local x runs along the wall, z out from it.
+  const place = (geo, m, u, v, y, rx = 0, ry = 0, rz = 0) => {
+    const o = comicWall.mesh(geo, m, u, v, y);
+    o.rotation.order = "YXZ";
+    o.rotation.set(rx, o.rotation.y + ry, rz);
+    return o;
+  };
+  const leafGeo = new THREE.SphereGeometry(0.5, 12, 8);
+  const leafMats = [mat("#2f6a3a"), mat("#3f8147"), mat("#58a05a"), mat("#7fb36a")];
+  const leafDark = leafMats[0];
+  let seed = 11;
+  const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const addLeaf = (u, v, y, len, rx, ry, rz) => {
+    const o = place(leafGeo, leafMats[Math.floor(rnd() * 4)], u, v, y, rx, ry, rz);
+    o.scale.set(len, len * 0.1, len * 0.72);
+    // Pointed tip: narrow the far end by squeezing the leaf after tilting.
+    return o;
+  };
+  // Pothos: a white ribbed pot, a dense crown of leaves and three long vines draping over the front.
+  const wallPot = mat("#efe8d8", "ceramic");
+  const potU = -2.5,
+    potV = 0.34;
+  comicWall.c(potU, potV, top, 0.2, 0.15, 0.3, wallPot);
+  comicWall.c(potU, potV, top + 0.28, 0.225, 0.2, 0.05, wallPot);
+  comicWall.c(potU, potV, top + 0.31, 0.19, 0.19, 0.02, soil);
+  for (let i = 0; i < 34; i++) {
+    const a = rnd() * Math.PI * 2,
+      r = 0.05 + rnd() * 0.2,
+      h = 0.18 + rnd() * 0.36;
+    addLeaf(potU + Math.cos(a) * r, potV + Math.sin(a) * r * 0.8, top + 0.34 + h, 0.2 + rnd() * 0.13, (rnd() - 0.5) * 1.2, rnd() * 6.28, (rnd() - 0.5) * 1.1);
   }
-  for (let i = 0; i < 9; i++) {
-    comicWall.e(-2.78 - Math.sin(i * 1.3) * 0.06, 0.42, top + 0.2 - i * 0.2, 0.2, 0.05, 0.14, i % 2 ? leaf : leafLight, 0.5 * i);
-    comicWall.b(-2.78, 0.42, top + 0.2 - i * 0.2 + 0.1, 0.012, 0.2, 0.012, leaf);
+  const vines = [
+    // [start u, v at the shelf lip, length, sway]
+    [potU - 0.1, 0.8, 1.15, -0.05],
+    [potU + 0.12, 0.82, 0.8, 0.06],
+  ];
+  for (const [vu, vv, len, sway] of vines) {
+    // Stem from the pot rim over the shelf lip, then down the front.
+    comicWall.l(potU + (vu - potU) * 0.4, potV + 0.1, top + 0.36, vu, vv, top + 0.02, 0.011, leafDark);
+    comicWall.l(vu, vv, top + 0.02, vu + sway, vv + 0.04, top - 0.2 - len, 0.011, leafDark);
+    const n = Math.round(len / 0.13) + 2;
+    for (let k = 0; k < n; k++) {
+      const t = k / n,
+        yy = top - 0.04 - t * (len + 0.2),
+        uu = vu + sway * t + (k % 2 ? 0.07 : -0.07),
+        vz = vv + 0.04 + (k % 2 ? 0.03 : -0.01);
+      addLeaf(uu, vz, yy, 0.17 + rnd() * 0.08, 1.2 + rnd() * 0.3, rnd() * 6.28, (k % 2 ? 0.7 : -0.7));
+    }
   }
-  // Dark books standing together.
-  const spines = ["#14161c", "#2a1d17", "#101620", "#3a2a1a", "#171a21", "#1d2a2c", "#121217"];
-  spines.forEach((col, i) => {
-    const h = 0.62 + ((i * 37) % 5) * 0.045;
-    comicWall.b(-1.75 + i * 0.1, 0.3, top, 0.09, h, 0.46, mat(col, "linen"), 0.0);
-    comicWall.b(-1.75 + i * 0.1, 0.545, top + h * 0.6, 0.092, 0.03, 0.005, brass);
+  // Books: a row of varied spines with gold bands and small title labels, then a flat stack.
+  const bookCols = ["#1b2748", "#6a1f2c", "#1c4a3c", "#c79b3b", "#222530", "#d9cfb9", "#3a2418", "#2a3f63"];
+  const bookDims = [[0.1, 0.9], [0.13, 0.78], [0.08, 0.95], [0.11, 0.7], [0.09, 0.86], [0.12, 0.74], [0.1, 0.9], [0.08, 0.66]];
+  let bu = -1.78;
+  bookDims.forEach(([bw, bh], i) => {
+    const col = bookCols[i % bookCols.length];
+    comicWall.b(bu + bw / 2, 0.36, top, bw, bh, 0.46, mat(col, "linen"), 0, 0.012);
+    const fz = 0.36 + 0.231;
+    comicWall.b(bu + bw / 2, fz, top + bh * 0.8, bw + 0.004, 0.022, 0.006, brass);
+    comicWall.b(bu + bw / 2, fz, top + bh * 0.22, bw + 0.004, 0.014, 0.006, brass);
+    comicWall.b(bu + bw / 2, fz, top + bh * 0.46, bw * 0.55, bh * 0.22, 0.006, mat(i % 3 === 1 ? "#14161c" : "#efe6d2", "linen"));
+    bu += bw + 0.008;
   });
-  // Black sports-car model on a small plinth.
-  const carBlack = mat("#2b2e38", "metal");
-  comicWall.b(0.45, 0.3, top, 1.7, 0.04, 0.52, mat("#16171c", "stone"));
-  comicWall.b(0.45, 0.3, top + 0.1, 1.45, 0.12, 0.42, carBlack, 0, 0.05);
-  comicWall.e(0.35, 0.3, top + 0.2, 0.78, 0.17, 0.34, carBlack);
-  comicWall.e(0.32, 0.3, top + 0.24, 0.44, 0.15, 0.27, mat("#1d2433", "glass"));
-  for (const [du, dv] of [[-0.45, -0.19], [-0.45, 0.19], [0.45, -0.19], [0.45, 0.19]]) comicWall.e(0.45 + du, 0.3 + dv, top + 0.16, 0.2, 0.2, 0.08, mat("#15161a"));
-  comicWall.b(1.06, 0.3, top + 0.15, 0.04, 0.03, 0.2, mat("#ffcf9a", "glow"));
-  // Glowing moon lamp on a black base.
-  const moonMap = moonTexture(THREE, 256);
-  const moon = new THREE.MeshStandardMaterial({ map: moonMap, emissiveMap: moonMap, emissive: new THREE.Color(0xffe2b0), emissiveIntensity: 1.3, roughness: 0.9 });
-  comicWall.c(2.3, 0.3, top, 0.2, 0.22, 0.07, mat("#0c0d11", "metal"));
-  comicWall.e(2.3, 0.3, top + 0.08, 0.6, 0.6, 0.6, moon);
-  comicWall.b(2.3, 0.3, top + 0.4, 1.4, 1.4, 0.003, new THREE.MeshBasicMaterial({
+  // The last book leans against the row.
+  const lean = comicWall.b(bu + 0.14, 0.36, top + 0.02, 0.09, 0.8, 0.44, mat("#7a3a22", "linen"), 0, 0.012);
+  lean.rotation.z = -0.2;
+  const stackU = -0.6;
+  [["#222530", 1.0, 0.07], ["#6a1f2c", 0.9, 0.06], ["#d9cfb9", 0.8, 0.055]].forEach(([col, bw, bt], i) => {
+    const y0 = top + [0, 0.07, 0.13][i];
+    comicWall.b(stackU + (i - 1) * 0.015, 0.36, y0, bw * 0.68, bt, 0.46, mat(col, "linen"), (i - 1) * 0.05, 0.01);
+  });
+  comicWall.c(stackU, 0.36, top + 0.19, 0.045, 0.06, 0.07, brass);
+  // Sports-car model: a smooth black wedge with a glass cabin, rimmed wheels and lit head and tail lamps.
+  const carU = 0.72,
+    carV = 0.38,
+    carBase = top + 0.035;
+  const carPaint = new THREE.MeshStandardMaterial({ color: "#0b0c10", metalness: 0.9, roughness: 0.2 });
+  const carGlass = new THREE.MeshStandardMaterial({ color: "#10141c", metalness: 0.5, roughness: 0.08 });
+  const plinth = mat("#14151a", "stone");
+  comicWall.b(carU, carV, top, 1.82, 0.035, 0.52, plinth, 0, 0.012);
+  const bodyPts = new THREE.SplineCurve([
+    [-0.78, 0.07], [-0.79, 0.14], [-0.7, 0.2], [-0.45, 0.225], [-0.05, 0.235], [0.4, 0.21], [0.66, 0.165], [0.8, 0.12], [0.82, 0.07],
+  ].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(60);
+  const bodyShape = new THREE.Shape(bodyPts);
+  const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, { depth: 0.34, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.03, bevelSegments: 4, curveSegments: 1 });
+  bodyGeo.translate(0, 0, -0.17);
+  place(bodyGeo, carPaint, carU, carV, carBase);
+  const cabPts = new THREE.SplineCurve([
+    [-0.42, 0.225], [-0.28, 0.31], [-0.06, 0.34], [0.12, 0.325], [0.34, 0.225],
+  ].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(30);
+  const cabGeo = new THREE.ExtrudeGeometry(new THREE.Shape(cabPts), { depth: 0.27, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 3, curveSegments: 1 });
+  cabGeo.translate(0, 0, -0.135);
+  place(cabGeo, carGlass, carU, carV, carBase);
+  const roofGeo = new THREE.ExtrudeGeometry(new THREE.Shape(new THREE.SplineCurve([
+    [-0.3, 0.3], [-0.06, 0.348], [0.12, 0.332], [0.2, 0.3],
+  ].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(20)), { depth: 0.2, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.015, bevelSegments: 2, curveSegments: 1 });
+  roofGeo.translate(0, 0, -0.1);
+  place(roofGeo, carPaint, carU, carV, carBase);
+  const tireGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.075, 24);
+  const rimGeo = new THREE.CylinderGeometry(0.062, 0.062, 0.082, 20);
+  const tire = mat("#08080a"),
+    rim = mat("#c9ccd3", "metal");
+  for (const du of [-0.5, 0.52]) for (const sv of [-1, 1]) {
+    place(tireGeo, tire, carU + du, carV + sv * 0.2, carBase + 0.06, Math.PI / 2);
+    place(rimGeo, rim, carU + du, carV + sv * 0.2, carBase + 0.06, Math.PI / 2);
+  }
+  const lamp = mat("#ffe2b0", "glow"),
+    tail = mat("#ff3b2a", "glow");
+  for (const sv of [-1, 1]) {
+    comicWall.b(carU + 0.84, carV + sv * 0.12, carBase + 0.09, 0.02, 0.025, 0.08, lamp);
+    comicWall.b(carU - 0.85, carV + sv * 0.11, carBase + 0.13, 0.02, 0.025, 0.1, tail);
+  }
+  // Moon lamp: a smooth glowing sphere resting in a slim black stand.
+  const moonMap = moonTexture(THREE, 512);
+  const moon = new THREE.MeshStandardMaterial({ map: moonMap, emissiveMap: moonMap, emissive: new THREE.Color(0xffc274), emissiveIntensity: 0.62, roughness: 0.85 });
+  const moonU = 2.3,
+    moonR = 0.34,
+    standH = 0.1;
+  const stand = mat("#0b0c10", "metal");
+  comicWall.c(moonU, carV, top, 0.2, 0.22, 0.03, stand);
+  comicWall.c(moonU, carV, top + 0.03, 0.11, 0.17, standH, stand);
+  const sphere = place(new THREE.SphereGeometry(moonR, 64, 40), moon, moonU, carV, top + standH + moonR * 0.92);
+  sphere.rotation.set(0.3, 0.8, 0);
+  comicWall.b(moonU, 0.12, top + standH + moonR * 0.92 - 0.9, 1.8, 1.8, 0.003, new THREE.MeshBasicMaterial({
     map: glowTexture(THREE, "255,200,120"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
   }));
   light(...comicWall.p(0, 1.3), 7.2, 10, "#ffcf9a");
