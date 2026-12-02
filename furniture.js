@@ -1,4 +1,4 @@
-import { wingEmblemTexture, moonTexture, glowTexture } from "./comics.js";
+import { wingEmblemTexture, moonTexture, glowTexture, motivationPoster, globeTexture } from "./comics.js";
 // Interior furnishings. Plan positions follow the source drawing, at 24 px/foot.
 // Local furniture frames use feet and a front-facing +z axis.
 export function furnish({
@@ -15,6 +15,10 @@ export function furnish({
 }) {
   const ft = 24,
     pi = Math.PI;
+  const makeSeeded = (seed) => {
+    let t = seed >>> 0;
+    return () => (t = (Math.imul(t, 1664525) + 1013904223) >>> 0) / 4294967296;
+  };
   const oak = mat("#a47a4f", "oak"),
     walnut = mat("#4a2e20", "walnut"),
     ash = mat("#c29d6e", "oak");
@@ -1067,6 +1071,168 @@ export function furnish({
   comicWall.b(moonU, 0.12, top + standH + moonR * 0.92 - 0.9, 1.8, 1.8, 0.003, new THREE.MeshBasicMaterial({
     map: glowTexture(THREE, "255,200,120"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
   }));
+  // ---- Guest entrance wall: floating shelves, four lit posters and a camera shelf. ----
+  {
+    const w = frame(743, 623.4, pi);
+    const dark = mat("#111217", "metal");
+    const goldM = mat("#d6b05c", "metal");
+    const ink = mat("#0b0c10", "metal");
+    const wash = (rgb, opacity = 1) => new THREE.MeshBasicMaterial({
+      map: glowTexture(THREE, rgb), transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const rngE = makeSeeded(77);
+    const put = (geo, m, u, v, y, rx = 0, ry = 0, rz = 0) => {
+      const o = w.mesh(geo, m, u, v, y);
+      o.rotation.order = "YXZ";
+      o.rotation.set(rx, o.rotation.y + ry, rz);
+      return o;
+    };
+    const leafG = new THREE.SphereGeometry(0.5, 12, 8);
+    const leaf2 = (u, v, y, len, rx, ry, rz) => {
+      const o = put(leafG, leafMats[Math.floor(rngE() * 4)], u, v, y, rx, ry, rz);
+      o.scale.set(len, len * 0.1, len * 0.72);
+    };
+    // A shelf with its LED line and the wall wash beneath it.
+    const shelf = (y, width) => {
+      w.b(0, 0.37, y, width, 0.13, 0.74, walnut, 0, 0.03);
+      w.b(0, 0.66, y - 0.012, width - 0.25, 0.012, 0.045, comicGlow);
+      w.b(0, 0.012, y - 1.05, width + 0.2, 1.05, 0.002, wash("255,150,60", 0.9));
+    };
+    const books = (u0, v, y, count, seed, maxH = 0.85) => {
+      const r = makeSeeded(seed);
+      const cols = ["#1b2748", "#6a1f2c", "#1c4a3c", "#c79b3b", "#222530", "#d9cfb9", "#3a2418", "#2a3f63", "#14161c"];
+      let u = u0;
+      for (let i = 0; i < count; i++) {
+        const bw = 0.07 + r() * 0.05, bh = maxH * (0.62 + r() * 0.38), col = cols[Math.floor(r() * cols.length)];
+        w.b(u + bw / 2, v, y, bw, bh, 0.44, mat(col, "linen"), 0, 0.01);
+        w.b(u + bw / 2, v + 0.225, y + bh * 0.78, bw + 0.004, 0.02, 0.006, goldM);
+        w.b(u + bw / 2, v + 0.225, y + bh * 0.3, bw + 0.004, 0.012, 0.006, goldM);
+        if (r() > 0.45) w.b(u + bw / 2, v + 0.225, y + bh * 0.5, bw * 0.6, bh * 0.14, 0.006, mat("#efe6d2", "linen"));
+        u += bw + 0.006;
+      }
+      return u;
+    };
+    const flatBooks = (u, v, y, spec) => {
+      let yy = y;
+      spec.forEach(([col, bw, bt], i) => {
+        w.b(u + (i % 2 ? 0.02 : -0.015), v, yy, bw, bt, 0.34, mat(col, "linen"), (i - 1) * 0.08, 0.01);
+        w.b(u + (i % 2 ? 0.02 : -0.015), v, yy + bt * 0.5, bw + 0.004, 0.012, 0.345, goldM, (i - 1) * 0.08);
+        yy += bt;
+      });
+      return yy;
+    };
+
+    // ---- Upper shelves ----
+    const sA = 7.95, sB = 6.78;
+    shelf(sA, 3.3);
+    shelf(sB, 3.3);
+    const tA = sA + 0.13, tB = sB + 0.13;
+    // Pothos at the left of the top shelf, vines trailing down the wall edge.
+    const potU = -1.3;
+    w.c(potU, 0.36, tA, 0.17, 0.13, 0.26, mat("#efe8d8", "ceramic"));
+    w.c(potU, 0.36, tA + 0.24, 0.19, 0.17, 0.04, mat("#efe8d8", "ceramic"));
+    for (let i = 0; i < 30; i++) {
+      const a = rngE() * 6.28, r = 0.04 + rngE() * 0.17;
+      leaf2(potU + Math.cos(a) * r, 0.36 + Math.sin(a) * r * 0.8, tA + 0.3 + rngE() * 0.34, 0.18 + rngE() * 0.12, (rngE() - 0.5) * 1.2, rngE() * 6.28, (rngE() - 0.5) * 1.1);
+    }
+    for (const [vu, vv, len] of [[-1.74, 0.5, 2.7], [-1.55, 0.62, 1.8], [-1.78, 0.3, 1.2]]) {
+      w.l(potU - 0.1, 0.36, tA + 0.3, vu, vv, tA - 0.05, 0.01, leafMats[0]);
+      w.l(vu, vv, tA - 0.05, vu - 0.04, vv, tA - 0.05 - len, 0.01, leafMats[0]);
+      const n = Math.round(len / 0.14);
+      for (let k = 0; k < n; k++) {
+        const t = k / n;
+        leaf2(vu - 0.04 * t + (k % 2 ? 0.07 : -0.07), vv + (k % 2 ? 0.03 : -0.02), tA - 0.12 - t * len, 0.17 + rngE() * 0.08, 1.2 + rngE() * 0.3, rngE() * 6.28, k % 2 ? 0.7 : -0.7);
+      }
+    }
+    // Books and a flat stack, then the black and gold globe.
+    const endBooks = books(-0.9, 0.4, tA, 7, 5);
+    w.b(endBooks + 0.14, 0.4, tA, 0.09, 0.78, 0.4, mat("#7a3a22", "linen"), 0, 0.01).rotation.z = -0.2;
+    flatBooks(0.42, 0.38, tA, [["#222530", 0.62, 0.07], ["#6a1f2c", 0.55, 0.06]]);
+    const globeU = 1.12;
+    w.c(globeU, 0.38, tA, 0.13, 0.15, 0.03, goldM);
+    w.c(globeU, 0.38, tA + 0.03, 0.02, 0.02, 0.2, goldM);
+    put(new THREE.TorusGeometry(0.39, 0.012, 8, 40, Math.PI), goldM, globeU, 0.38, tA + 0.5).rotation.set(0, Math.PI / 2, Math.PI);
+    put(new THREE.SphereGeometry(0.34, 48, 32), new THREE.MeshStandardMaterial({ map: globeTexture(THREE), roughness: 0.4, metalness: 0.25 }), globeU, 0.38, tA + 0.5, 0.35, 0.8, 0);
+    // Second shelf: standing books, a seated figurine and a small geometric lantern.
+    books(-1.4, 0.4, tB, 8, 21, 0.78);
+    const fU = 0.3, fV = 0.37;
+    const figMat = mat("#0c0d11", "metal");
+    w.e(fU, fV, tB + 0.07, 0.4, 0.14, 0.26, figMat);
+    w.e(fU, fV, tB + 0.3, 0.2, 0.34, 0.15, figMat);
+    w.e(fU, fV, tB + 0.52, 0.12, 0.14, 0.12, figMat);
+    for (const s of [-1, 1]) w.e(fU + s * 0.11, fV + 0.06, tB + 0.2, 0.06, 0.2, 0.08, figMat, s * 0.4);
+    w.e(fU, fV + 0.09, tB + 0.14, 0.2, 0.06, 0.1, figMat);
+    // Lantern: brass edges around a glass cube, with a glowing core.
+    const lU = 1.05, lS = 0.34, lY = tB + 0.04;
+    const corner = (sx, sy, sz) => {
+      const x = (sx * lS) / 2, z = (sz * lS) / 2, c = Math.SQRT1_2;
+      return [lU + (x - z) * c, 0.37 + (x + z) * c, lY + (sy + 1) * lS / 2];
+    };
+    const corners = [];
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) corners.push([[sx, sy, sz], corner(sx, sy, sz)]);
+    for (const [a, pa] of corners) for (const [b, pb] of corners) {
+      const diff = (a[0] !== b[0]) + (a[1] !== b[1]) + (a[2] !== b[2]);
+      if (diff === 1 && a[0] + a[1] * 2 + a[2] * 4 < b[0] + b[1] * 2 + b[2] * 4) w.l(...pa, ...pb, 0.007, goldM);
+    }
+    put(new THREE.BoxGeometry(lS, lS, lS), mat("#d8eef0", "glass"), lU, 0.37, lY + lS / 2, 0, Math.PI / 4, 0);
+    w.e(lU, 0.37, lY + lS / 2, 0.12, 0.12, 0.12, mat("#ffd9a0", "glow"));
+    halo(w, lU, 0.37, lY + lS / 2, 1.6);
+
+    // ---- Four lit posters ----
+    const frameBlack = mat("#08090c", "metal");
+    const pw = 1.0, ph = 1.42, cols = [-0.62, 0.62], rows = [4.5, 2.85];
+    let idx = 0;
+    for (const y of rows) for (const u of cols) {
+      const tex = motivationPoster(THREE, idx++);
+      const paper = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.28, roughness: 0.5, metalness: 0 });
+      w.b(u, 0.05, y - 0.05, pw + 0.1, ph + 0.1, 0.06, frameBlack, 0, 0.012);
+      w.b(u, 0.083, y, pw, ph, 0.012, paper);
+    }
+    // Two slim black picture lights over the top row.
+    for (const u of cols) {
+      w.b(u, 0.04, 6.1, 0.12, 0.2, 0.05, ink, 0, 0.01);
+      w.b(u, 0.14, 6.22, 0.03, 0.03, 0.22, ink);
+      w.b(u, 0.27, 6.18, 0.84, 0.06, 0.1, ink, 0, 0.02);
+      w.b(u, 0.27, 6.158, 0.76, 0.012, 0.05, mat("#fff0d8", "glow"));
+      w.b(u, 0.095, 4.6, 1.2, 1.6, 0.002, wash("255,170,90", 0.5));
+    }
+
+    // ---- Lower shelf: books, a vintage camera, an Edison lamp and a small plant ----
+    const sC = 1.78;
+    shelf(sC, 3.3);
+    w.b(0, 0.012, 0.3, 4.0, 0.002, 1.4, wash("255,160,70", 0.5));
+    const tC = sC + 0.13;
+    const bEnd = books(-1.5, 0.4, tC, 7, 33, 0.72);
+    w.b(bEnd + 0.12, 0.4, tC, 0.08, 0.7, 0.4, mat("#2a3f63", "linen"), 0, 0.01).rotation.z = -0.18;
+    // Camera on a flat book.
+    const cU = -0.32;
+    flatBooks(cU, 0.38, tC, [["#d9cfb9", 0.62, 0.07]]);
+    const camY = tC + 0.075;
+    w.b(cU, 0.38, camY, 0.46, 0.15, 0.2, mat("#16171b", "metal"), 0, 0.02);
+    w.b(cU, 0.38, camY + 0.15, 0.46, 0.07, 0.2, mat("#c9ccd3", "metal"), 0, 0.02);
+    w.b(cU - 0.14, 0.38, camY + 0.22, 0.05, 0.05, 0.05, goldM);
+    w.b(cU + 0.12, 0.38, camY + 0.22, 0.08, 0.04, 0.05, mat("#c9ccd3", "metal"));
+    put(new THREE.CylinderGeometry(0.075, 0.085, 0.1, 28), mat("#0b0c0f", "metal"), cU + 0.03, 0.5, camY + 0.12, Math.PI / 2);
+    put(new THREE.CylinderGeometry(0.052, 0.052, 0.104, 24), mat("#233140", "glass"), cU + 0.03, 0.5, camY + 0.12, Math.PI / 2);
+    // Edison lamp with an amber filament bulb.
+    const eU = 0.5;
+    w.c(eU, 0.38, tC, 0.1, 0.12, 0.08, ink);
+    w.c(eU, 0.38, tC + 0.08, 0.03, 0.03, 0.14, goldM);
+    w.c(eU, 0.38, tC + 0.22, 0.05, 0.05, 0.05, goldM);
+    const bulb = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffa43a, emissiveIntensity: 2.0, roughness: 0.3, transparent: true, opacity: 0.92 });
+    w.e(eU, 0.38, tC + 0.43, 0.2, 0.34, 0.2, bulb);
+    w.c(eU, 0.38, tC + 0.32, 0.008, 0.008, 0.22, mat("#fff3d0", "glow"));
+    halo(w, eU, 0.38, tC + 0.45, 1.5);
+    // Small round plant.
+    const pU = 1.2;
+    w.c(pU, 0.38, tC, 0.13, 0.1, 0.2, mat("#efe8d8", "ceramic"));
+    for (let i = 0; i < 20; i++) {
+      const a = rngE() * 6.28, r = 0.02 + rngE() * 0.12;
+      leaf2(pU + Math.cos(a) * r, 0.38 + Math.sin(a) * r, tC + 0.22 + rngE() * 0.22, 0.17 + rngE() * 0.1, (rngE() - 0.5) * 1.2, rngE() * 6.28, (rngE() - 0.5) * 1.1);
+    }
+    w.block(0, 0.37, 3.6, 0.75);
+    light(...w.p(0, 1.4), 5.4, 12, "#ffd2a0");
+  }
   light(...comicWall.p(0, 1.3), 7.2, 10, "#ffcf9a");
   light(...comicWall.p(1.4, 1.2), 5.8, 8, "#ffe3bd");
   // Narrow wall-mounted dressing consoles keep the bedside paths open.
