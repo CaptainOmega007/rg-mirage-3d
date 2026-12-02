@@ -7,6 +7,7 @@ import {
   draw,
   lighting,
   updateLights,
+  lightLevels,
   mode,
   quality,
   adapt,
@@ -64,7 +65,6 @@ let view = "Dollhouse",
   joyX = 0,
   joyY = 0,
   last = 0,
-  lightTime = 0,
   lastMotion = 0,
   stillDone = false,
   avgMs = 16,
@@ -848,10 +848,6 @@ function frame(now) {
       if (trail.length > 70) trail.shift();
     }
     locate();
-    if (now - lightTime > 200) {
-      updateLights();
-      lightTime = now;
-    }
     dirty = true;
     // Adaptive resolution keeps walking smooth on modest GPUs and phones.
     avgMs = avgMs * 0.9 + Math.min(raw, 100) * 0.1;
@@ -860,6 +856,8 @@ function frame(now) {
       if (adapt(avgMs)) stillDone = false;
     }
   }
+  // Proximity lighting settles every frame; a render is only needed while a fade is running.
+  if (view === "Walk" && updateLights(dt)) dirty = true;
   if (dirty) {
     lastMotion = now;
     stillDone = false;
@@ -944,6 +942,7 @@ if (import.meta.env.DEV)
       pitch += p;
       dirty = true;
     },
+    lights: lightLevels,
     render: () => (dirty = true),
     setPose: (x, z, tx, tz, p = -0.1) => {
       camera.position.set(x / 24, eyeHeight(), z / 24);

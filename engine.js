@@ -665,34 +665,112 @@ export function lighting(value) {
   renderer.shadowMap.needsUpdate = true;
   updateLights();
 }
-export function updateLights() {
-  if (!pool.length) return;
-  const currentRoom =
-    walking &&
-    rooms.find((r) =>
-      inside(camera.position.x * S, camera.position.z * S, r.poly),
-    );
-  const nearest = currentRoom
-    ? lamps
-        .filter((l) => inside(l.pos.x * S, l.pos.z * S, currentRoom.poly))
-        .sort(
-          (a, b) =>
-            a.pos.distanceToSquared(camera.position) -
-            b.pos.distanceToSquared(camera.position),
-        )
-        .slice(0, 4)
-    : [];
-  pool.forEach((p, i) => {
-    const l = nearest[i];
-    p.intensity = l
-      ? (phase === "Night" ? 24 : phase === "Golden hour" ? 14 : 5) *
-        Math.min(1.7, Math.max(0.38, (l.intensity || 14) / 14))
-      : 0;
-    if (l) {
-      p.color.set(l.color || 0xffdfb8);
-      p.position.copy(l.pos);
+// Proximity lighting. Each room has a steady on/off state with hysteresis (it turns on within
+// 2 ft of the room and only lets go beyond 5 ft) and a smooth level, so doorways never flicker.
+// The four real point lights are held by lamps until those lamps leave the nearest set, then they
+// fade out before changing owner, so lights never pop between lamps.
+const NEAR_IN = 2 * S,
+  NEAR_OUT = 5 * S;
+const roomState = new Map(),
+  slots = [];
+let lastLightPos = null;
+function edgeDistance(x, z, poly) {
+  let best = Infinity;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ax, az] = poly[j],
+      [bx, bz] = poly[i],
+      dx = bx - ax,
+      dz = bz - az,
+      t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    best = Math.min(best, Math.hypot(x - (ax + t * dx), z - (az + t * dz)));
+  }
+  return best;
+}
+const smooth = (t) => t * t * (3 - 2 * t);
+export function updateLights(dt = 0) {
+  if (!pool.length) return false;
+  const px = camera.position.x * S,
+    pz = camera.position.z * S;
+  // A jump (choosing a room from the directory) settles at once instead of fading across the home.
+  const snap = !walking || !lastLightPos || Math.hypot(px - lastLightPos[0], pz - lastLightPos[1]) > 8 * S;
+  lastLightPos = walking ? [px, pz] : null;
+  let busy = false;
+  for (const r of rooms) {
+    let st = roomState.get(r.id);
+    if (!st) roomState.set(r.id, (st = { on: false, level: 0 }));
+    const d = walking ? (inside(px, pz, r.poly) ? 0 : edgeDistance(px, pz, r.poly)) : Infinity;
+    if (!st.on && d <= NEAR_IN) st.on = true;
+    else if (st.on && d > NEAR_OUT) st.on = false;
+    const target = st.on ? 1 : 0;
+    if (snap || !walking) st.level = target;
+    else if (st.level !== target) {
+      // Fast to arrive, slow to leave.
+      const step = dt * (target ? 4 : 1.1);
+      st.level = target ? Math.min(1, st.level + step) : Math.max(0, st.level - step);
+      if (st.level !== target) busy = true;
     }
+  }
+  const roomOf = (l) => {
+    if (l.room === undefined) {
+      l.room = rooms.find((r) => inside(l.pos.x * S, l.pos.z * S, r.poly))?.id ?? null;
+    }
+    return l.room;
+  };
+  const held = new Set(slots.map((s) => s.lamp).filter(Boolean));
+  const want = walking
+    ? lamps
+        .filter((l) => (roomState.get(roomOf(l))?.level || 0) > 0.01)
+        .map((l) => ({
+          l,
+          score: l.pos.distanceTo(camera.position) * (held.has(l) ? 0.5 : 1),
+        }))
+        .sort((a, b) => a.score - b.score)
+        .slice(0, pool.length)
+        .map((e) => e.l)
+    : [];
+  const wanted = new Set(want);
+  pool.forEach((p, i) => {
+    const s = (slots[i] ||= { lamp: null, level: 0, age: 0 });
+    s.age += dt;
+    // A lamp keeps its light for at least a moment, so walking never makes lights trade places.
+    const roomGone = s.lamp && !((roomState.get(roomOf(s.lamp))?.level || 0) > 0.01);
+    if (s.lamp && !wanted.has(s.lamp) && (roomGone || s.age > 2)) {
+      // Fade the old lamp out before this light moves on.
+      s.level = snap ? 0 : Math.max(0, s.level - dt * 3.5);
+      if (s.level > 0) busy = true;
+      else s.lamp = null;
+    } else if (s.lamp) {
+      s.level = snap ? 1 : Math.min(1, s.level + dt * 4);
+      if (s.level < 1) busy = true;
+    }
+    if (!s.lamp) {
+      const next = want.find((l) => !slots.some((o) => o.lamp === l));
+      if (next) {
+        s.lamp = next;
+        s.age = 0;
+        s.level = snap ? 1 : 0;
+        busy = true;
+      }
+    }
+    const l = s.lamp;
+    if (!l) {
+      p.intensity = 0;
+      return;
+    }
+    const roomLevel = roomState.get(roomOf(l))?.level ?? 1;
+    p.color.set(l.color || 0xffdfb8);
+    p.position.copy(l.pos);
+    p.intensity =
+      (phase === "Night" ? 24 : phase === "Golden hour" ? 14 : 5) *
+      Math.min(1.7, Math.max(0.38, (l.intensity || 14) / 14)) *
+      smooth(s.level) *
+      smooth(roomLevel);
   });
+  return busy;
+}
+// Debug read-out of the real point lights, used by the dev-only test hooks.
+export function lightLevels() {
+  return pool.map((p) => Math.round(p.intensity * 100) / 100);
 }
 export function mode(walk) {
   walking = walk;

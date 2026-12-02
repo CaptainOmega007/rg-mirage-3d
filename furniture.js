@@ -1,4 +1,4 @@
-import { comicTexture, batEmblemTexture, glowTexture } from "./comics.js";
+import { comicTexture, heroEmblemTexture, lampEmblemTexture, glowTexture } from "./comics.js";
 // Interior furnishings. Plan positions follow the source drawing, at 24 px/foot.
 // Local furniture frames use feet and a front-facing +z axis.
 export function furnish({
@@ -783,49 +783,90 @@ export function furnish({
   wardrobe(frame(789, 168), 4.0, 8.5, oak);
   bed(frame(981, 705, pi), 5.12, 6.34, mat("#33496a", "linen"), walnut, 0);
   wardrobe(frame(1132, 731, -pi / 2), 4.38, 8.45, walnut);
-  // Guest bedroom feature wall: dark ink-blue backdrop, comic posters, a neon bolt and a collector ledge.
+  // Guest bedroom feature wall: a gold-trimmed navy panel, five framed posters around a glowing hero
+  // emblem in a 3 x 2 grid, and a lit floating shelf with a few collectables. All art is original.
   const comicWall = frame(794.6, 712, pi / 2);
-  comicWall.b(0, 0.02, 0.0, 6.7, 9.5, 0.04, mat("#1c2540", "linen"));
+  const wallNavy = mat("#131b33", "linen");
+  const comicGlow = mat("#ffd9a0", "glow");
+  const comicLight = mat("#ffe8bd", "glow");
+  comicWall.b(0, 0.02, 0.0, 6.7, 9.5, 0.04, wallNavy);
   comicWall.b(0, 0.045, 0.0, 6.7, 0.28, 0.03, brass);
   comicWall.b(0, 0.045, 9.2, 6.7, 0.06, 0.03, brass);
-  const comicGlow = mat("#ffe2b0", "glow");
-  const comicLight = mat("#ffe8bd", "glow");
+  // Thin gold inset line around the panel.
+  comicWall.b(0, 0.05, 0.3, 6.2, 0.035, 0.012, brass);
+  comicWall.b(0, 0.05, 8.95, 6.2, 0.035, 0.012, brass);
+  for (const u of [-3.1, 3.1]) comicWall.b(u, 0.05, 0.3, 0.035, 8.7, 0.012, brass);
   const posters = [
-    ["fox", -2.15, 3.15, 1.8, 2.7],
-    ["star", 0, 3.0, 2.1, 3.1],
-    ["volt", 2.15, 3.15, 1.8, 2.7],
-    ["cosmo", -2.1, 6.6, 1.9, 1.06],
-    ["alley", 2.1, 6.6, 1.9, 1.06],
+    ["guardian", -2.2, 6.45],
+    ["courage", 2.2, 6.45],
+    ["speed", -2.2, 3.7],
+    ["tomorrow", 0, 3.7],
+    ["heroes", 2.2, 3.7],
   ];
-  for (const [kind, u, y, w, h] of posters) {
-    const px = Math.round(220 * w);
-    const tex = comicTexture(THREE, kind, px, Math.round((px * h) / w));
-    const paper = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0 });
-    comicWall.b(u, 0.07, y, w + 0.16, h + 0.16, 0.06, iron, 0, 0.01);
-    comicWall.b(u, 0.108, y + 0.08, w, h, 0.012, paper);
-    comicWall.b(u, 0.1, y + h + 0.17, w * 0.7, 0.03, 0.06, comicLight);
+  const pw = 1.7,
+    ph = 2.45;
+  for (const [kind, u, y] of posters) {
+    const px = Math.round(260 * pw);
+    const tex = comicTexture(THREE, kind, px, Math.round((px * ph) / pw));
+    const paper = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, metalness: 0 });
+    comicWall.b(u, 0.07, y, pw + 0.16, ph + 0.16, 0.06, brass, 0, 0.01);
+    comicWall.b(u, 0.085, y + 0.04, pw + 0.08, ph + 0.08, 0.05, iron, 0, 0.01);
+    comicWall.b(u, 0.112, y + 0.08, pw, ph, 0.012, paper);
+    comicWall.b(u, 0.1, y + ph + 0.2, pw * 0.6, 0.025, 0.06, comicLight);
   }
-  // Glowing bat emblem: an original silhouette in a neon oval, centred above the posters.
-  const emblemTex = batEmblemTexture(THREE, 1100, 750);
+  // Glowing hero emblem in a ring, centred in the top row.
+  const emblemTex = heroEmblemTexture(THREE, 900);
   const emblem = new THREE.MeshStandardMaterial({
-    map: emblemTex, emissiveMap: emblemTex, emissive: new THREE.Color(0xffffff), emissiveIntensity: 1.7,
+    map: emblemTex, emissiveMap: emblemTex, emissive: new THREE.Color(0xffffff), emissiveIntensity: 1.6,
     transparent: true, alphaTest: 0.02, roughness: 0.6, metalness: 0,
   });
   const halo = new THREE.MeshBasicMaterial({
     map: glowTexture(THREE), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
   });
-  comicWall.b(0, 0.102, 5.45, 5.6, 3.3, 0.004, halo);
-  comicWall.b(0, 0.125, 6.25, 2.6, 1.77, 0.01, emblem);
-  light(...comicWall.p(0, 1.1), 7.2, 12, "#a8ebff");
-  // Collector ledge with a few original toy figures.
-  comicWall.b(0, 0.3, 2.3, 6.0, 0.07, 0.55, walnut, 0, 0.02);
-  comicWall.b(0, 0.34, 2.27, 5.8, 0.02, 0.04, comicGlow);
-  const toy = (u, col, h) => {
-    comicWall.b(u, 0.3, 2.37, 0.3, 0.05, 0.3, iron);
-    comicWall.b(u, 0.3, 2.42, 0.16, h, 0.16, mat(col, "ceramic"), 0, 0.05);
-    comicWall.e(u, 0.3, 2.42 + h, 0.2, 0.2, 0.2, mat("#e6c29b", "ceramic"));
-  };
-  [["#26467f", 0.5], ["#d6b05c", 0.58], ["#e9e2cf", 0.46], ["#8ff0ff", 0.52], ["#6b2d3c", 0.6]].forEach(([c, h], i) => toy(-2.4 + i * 1.2, c, h));
+  comicWall.b(0, 0.102, 5.9, 5.2, 3.6, 0.004, halo);
+  comicWall.b(0, 0.125, 6.45, 2.6, 2.5, 0.01, emblem);
+  light(...comicWall.p(0, 1.3), 7.6, 12, "#ffd7a0");
+  // Floating shelf with warm LED underglow and the collection on top.
+  comicWall.b(0, 0.3, 2.3, 6.1, 0.07, 0.56, walnut, 0, 0.02);
+  comicWall.b(0, 0.3, 2.24, 5.9, 0.02, 0.5, comicGlow);
+  const top = 2.37;
+  // Trailing plant in a small pot, with leaves hanging over the shelf end.
+  comicWall.c(-2.65, 0.3, top, 0.2, 0.15, 0.3, mat("#e9e2cf", "ceramic"));
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    comicWall.e(-2.65 + Math.cos(a) * 0.2, 0.3 + Math.sin(a) * 0.14, top + 0.34 + (i % 3) * 0.1, 0.2, 0.05, 0.14, i % 2 ? leaf : leafLight, a);
+  }
+  for (let i = 0; i < 4; i++) comicWall.e(-2.93 - (i % 2) * 0.05, 0.3 + (i % 3) * 0.04, top + 0.15 - i * 0.24, 0.17, 0.05, 0.12, i % 2 ? leaf : leafLight, 0.6 * i);
+  // Stack of books lying flat.
+  [["#8a2a22", 0.5], ["#1d2f62", 0.46], ["#c9a24d", 0.44], ["#2f6652", 0.4], ["#e9e2cf", 0.38]].forEach(([col, w], i) => {
+    comicWall.b(-1.75 + (i % 2) * 0.03, 0.3, top + i * 0.1, 1.05 - i * 0.03, 0.095, 0.7, mat(col, "linen"), 0.04 * (i - 2));
+    comicWall.b(-1.75 + (i % 2) * 0.03, 0.3, top + i * 0.1 + 0.04, 1.0 - i * 0.03, 0.02, 0.66, mat("#f0e6cf", "linen"), 0.04 * (i - 2));
+  });
+  // Helmeted bust on a black plinth: a round dark helmet, a visor slit and two short side fins.
+  const plinth = mat("#16171d", "stone"),
+    helm = mat("#3b4157", "metal");
+  comicWall.b(-0.1, 0.3, top, 0.62, 0.1, 0.4, plinth, 0, 0.02);
+  comicWall.e(-0.1, 0.3, top + 0.3, 0.52, 0.42, 0.36, helm);
+  comicWall.e(-0.1, 0.3, top + 0.72, 0.36, 0.44, 0.34, helm);
+  comicWall.b(-0.1, 0.47, top + 0.7, 0.26, 0.04, 0.02, mat("#e8c46a", "glow"));
+  for (const sd of [-1, 1]) comicWall.b(-0.1 + sd * 0.17, 0.3, top + 0.95, 0.07, 0.2, 0.06, helm, sd * 0.35);
+  // Low sports car: wedge body, glass cabin and four wheels.
+  const car = mat("#8b8f9c", "metal"),
+    tyre = mat("#15161a");
+  comicWall.b(1.5, 0.3, top + 0.08, 1.0, 0.1, 0.38, car, 0, 0.04);
+  comicWall.e(1.55, 0.3, top + 0.15, 0.55, 0.14, 0.3, car);
+  comicWall.e(1.48, 0.3, top + 0.21, 0.4, 0.16, 0.26, mat("#1d2433", "glass"));
+  for (const [du, dv] of [[-0.3, -0.18], [-0.3, 0.18], [0.3, -0.18], [0.3, 0.18]]) comicWall.e(1.5 + du, 0.3 + dv, top + 0.1, 0.17, 0.17, 0.07, tyre);
+  // Round glowing desk lamp with a winged star on its face.
+  const lampTex = lampEmblemTexture(THREE, 256);
+  const lampFace = new THREE.MeshStandardMaterial({
+    map: lampTex, emissiveMap: lampTex, emissive: new THREE.Color(0xffffff), emissiveIntensity: 1.5, roughness: 0.5,
+  });
+  comicWall.b(2.55, 0.3, top, 0.4, 0.05, 0.3, plinth, 0, 0.02);
+  comicWall.c(2.55, 0.3, top + 0.04, 0.05, 0.06, 0.14, plinth);
+  comicWall.e(2.55, 0.3, top + 0.2, 0.52, 0.52, 0.07, helm);
+  comicWall.b(2.55, 0.36, top + 0.22, 0.44, 0.44, 0.012, lampFace);
+  light(...comicWall.p(2.4, 0.9), 3.2, 4, "#ffd49a");
   light(...comicWall.p(-1.2, 1.2), 5.8, 10, "#ffe9cf");
   light(...comicWall.p(1.4, 1.2), 5.8, 8, "#ffe3bd");
   // Narrow wall-mounted dressing consoles keep the bedside paths open.
