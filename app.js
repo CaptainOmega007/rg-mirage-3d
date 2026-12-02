@@ -142,16 +142,62 @@ $("#miniFollow").innerHTML = icon("follow", 15);
 $("#bmClose").setAttribute("aria-label", "Close floor plan");
 if (!document.fullscreenEnabled) $("#full").hidden = true;
 
-/* Mode switch: one pill slides under the active segment. */
+/* Page lock: no pinch zoom, no text or page selection, no long-press callouts. */
+for (const ev of ["gesturestart", "gesturechange", "gestureend"])
+  document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+document.addEventListener(
+  "touchmove",
+  (e) => {
+    if (e.touches.length > 1 || e.scale > 1) e.preventDefault();
+  },
+  { passive: false },
+);
+document.addEventListener("contextmenu", (e) => e.preventDefault());
+document.addEventListener("dragstart", (e) => e.preventDefault());
+document.addEventListener("selectstart", (e) => {
+  if (!e.target.closest?.("input, textarea")) e.preventDefault();
+});
+
+/* Mode switch: a glass pebble slides under the active segment. Position and width are CSS
+   transitions (interruptible); the squash-and-stretch is a separate, decorative animation. */
+let pillX = null;
 function placePill(instant = false) {
   const sw = $(".switch"),
     active = sw.querySelector(".active");
   if (!active) return;
-  const pill = sw.querySelector(".pill");
+  const pill = sw.querySelector(".pill"),
+    x = active.offsetLeft;
   if (instant) pill.style.transition = "none";
-  sw.style.setProperty("--x", active.offsetLeft + "px");
+  sw.style.setProperty("--x", x + "px");
   sw.style.setProperty("--w", active.offsetWidth + "px");
   if (instant) requestAnimationFrame(() => (pill.style.transition = ""));
+  else if (pillX !== null && pillX !== x && pill.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const far = Math.min(1, Math.abs(x - pillX) / 160);
+    pill.animate(
+      [
+        { scale: "1 1" },
+        { scale: 1 + 0.16 * (0.5 + far) + " " + (1 - 0.1 * (0.5 + far)), offset: 0.38 },
+        { scale: "1.02 0.99", offset: 0.72 },
+        { scale: "1 1" },
+      ],
+      { duration: 460, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+    );
+  }
+  pillX = x;
+}
+// Press feedback: the pebble swells slightly under the finger, like a drop of liquid.
+for (const b of document.querySelectorAll(".switch button"))
+  for (const [ev, on] of [["pointerdown", true], ["pointerup", false], ["pointerleave", false], ["pointercancel", false]])
+    b.addEventListener(ev, () => $(".switch").classList.toggle("pressing", on && b.classList.contains("active")));
+let miniNameShown = "";
+function setMiniName(name) {
+  const el = $("#miniName");
+  if (!el || name === miniNameShown) return;
+  miniNameShown = name;
+  el.textContent = name;
+  el.classList.remove("swap");
+  void el.offsetWidth;
+  el.classList.add("swap");
 }
 
 /* Plans ------------------------------------------------------------------- */
@@ -408,6 +454,7 @@ function roomInfo() {
   if (walk) {
     if (!miniSvg || !miniSvg.isConnected) buildMini();
     highlight(miniSvg);
+    setMiniName(room.name);
     if (bigOpen) {
       highlight(bigSvg);
       $("#bmRoom").textContent = room.name;

@@ -1787,14 +1787,15 @@ export function furnish({
     F.mesh(new THREE.SphereGeometry(0.24, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), lamp, mu + 1.0, 0.5, dTop + 0.4);
     halo(F, mu + 1.0, 0.5, dTop + 0.5, 1.6);
     // Boucle pouf with a brass base.
-    const pu = mu, pv = 1.6;
-    F.c(pu, pv, 0.0, 0.82, 0.82, 0.14, brass);
+    const pu = mu, pv = 0.74; // tucked well under the dresser so the walkway stays clear
+    F.c(pu, pv, 0.0, 0.7, 0.7, 0.12, brass);
     const prof = [];
     for (let i = 0; i <= 12; i++) { const t = (i / 12) * Math.PI / 2; prof.push(new THREE.Vector2(0.01 + Math.sin(t) * 0.8, 0.14 + (1 - Math.cos(t)) * 0.12)); }
     for (let i = 1; i <= 8; i++) prof.push(new THREE.Vector2(0.81, 0.26 + i * 0.1));
     for (let i = 1; i <= 12; i++) { const t = (i / 12) * Math.PI / 2; prof.push(new THREE.Vector2(0.81 * Math.cos(t) + 0.01, 1.06 + Math.sin(t) * 0.14)); }
-    F.mesh(new THREE.LatheGeometry(prof, 64), mat("#e8dfcf", "linen"), pu, pv, 0.0);
-    F.block(pu, pv, 1.8, 1.8);
+    const pouf = F.mesh(new THREE.LatheGeometry(prof, 64), mat("#e8dfcf", "linen"), pu, pv, 0.0);
+    pouf.scale.set(0.86, 0.98, 0.86);
+    F.block(pu, pv, 1.45, 1.45);
     F.block(mu, 0.55, 3.0, 1.1);
     // Pothos trailing down the wall edge.
     vine(0.18, 0.1, 9.4, 4.4);

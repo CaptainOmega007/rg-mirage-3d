@@ -41,6 +41,31 @@ body {
   background: var(--paper);
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
+  /* Lock the page: the app handles its own gestures, so the browser never zooms, selects or pops a callout. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+}
+img,
+svg,
+canvas {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+::selection {
+  background: transparent;
 }
 button,
 select,
@@ -174,7 +199,7 @@ main {
   inset: 0;
   background: #ecebe3;
   display: none;
-  touch-action: manipulation;
+  touch-action: none;
 }
 #map svg {
   width: 100%;
@@ -256,39 +281,109 @@ main {
   background: var(--card);
   border: 1px solid var(--line);
 }
+/* Liquid glass bar: frosted, saturated backdrop, a specular rim and a glass pebble that slides. */
 .switch {
   display: inline-flex;
-  padding: 4px;
-  border-radius: 30px;
+  padding: 5px;
+  border-radius: 36px;
   gap: 2px;
   position: relative;
+  isolation: isolate;
+  --glass-ink: var(--ink);
+  --glass-ink-2: #3d453f;
+  background: linear-gradient(180deg, #ffffff73, #ffffff3d);
+  -webkit-backdrop-filter: blur(22px) saturate(1.9) brightness(1.04);
+  backdrop-filter: blur(22px) saturate(1.9) brightness(1.04);
+  border: 1px solid #ffffff8c;
+  box-shadow:
+    inset 0 1px 0 #ffffffd9,
+    inset 0 -1px 0 #282e2914,
+    inset 0 0 14px #ffffff33,
+    0 10px 30px #1e28221f,
+    0 1px 3px #1e282224;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .switch {
+    background: #fffefaf2;
+  }
+}
+.switch::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background:
+    radial-gradient(60% 120% at 12% -30%, #ffffffa6, #ffffff00 60%),
+    radial-gradient(50% 100% at 92% 130%, #ffffff59, #ffffff00 60%);
+  pointer-events: none;
 }
 .switch .pill {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
+  top: 5px;
+  bottom: 5px;
   left: 0;
   width: var(--w, 0px);
   transform: translateX(var(--x, 0px));
-  background: var(--sage);
-  border-radius: 24px;
+  border-radius: 999px;
+  z-index: -1;
+  background:
+    radial-gradient(130% 150% at 28% -10%, #ffffff, #ffffffb3 46%, #e6eee6b8 100%);
+  box-shadow:
+    inset 0 2px 1.5px #fff,
+    inset 0 -3px 5px #32473833,
+    inset 0 0 0 0.5px #ffffffb3,
+    0 4px 12px #1e28222e,
+    0 0 0 0.5px #32473826;
   transition:
-    transform 280ms var(--ease-out),
-    width 280ms var(--ease-out);
+    transform 460ms cubic-bezier(0.3, 1.22, 0.5, 1),
+    width 460ms cubic-bezier(0.3, 1.22, 0.5, 1),
+    scale 240ms var(--ease-out);
+  will-change: transform;
   pointer-events: none;
+}
+.switch.pressing .pill {
+  scale: 1.06 1.1;
 }
 .switch button {
   position: relative;
-  padding: 9px 14px;
-  border-radius: 24px;
+  padding: 9px 15px;
+  border-radius: 999px;
   font-size: 13px;
   display: flex;
   gap: 7px;
   align-items: center;
+  color: var(--glass-ink-2);
+  text-shadow: 0 1px 0 #ffffff80;
+  transition:
+    color 200ms ease,
+    transform 160ms var(--ease-out);
+}
+.switch button:active {
+  transform: scale(0.97);
 }
 .switch button.active {
-  color: #fff;
+  color: var(--glass-ink);
+  font-weight: 600;
   background: none !important;
+}
+.night .switch {
+  --glass-ink: #1f2a23;
+  --glass-ink-2: #f1efe6;
+  background: linear-gradient(180deg, #ffffff2e, #ffffff12);
+  border-color: #ffffff3d;
+  box-shadow:
+    inset 0 1px 0 #ffffff59,
+    inset 0 -1px 0 #00000026,
+    inset 0 0 14px #ffffff14,
+    0 10px 30px #00000066,
+    0 1px 3px #00000066;
+}
+.night .switch button {
+  text-shadow: 0 1px 6px #00000059;
+}
+.night .switch button.active {
+  text-shadow: none;
 }
 .hint {
   margin-top: 8px;
@@ -445,6 +540,7 @@ h2 {
 }
 #directory {
   overflow: auto;
+  touch-action: pan-y;
   padding: 0 12px 16px;
   flex: 1;
   scrollbar-width: thin;
@@ -605,6 +701,7 @@ footer span {
 
 /* Settings dialog ---------------------------------------------------------- */
 dialog {
+  touch-action: pan-y;
   border: 1px solid var(--line);
   border-radius: 20px;
   width: min(380px, 92vw);
@@ -789,30 +886,49 @@ dialog > p {
   margin: 14px 0 2px;
 }
 
-/* Minimap ---------------------------------------------------------------- */
+/* Minimap: a small glass window onto the plan, with the current room named underneath. ---- */
 #mini {
   position: absolute;
   right: max(18px, var(--safe-r));
   bottom: max(22px, var(--safe-b));
   width: var(--mini-w);
   height: var(--mini-h);
-  border-radius: 20px;
+  border-radius: 26px;
   overflow: hidden;
-  background: #fffefae8;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: linear-gradient(180deg, #fffefac7, #fffefaa6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  backdrop-filter: blur(18px) saturate(1.7);
+  border: 1px solid #ffffff99;
+  box-shadow:
+    inset 0 1px 0 #ffffffd9,
+    inset 0 0 0 1px #32473814,
+    0 12px 32px #1e28221f,
+    0 1px 3px #1e282224;
   z-index: 3;
+  transform-origin: 100% 100%;
   transition:
-    transform 200ms var(--ease-out),
-    box-shadow 200ms ease-out,
-    width 300ms var(--ease-out),
-    height 300ms var(--ease-out);
+    transform 220ms var(--ease-out),
+    box-shadow 220ms ease-out,
+    width 320ms var(--ease-out),
+    height 320ms var(--ease-out);
+}
+#mini:not([hidden]) {
+  animation: miniIn 360ms var(--ease-out) both;
+}
+@keyframes miniIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+}
+.night #mini {
+  background: linear-gradient(180deg, #fffefab8, #fffefa94);
 }
 #miniOpen {
   position: absolute;
   inset: 0;
-  padding: 6px;
-  border-radius: 20px;
+  padding: 8px 8px 30px;
+  border-radius: 26px;
 }
 #miniOpen:hover {
   background: none;
@@ -820,7 +936,11 @@ dialog > p {
 @media (hover: hover) and (pointer: fine) {
   #mini:hover {
     transform: translateY(-2px);
-    box-shadow: 0 10px 30px #282e2926;
+    box-shadow:
+      inset 0 1px 0 #ffffffd9,
+      inset 0 0 0 1px #32473822,
+      0 16px 38px #1e282230,
+      0 1px 3px #1e282224;
   }
 }
 #miniOpen:active {
@@ -832,23 +952,75 @@ dialog > p {
   shape-rendering: geometricPrecision;
   display: block;
 }
+#mini svg .halo {
+  animation: haloPulse 2.4s ease-in-out infinite;
+}
+@keyframes haloPulse {
+  0%,
+  100% {
+    fill-opacity: 0.26;
+  }
+  50% {
+    fill-opacity: 0.08;
+  }
+}
+#miniName {
+  text-shadow: 0 1px 6px #fffefa;
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#miniName.swap {
+  animation: nameSwap 280ms var(--ease-out) both;
+}
+@keyframes nameSwap {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+    filter: blur(2px);
+  }
+}
 #miniFollow {
   position: absolute;
-  left: 8px;
-  top: 8px;
+  left: 10px;
+  top: 10px;
   width: 34px;
   height: 34px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #fffefae0;
-  border: 1px solid var(--line);
+  background: #ffffffb8;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid #ffffffa6;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 8px #1e282222;
   z-index: 2;
+  transition:
+    background 200ms ease,
+    color 200ms ease,
+    transform 160ms var(--ease-out);
+}
+#miniFollow:active {
+  transform: scale(0.94);
 }
 #miniFollow[aria-pressed="true"] {
-  background: var(--sage);
+  background: linear-gradient(180deg, #3f5a47, #324738);
   color: #fff;
-  border-color: var(--sage);
+  border-color: #324738;
+  box-shadow: inset 0 1px 0 #ffffff40, 0 2px 8px #32473855;
 }
 #dirToggle {
   position: absolute;
@@ -1166,7 +1338,7 @@ dialog > p {
   #mini {
     right: max(12px, var(--safe-r));
     bottom: max(78px, calc(var(--safe-b) + 64px));
-    border-radius: 18px;
+    border-radius: 22px;
   }
   #mini[data-follow="true"] {
     --mini-w: 150px;
@@ -1175,8 +1347,8 @@ dialog > p {
   #miniFollow {
     width: 30px;
     height: 30px;
-    left: 6px;
-    top: 6px;
+    left: 8px;
+    top: 8px;
   }
   #dirToggle {
     display: none !important;
