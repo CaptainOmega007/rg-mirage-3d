@@ -1464,18 +1464,6 @@ export function furnish({
     color: 0xfff0d6, emissive: 0xffcf8f, emissiveIntensity: 1.0, roughness: 0.85, side: THREE.DoubleSide,
   });
   // Sleek, minimal lamps: matte black hardware, thin stems and a single glowing light source.
-  // A slim standing tube of light on a thin black stem.
-  function tubeLamp(x, z, h = 5.4) {
-    const f = frame(x, z, 0);
-    f.c(0, 0, 0, 0.5, 0.52, 0.045, lampBlack);
-    f.c(0, 0, 0.045, 0.014, 0.014, h, lampBlack);
-    f.c(0, 0, h, 0.026, 0.026, 0.06, brass);
-    f.c(0, 0, h + 0.06, 0.055, 0.055, 1.35, tubeGlow);
-    f.c(0, 0, h + 1.41, 0.026, 0.026, 0.04, brass);
-    halo(f, 0, 0, h + 0.75, 3.4);
-    f.block(0, 0, 1.0, 1.0);
-    light(x, z, h + 0.7, 14, "#ffd9a6");
-  }
   // A slim arc that reaches over the seating and ends in a flat, glowing disc.
   function arcLamp(x, z, tx, tz) {
     const f = frame(x, z, Math.atan2(tx - x, tz - z));
@@ -1495,19 +1483,21 @@ export function furnish({
     f.block(0, 0, 1.1, 0.8);
     light(...f.p(0, reach), prev[2] - 0.6, 16, "#ffd9a6");
   }
-  // A single frosted globe on a hairline stem.
-  function orbLamp(x, z, h = 4.4) {
+  // The classic drum lamp: a brass stem under a tapered, softly glowing shade.
+  function drumLamp(x, z, h = 5.7) {
     const f = frame(x, z, 0);
-    f.c(0, 0, 0, 0.4, 0.42, 0.04, lampBlack);
-    f.c(0, 0, 0.04, 0.013, 0.013, h - 0.3, lampBlack);
-    f.e(0, 0, h + 0.05, 0.66, 0.66, 0.66, tubeGlow);
-    halo(f, 0, 0, h + 0.05, 2.8);
-    f.block(0, 0, 0.9, 0.9);
-    light(x, z, h + 0.1, 9, "#ffdcae");
+    f.c(0, 0, 0, 0.52, 0.56, 0.08, lampBase);
+    f.c(0, 0, 0.08, 0.035, 0.035, h - 1.0, brass);
+    f.mesh(new THREE.CylinderGeometry(0.5, 0.58, 0.9, 32, 1, true), shadeGlow, 0, 0, h - 0.52);
+    f.c(0, 0, h - 1.0, 0.59, 0.59, 0.03, brass);
+    f.c(0, 0, h - 0.1, 0.51, 0.51, 0.03, brass);
+    halo(f, 0, 0, h - 0.5, 3.2);
+    f.block(0, 0, 1.1, 1.1);
+    light(x, z, h - 0.5, 14, "#ffe0b0");
   }
   arcLamp(44, 383, 100, 440);
-  tubeLamp(42, 606);
-  orbLamp(430, 752);
+  drumLamp(40, 602);
+  drumLamp(430, 752);
   plant(frame(38, 748), 0, 0, 1.3);
   plant(frame(428, 636), 0, 0, 1.15);
   plant(frame(262, 377), 0, 0, 1.1);
