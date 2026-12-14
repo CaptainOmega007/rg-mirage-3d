@@ -516,25 +516,46 @@ export function furnish({
     for(let i=0;i<=12;i++) edge.push(panel(0,1-i/12));
     piping(q,edge,.012,finish).position.y=y;
   }
+  // A continuous curved shell with a lowered arm at each end. Trace the
+  // cross-section from the outside to the inside to keep normals outward.
   function sofa(f, seats, w) {
-    contact(f, 0, 0, .08, w + 1.5, 4.1);
-    rounded(f, 0, 0, .045, w-.56, .24, 2.26, walnut, .065);
-    rounded(f, 0, 0, .278, w-.35, .037, 2.48, brass, .014);
-    rounded(f, 0, 0, .31, w, .52, 2.69, velvet, .19);
-    rounded(f, 0, -1.13, .64, w-.12, 1.72, .44, velvet, .21);
-    for (const side of [-1,1]) {
-      upholstered(f, side*(w/2-.276), .04, 1.32, .55, 1.37, 2.58, velvet);
+    const fabric = seats===3 ? velvet : moss;
+    const half = w/2-.235;
+    contact(f, 0, 0, .071, w+1.18, 3.64);
+    for(const side of [-1,1]) for(const end of [-1,1]) {
+      const x=side*(half-.38), z=end*.98;
+      f.c(x,z,.018,.09,.069,.072,brass);
+      f.c(x,z,.09,.124,.085,.32,walnut);
     }
-    const sw = (w-1.02)/seats;
-    for (let i=0; i<seats; i++) {
-      const x = (i-(seats-1)/2)*sw;
-      upholstered(f, x, .2, 1.125, sw-.018, .68, 2.32, velvet, 0, i);
-      upholstered(f, x, -.594, 2.015, sw+.01, 1.44, .635, velvet, -.19, i+4);
+    rounded(f,0,0,.35,w-.19,.12,2.54,walnut,.055);
+    rounded(f,0,0,.47,w-.08,.34,2.62,fabric,.165);
+    const rail = new THREE.CatmullRomCurve3([
+      [-half,.99],[-half,.12],[-half+.066,-.68],[-half+.41,-1.038],
+      [0,-1.08],[half-.41,-1.038],[half-.066,-.68],[half,.12],[half,.99]
+    ].map(([x,z])=>new THREE.Vector3(x,0,z)));
+    const sample = (u,v) => {
+      const p=rail.getPointAt(u), dir=rail.getTangentAt(u);
+      const height=1.92+.78*THREE.MathUtils.smoothstep(-p.z,-.92,1.08);
+      const t=v*2*pi, cap=Math.min(1,Math.min(u,1-u)*52);
+      const radius=Math.sin(cap*pi/2);
+      const channel=Math.cos(u*2*pi*(seats===3?42:32));
+      const width=(.22-.018*Math.pow((1+channel)*.5,4))*shapeSign(Math.cos(t),.55)*radius;
+      return [p.x+width*dir.z, (height+.68)/2+(height-.68)/2*shapeSign(Math.sin(t),.48)*radius,
+        p.z-width*dir.x];
+    };
+    surface(f, seats===3?336:256, 20, sample, fabric, true);
+    const seam=Array.from({length:97},(_,k)=>sample(.014+.972*k/96,.24));
+    piping(f,seam,.013,seats===3?accentSeam:moss);
+    upholstered(f,0,.186,1.104,w-.83,.675,2.33,fabric);
+    const width=(w-1.12)/seats;
+    for(let i=0;i<seats;i++){
+      const x=(i-(seats-1)*.5)*width;
+      scatter(f,x,-.534,2.013,width+.046,1.44,.742,fabric,.025*Math.sin(i*5),-.224);
     }
-    const side = seats === 3 ? 1 : -1;
-    scatter(f, side*(w/2-1.01), .045, 1.96, 1.17, 1.22, .56, moss, -.23*side, -.28);
-    scatter(f, side*(w/2-1.42), .436, 1.735, 1.23, .68, .43, saddle, -.16*side, -.18);
-    scatter(f, -side*(w/2-1.02), .08, 1.964, 1.14, 1.18, .59, taupe, .32*side, -.32);
+    const side=seats===3?1:-1;
+    scatter(f,side*(half-.67),.105,1.952,1.14,1.18,.53,seats===3?moss:cream,-.36*side,-.24);
+    scatter(f,side*(half-1.08),.48,1.718,1.21,.693,.44,saddle,-.18*side,-.21);
+    if(seats===3) scatter(f,-half+.71,.13,1.972,1.18,1.22,.55,taupe,.38,-.31);
     if (seats === 3) {
       // The throw bends around the front edge then hangs in loose flutes.
       const cloth = mat("#796650", "linen").clone();
@@ -614,33 +635,65 @@ export function furnish({
   vase(lounge, 0.53, -0.64, 1.34, 0.17, 0.4, clay);
   lounge.c(0.89, 0.37, 1.34, 0.085, 0.085, 0.03, brass);
   lounge.c(0.89, 0.37, 1.37, 0.075, 0.075, 0.31, china);
-  // Media wall: fluted walnut flanks, a polished dark-marble slab edged in brass and backlit,
-  // and a floating console with a marble top and a warm under-glow.
-  const tv = frame(274, 453, -pi / 2);
-  const darkMarble = mat("#2a2a28", "stone");
-  darkMarble.roughness = 0.16;
-  const glowWarm = mat("#ffd9a0", "glow");
-  tv.b(0, 0, 0.12, 5.9, 7.7, 0.13, walnut);
-  for (const side of [-1, 1])
-    for (let i = 0; i < 4; i++)
-      tv.b(side * (2.38 + i * 0.19), 0.135, 0.2, 0.1, 7.5, 0.05, i % 2 ? oak : walnut);
-  tv.b(0, 0.135, 1.95, 4.8, 4.55, 0.05, darkMarble);
-  for (const y of [1.92, 6.5]) tv.b(0, 0.16, y, 4.9, 0.05, 0.04, brass);
-  for (const x of [-2.43, 2.43]) tv.b(x, 0.16, 1.92, 0.05, 4.63, 0.04, brass);
-  for (const x of [-2.5, 2.5]) tv.b(x, 0.1, 1.9, 0.035, 4.7, 0.03, glowWarm);
-  tv.b(0, 0.1, 6.56, 5.0, 0.035, 0.03, glowWarm);
-  tv.b(0, 0.2, 3.0, 4.38, 2.46, 0.12, black, 0, 0.05);
-  tv.b(0, 0.265, 3.06, 4.26, 2.34, 0.01, mat("#323a39"));
-  rounded(tv, 0, 0.42, 0.62, 5.7, 0.78, 0.88, walnut, 0.06);
-  for (const u of [-1.9, 0, 1.9]) tv.b(u, 0.87, 0.7, 0.018, 0.62, 0.014, brass);
-  tv.b(0, 0.42, 1.4, 5.8, 0.06, 0.94, darkMarble);
-  tv.b(0, 0.42, 1.37, 5.82, 0.025, 0.96, brass);
-  tv.b(0, 0.42, 0.56, 5.5, 0.03, 0.7, glowWarm);
-  vase(tv, -2.15, 0.42, 1.46, 0.2, 0.58, clay);
-  vase(tv, 2.05, 0.42, 1.46, 0.17, 0.4, china);
-  bookStack(tv, 1.45, 0.42, 1.46);
-  tv.e(-1.35, 0.42, 1.78, 0.55, 0.55, 0.55, brass);
-  tv.block(0, 0.42, 5.7, 0.88);
+  // Continuous stone chimney breast, recessed ash reveals and a floating credenza.
+  const tv = frame(274,453,-pi/2);
+  const darkMarble = mat("#2a2a28","stone");
+  darkMarble.roughness = .16;
+  const glowWarm = mat("#ffd9a0","glow");
+  const smoked = new THREE.MeshStandardMaterial({color:0x15191d,roughness:.145,metalness:.41,envMapIntensity:.64});
+  const bronze = mat("#80664b","metal");
+  const plaster = mat("#e3d5bc","plaster");
+  const timber = mat("#916044","walnut");
+  // Give stone surfaces a consistent scale, including the returns at edges.
+  function slab(f,x,z,y,w,h,d,finish,top=false) {
+    const mesh=rounded(f,x,z,y,w,h,d,finish,.016);
+    const geo=mesh.geometry=mesh.geometry.clone();
+    const {position:p,uv}=geo.attributes;
+    for(let i=0;i<p.count;i++)
+      uv.setXY(i,.5+p.getX(i)/7,.5+(top?-p.getZ(i):p.getY(i))/7);
+    return mesh;
+  }
+  // Soft reflected light from a concealed strip, modulated by the stone texture.
+  function washedStone(horizontal) {
+    const material=travertine.clone();
+    const c=document.createElement("canvas");
+    c.width=c.height=128;
+    const ctx=c.getContext("2d");
+    const g=ctx.createLinearGradient(0,0,horizontal?128:0,horizontal?0:128);
+    for(const [at,tone] of [[0,"#ffdcab"],[.09,"#905a2d"],[.32,"#23170e"],[.66,"#080400"],[1,"#020100"]])
+      g.addColorStop(at,tone);
+    ctx.fillStyle=g;
+    ctx.fillRect(0,0,128,128);
+    material.emissiveMap=new THREE.CanvasTexture(c);
+    material.emissiveMap.colorSpace=THREE.SRGBColorSpace;
+    material.emissive.set(0xffdfb0);
+    material.emissiveIntensity=.51;
+    return material;
+  }
+  tv.b(0,-.025,.08,5.96,8.48,.13,walnut);
+  for(let i=0;i<12;i++)
+    rounded(tv,-2.925+i*.095,.068,.1,.064,8.42,.085,timber,.024);
+  tv.b(-1.827,.097,.11,.026,8.39,.032,glowWarm);
+  tv.b(.59,.12,.11,4.755,8.41,.141,washedStone(true));
+  tv.b(2.82,.195,.12,.018,8.38,.012,bronze);
+  // Thin bezel, recessed mount and a fine speaker grille.
+  rounded(tv,.08,.236,2.535,4.81,2.717,.105,lampBlack,.041);
+  rounded(tv,.08,.293,2.572,4.753,2.651,.014,smoked,.006);
+  tv.e(2.34,.302,2.554,.026,.008,.012,glowWarm);
+  rounded(tv,0,.489,.543,5.71,.865,.69,walnut,.059);
+  for(const x of [-1.886,0,1.886]){
+    rounded(tv,x,.84,.585,1.857,.769,.068,timber,.021);
+    tv.b(x,.878,1.28,1.73,.013,.011,bronze);
+  }
+  slab(tv,0,.493,1.408,5.762,.092,.816,travertine,true);
+  tv.b(0,.649,.523,5.34,.02,.053,glowWarm);
+  rounded(tv,0,.562,1.501,2.97,.207,.331,lampBlack,.07);
+  rounded(tv,0,.726,1.519,2.886,.158,.019,mat("#292828","linen"),.008);
+  vase(tv,-2.214,.527,1.5,.257,.66,china);
+  sprigs(tv,-2.214,.527,2.092,.65);
+  bookStack(tv,2.137,.55,1.5);
+  contact(tv,0,.48,.021,6.26,1.72);
+  tv.block(0,.42,5.7,.88);
   const dining = frame(312, 659);
   for (const u of [-1.46, 1.46]) {
     const column = turned(
@@ -1348,134 +1401,144 @@ export function furnish({
     f.b(0, 0.04, 3.12, w * 0.56, 2.67, 0.08, brass, 0, 0.04);
     f.b(0, 0.094, 3.18, w * 0.56 - 0.1, 2.55, 0.03, mirror, 0, 0.014);
   }
-  function countertop(f, w, d, finish = oak) {
-    f.b(0, 0, 0.11, w, 2.69, d, finish);
-    const count = Math.ceil(w / 1.85);
-    for (let i = 0; i < count; i++) {
-      const u = ((i - (count - 1) / 2) * w) / count;
-      f.b(u, d / 2 + 0.015, 0.28, w / count - 0.035, 2.38, 0.06, finish);
-      f.b(u, d / 2 + 0.05, 2.56, w / count - 0.06, 0.036, 0.025, walnut);
-    }
-    rounded(f, 0, 0, 2.8, w + 0.055, 0.15, d + 0.08, stone, 0.05);
-    f.block(0, 0, w, d);
+  // Kitchen frames retain the plan coordinates, including the return at the
+  // utility door. Heights are referenced to the finished floor.
+  const west=frame(186,969,pi/2), south=frame(281,1044,pi), east=frame(330,838,-pi/2);
+  const lacquer=mat("#b4ac9c").clone();
+  lacquer.roughness=.4;
+  const warmStrip=mat("#fff1d2","glow");
+  const quartz=washedStone(false);
+  const nickel=mat("#a59e91","metal");
+  const enamel=mat("#23241f");
+  const porcelain=mat("#f4ebda","ceramic");
+  function cabinet(f,w,d) {
+    f.block(0,0,w,d);
+    f.b(0,-.055,.02,w-.115,.32,d-.22,enamel);
+    f.b(0,0,.336,w,1.81,d-.08,walnut);
+    f.b(0,d/2-.062,2.13,w,.69,.04,walnut);
+    f.b(0,-d/2+.04,2.13,w,.69,.04,walnut);
+    f.b(0,d/2-.036,2.763,w,.022,.032,bronze);
+    f.b(0,-d/2+.027,2.95,w,2.35,.064,quartz);
+    f.b(0,-d/2+.07,2.95,w,.078,.055,travertine);
+    contact(f,0,d/2-.08,.026,w*1.26,.95);
   }
-  const kitchenWest = frame(186, 969, pi / 2);
-  countertop(kitchenWest, 7.52, 1.82);
-  const kitchenSouth = frame(281, 1044, pi);
-  countertop(kitchenSouth, 6.15, 1.67, ash);
-  const kitchenEast = frame(330, 838, -pi / 2);
-  countertop(kitchenEast, 5.03, 1.61, ash);
-  rounded(kitchenEast, 0.71, 0, 2.955, 1.72, 0.065, 1.14, steel, 0.032);
-  rounded(kitchenEast, 0.71, 0.02, 3.022, 1.51, 0.03, 0.94, slate, 0.014);
-  kitchenEast.l(0.71, -0.53, 3.04, 0.71, -0.53, 3.96, 0.045, steel);
-  kitchenEast.l(0.71, -0.53, 3.96, 0.71, 0.02, 3.96, 0.045, steel);
-  // Full-height stone upstands terminate at the ends of each working run.
-  const quartz = mat("#dbcdb7", "stone"),
-    warmStrip = mat("#fff1d2", "glow");
-  for (const [f, width, offset] of [
-    [kitchenWest, 7.45, -0.84],
-    [kitchenSouth, 6.1, -1.02],
-    [kitchenEast, 4.98, -0.91],
-  ]) {
-    f.b(0, offset, 2.96, width, 2.4, 0.055, quartz);
-    f.b(0, offset + 0.044, 2.98, width, 0.09, 0.09, stone);
-    for (const side of [-1, 1])
-      f.b(
-        (side * width) / 4,
-        offset + 0.03,
-        2.99,
-        0.022,
-        2.34,
-        0.015,
-        darkStone,
-      );
+  function front(f,x,z,w,drawers=false) {
+    const cuts=drawers?[.35,1.335,2.25,2.74]:[.35,2.74];
+    for(let i=1;i<cuts.length;i++) {
+      const y=cuts[i-1], h=cuts[i]-y-.032;
+      rounded(f,x,z,y,w-.023,h,.08,timber,.012);
+      f.b(x,z+.041,y+h-.06,w-.065,.014,.018,bronze);
+    }
   }
-  const board = rounded(
-    kitchenSouth,
-    1.13,
-    -0.67,
-    3.03,
-    1.03,
-    1.37,
-    0.09,
-    oak,
-    0.045,
-  );
-  board.rotateZ(0.1);
-  const cook = frame(185, 925, pi / 2);
-  cook.b(0, 0, 2.96, 2.05, 0.075, 1.5, black, 0, 0.03);
-  for (const u of [-0.49, 0.49])
-    for (const v of [-0.34, 0.34]) {
-      cook.c(u, v, 3.036, 0.242, 0.242, 0.035, steel);
-      cook.c(u, v, 3.074, 0.18, 0.18, 0.032, iron);
-    }
-  cook.b(0, -0.18, 5.65, 2.4, 0.24, 1.49, steel);
-  cook.b(0, -0.51, 5.88, 1.13, 2.68, 0.65, steel);
-  const fridge = frame(185, 806, pi / 2);
-  rounded(fridge, 0, 0, 0.06, 2.68, 6.46, 1.86, steel, 0.15);
-  for (const [y, h] of [
-    [0.25, 1.91],
-    [2.25, 4.09],
-  ])
-    rounded(fridge, 0, 0.92, y, 2.6, h, 0.14, steel, 0.065);
-  fridge.b(-1.03, 1.04, 3.29, 0.06, 1.59, 0.09, iron);
-  fridge.block(0, 0, 2.68, 1.88);
-  // Glass-fronted wall cabinets: brass-framed doors, lit shelves and display ware.
-  const fluted = mat("#f4ead6", "glow");
-  function glassCabinet(f, u, w, y = 5.3, h = 2.62, d = 1.12, solid = false) {
-    if (solid) {
-      f.b(u, 0, y, w, h, d, ash, 0, 0.03);
-      f.b(u, d / 2 + 0.01, y + 0.04, w - 0.08, h - 0.08, 0.02, walnut);
-      for (const yy of [0.02, h - 0.06]) f.b(u, d / 2 + 0.02, y + yy, w - 0.04, 0.04, 0.03, brass);
-      f.b(u + w / 2 - 0.25, d / 2 + 0.05, y + 0.25, 0.03, 0.7, 0.03, brass);
-      return;
-    }
-    f.b(u, 0, y, w, h, 0.05, ash); // back panel
-    for (const side of [-1, 1]) f.b(u + side * (w / 2 - 0.025), 0, y, 0.05, h, d, walnut);
-    f.b(u, 0, y, w, 0.05, d, walnut);
-    f.b(u, 0, y + h - 0.05, w, 0.05, d, walnut);
-    for (let i = 1; i <= 2; i++) {
-      const sy = y + (h * i) / 3;
-      f.b(u, 0.02, sy, w - 0.1, 0.035, d - 0.08, glass);
-      f.b(u, d / 2 - 0.1, sy + 0.035, w - 0.14, 0.022, 0.03, fluted);
-      for (let k = 0; k < 3; k++) {
-        f.c(u - w * 0.28 + k * w * 0.28, -0.05, sy + 0.035, 0.17, 0.15, 0.1 + 0.03 * k, china);
-        f.c(u - w * 0.28 + k * w * 0.28, -0.05, sy + 0.135 + 0.03 * k, 0.15, 0.14, 0.09, china);
-      }
-    }
-    for (let k = 0; k < 4; k++)
-      f.c(u - w * 0.33 + k * w * 0.22, 0.05, y + 0.05, 0.075, 0.06, 0.34, glass);
-    f.b(u, d / 2 - 0.03, y + h / 2, w - 0.1, h - 0.1, 0.02, glass);
-    for (const x of [-1, 1]) f.b(u + x * (w / 2 - 0.05), d / 2 - 0.02, y + 0.03, 0.04, h - 0.06, 0.05, brass);
-    for (const yy of [0.03, h - 0.07]) f.b(u, d / 2 - 0.02, y + yy, w - 0.06, 0.04, 0.05, brass);
-    f.b(u, d / 2 - 0.02, y + 0.03, 0.03, h - 0.06, 0.05, brass);
-    f.b(u + 0.13, d / 2 + 0.03, y + h / 2 - 0.35, 0.03, 0.7, 0.04, brass);
+  function upper(f,x,z,w,n) {
+    f.b(x,z,5.27,w,3.19,1.01,walnut);
+    for(let i=0;i<n;i++)
+      rounded(f,x+w*((i+.5)/n-.5),z+.527,5.248,w/n-.017,3.2,.069,lacquer,.012);
+    f.b(x,z+.362,5.248,w-.08,.023,.064,warmStrip);
+    f.b(x,z+.534,8.461,w,.031,.056,bronze);
   }
-  const overhead = frame(333, 842, -pi / 2);
-  for (const u of [-1.62, 0, 1.62]) glassCabinet(overhead, u, 1.58);
-  overhead.b(0, 0.03, 5.27, 4.81, 0.045, 0.8, walnut);
-  overhead.b(0, 0.32, 5.24, 4.64, 0.029, 0.09, warmStrip);
-  light(...overhead.p(0, 0.37), 5.19, 0.72, "#ffe4ba");
-  light(...overhead.p(0, 0.1), 6.8, 7, "#ffe2b0");
-  const westUppers = frame(177, 1016, pi / 2);
-  for (const u of [-0.8, 0.8]) glassCabinet(westUppers, u, 1.58, 5.3, 2.62, 1.0);
-  westUppers.b(0, 0.34, 5.24, 3.2, 0.029, 0.09, warmStrip);
-  light(...westUppers.p(0, 0.2), 6.8, 7, "#ffe2b0");
-  glassCabinet(westUppers, 2.25, 1.3, 5.3, 2.62, 1.0, true);
-  // South run: solid, glass, solid uppers; bridge cabinet over the refrigerator.
-  const southUppers = frame(281, 1057.5, pi);
-  glassCabinet(southUppers, -1.6, 1.58, 5.3, 2.62, 1.0, true);
-  glassCabinet(southUppers, 0, 1.58, 5.3, 2.62, 1.0);
-  glassCabinet(southUppers, 1.6, 1.58, 5.3, 2.62, 1.0, true);
-  southUppers.b(0, 0.34, 5.24, 4.8, 0.029, 0.09, warmStrip);
-  light(...southUppers.p(0, 0.2), 6.8, 7, "#ffe2b0");
-  const bridge = frame(185, 806, pi / 2);
-  bridge.b(0, 0, 6.58, 2.9, 2.05, 1.9, ash, 0, 0.03);
-  bridge.b(0, 0.96, 6.62, 2.82, 1.97, 0.02, walnut);
-  bridge.b(0, 0.99, 7.55, 2.8, 0.03, 0.03, brass);
-  bridge.b(0.9, 1.0, 6.75, 0.03, 0.7, 0.03, brass);
-  for (const u of [-1.8, -0.95, -0.1])
-    kitchenSouth.c(u, 0, 2.96, 0.16, 0.16, 0.42, china);
+  cabinet(west,7.52,1.82);
+  cabinet(south,6.15,1.67);
+  cabinet(east,5.03,1.61);
+  slab(west,0,0,2.81,7.52,.14,1.99,travertine,true);
+  slab(south,.027,0,2.81,6.08,.14,1.83,travertine,true);
+  for(const x of [-2.05,0,2.05]) front(south,x,.835,2.05,true);
+  for(const x of [-1.68,0,1.68]) front(east,x,.805,1.68);
+  front(west,-1.515,.91,1.51,true);
+  front(west,-.044,.91,1.425,true);
+  front(west,3.38,.91,.743);
+  upper(east,0,-.337,5.02,3);
+  upper(west,-1.36,-.386,3.89,2);
+  upper(west,3.38,-.386,.74,1);
+  // Blind corner return, behind the last sliding front.
+  const corner=frame(189.5,1057.5,pi);
+  upper(corner,0,0,1.43,1);
+  corner.b(0,-.449,2.95,1.45,2.32,.066,quartz);
+  // A recessed drinks niche framed by full-height cupboards.
+  for(const side of [-1,1]) upper(south,side*2.046,-.343,2.018,1);
+  south.b(0,-.766,5.27,2.09,3.19,.078,timber);
+  for(const y of [5.27,6.78,8.365]) {
+    rounded(south,0,-.328,y,2.096,.09,.997,timber,.012);
+    south.b(0,.045,y-.019,2.00,.021,.053,warmStrip);
+  }
+  for(const x of [-.63,0,.63]){
+    turned(south,x,-.23,5.36,[[0,0],[.146,0],[.193,.32],[.18,.326],[.139,.04],[0,.04]],porcelain);
+    south.mesh(new THREE.TorusGeometry(.087,.017,8,20),porcelain,x+.177,-.23,5.526);
+    vase(south,x,-.29,6.87,.18,x===0?.85:.54,x===0?clay:china);
+  }
+  // Four mitred sections surround a real cutout. The drain sits below the lip.
+  const sx=.71;
+  for(const side of [-1,1]) {
+    const edge=side*2.515, inset=sx+side*.864;
+    slab(east,(edge+inset)/2,0,2.81,Math.abs(edge-inset),.14,1.768,travertine,true);
+    slab(east,sx,side*.703,2.81,1.728,.14,.362,travertine,true);
+    east.b(sx+side*.854,0,2.32,.02,.61,1.047,nickel);
+    east.b(sx,side*.515,2.32,1.694,.61,.02,nickel);
+  }
+  rounded(east,sx,0,2.294,1.718,.04,1.045,nickel,.016);
+  east.c(sx,-.13,2.335,.121,.121,.011,iron);
+  east.c(sx,-.13,2.346,.089,.089,.01,nickel);
+  const spout=[[sx,2.95,-.645],[sx,3.69,-.645]];
+  for(let i=0;i<=20;i++) {
+    const a=i*pi/20;
+    spout.push([sx,3.75+.321*Math.sin(a),-.324-.321*Math.cos(a)]);
+  }
+  spout.push([sx,3.615,-.003]);
+  piping(east,spout,.041,bronze);
+  east.c(sx,-.645,2.95,.081,.086,.34,bronze);
+  east.c(sx,-.003,3.597,.054,.054,.154,bronze);
+  east.l(sx,-.645,3.18,sx+.23,-.645,3.18,.028,bronze);
+  east.l(sx+.23,-.645,3.18,sx+.23,-.645,3.44,.019,bronze);
+  // Flush induction hob above a built-in oven.
+  const cook=frame(186,925,pi/2);
+  rounded(cook,0,0,2.951,2.281,.044,1.514,smoked,.019);
+  for(const x of [-.537,.537]) for(const z of [-.346,.315]) {
+    const r=x*z<0?.269:.223;
+    cook.mesh(new THREE.TorusGeometry(r,.006,6,48).rotateX(pi/2),steel,x,z,2.998);
+    cook.b(x,z,2.996,.097,.004,.008,steel);
+    cook.b(x,z,2.996,.008,.004,.097,steel);
+  }
+  rounded(cook,0,.928,.35,2.296,2.371,.098,enamel,.026);
+  rounded(cook,0,.987,.529,2.172,1.49,.048,smoked,.022);
+  cook.b(0,1.012,2.25,2.235,.395,.028,iron);
+  for(const side of [-1,1]) {
+    cook.l(side*.827,1.024,2.457,side*.827,1.115,2.457,.097,nickel);
+    cook.l(side*.923,.979,2.124,side*.923,1.152,2.124,.029,nickel);
+  }
+  cook.l(-1.008,1.152,2.124,1.008,1.152,2.124,.037,nickel);
+  for(let i=-2;i<=2;i++) cook.e(i*.085,1.031,2.448,.021,.021,.01,warmStrip);
+  rounded(cook,0,-.166,5.49,2.37,.157,1.41,iron,.035);
+  cook.b(0,-.435,5.647,1.114,2.805,.783,lacquer);
+  cook.b(0,.542,5.504,2.32,.019,.013,bronze);
+  for(const x of [-.828,.828]) cook.c(x,.23,5.476,.086,.086,.015,warmStrip);
+  // Refrigeration tower and the matching floor-to-ceiling pantry return.
+  const fridge=frame(185,806,pi/2);
+  fridge.block(0,0,2.68,1.88);
+  fridge.b(0,0,.016,2.68,8.437,1.86,walnut);
+  for(const x of [-.667,.667]){
+    rounded(fridge,x,.964,2.206,1.31,4.381,.112,nickel,.036);
+    rounded(fridge,x,.967,6.62,1.31,1.816,.091,lacquer,.012);
+    const edge=Math.sign(x)*.137;
+    for(const y of [2.725,4.921]) fridge.l(edge,1.02,y,edge,1.132,y,.026,iron);
+    fridge.l(edge,1.132,2.645,edge,1.132,5.001,.034,iron);
+  }
+  rounded(fridge,0,.964,.227,2.646,1.948,.112,nickel,.038);
+  fridge.b(0,1.025,2.02,2.43,.061,.052,iron);
+  fridge.block(-2.174,0,1.639,1.86);
+  fridge.b(-2.174,0,.02,1.639,8.435,1.86,walnut);
+  for(const [y,h] of [[.211,6.376],[6.617,1.823]])
+    rounded(fridge,-2.174,.943,y,1.61,h,.104,lacquer,.015);
+  fridge.b(-1.548,1.008,2.64,.03,2.35,.056,bronze);
+  for(const [u,h] of [[.795,.542],[1.253,.691],[1.728,.478]]) {
+    south.c(u,-.336,2.95,.202,.202,h,china);
+    south.c(u,-.336,2.95+h,.207,.207,.054,oak);
+  }
+  rounded(south,-1.72,-.635,2.95,.958,1.353,.089,oak,.044);
+  rounded(south,-1.51,-.54,2.95,.748,.938,.078,walnut,.038);
+  vase(south,-.948,-.093,2.95,.286,.698,porcelain);
+  sprigs(south,-.948,-.093,3.613,.88);
+  light(...south.p(0,.27),5.11,9,"#ffe8c8");
+  light(...east.p(0,.305),5.13,8,"#ffe2ba");
   // ---- Study: library wall, executive desk, reading nook ----
   const glowStrip = mat("#ffe2b0", "glow");
   const leather = mat("#6b3d24", "linen");
@@ -2033,7 +2096,20 @@ export function furnish({
   drumLamp(430, 752);
   plant(frame(38, 748), 0, 0, 1.3);
   plant(frame(428, 636), 0, 0, 1.15);
-  plant(frame(262, 377), 0, 0, 1.1);
+  const ficus=frame(262,377);
+  ficus.block(0,0,.88*1.1,.88*1.1);
+  pot(ficus,0,0,0,.517,.88,stone);
+  const green=leaf.clone();
+  green.side=THREE.DoubleSide;
+  for(let j=0;j<18;j++) {
+    const a=j*2.4, x=.37*Math.sin(a), z=.37*Math.cos(a), y=.98+j*.117;
+    ficus.l(0,0,.82,x,z,y,.014,walnut);
+    surface(ficus,6,14,(u,t)=>{
+      const w=(u-.5)*.39*Math.sin(t*pi)**.71;
+      return [x*(1+t)+w*Math.cos(a),y+.36*Math.sin(2.6*t)-.34*Math.abs(w),
+        z*(1+t)-w*Math.sin(a)];
+    },green);
+  }
 
   // ---- Balconies: warm teak, woven rugs, slatted screens, lanterns, planters ----
   const weave = mat("#c9b08a", "linen"),

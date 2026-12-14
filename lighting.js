@@ -90,12 +90,6 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
     m.scale.setScalar(2 * r);
     return m;
   }
-  // A line of brass stems with a glass globe on each, hung to different lengths.
-  function drop(x, z, top, bottom, r, material = orb) {
-    beam(x, z, top, x, z, bottom + r, 0.011, gold);
-    cyl(x, z, bottom + r * 1.7, 0.032, 0.032, r * 0.38, gold);
-    globe(x, z, bottom + r, r, material);
-  }
   function ringChandelier(x, z, top, tiers) {
     cyl(x, z, top - 0.07, 0.3, 0.3, 0.07, goldDark);
     tiers.forEach(([y, radius, count, tube]) => {
@@ -136,8 +130,6 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
     // Guest bedroom: smaller two-tier ring.
     ringChandelier(937, 661, 9.4, [[8.2, 1.5, 12, 0.026], [7.6, 0.9, 7, 0.024]]);
     light(937, 661, 7.2, 16, "#ffe3bb");
-    // Kitchen: three petite globes down the working aisle.
-    [850, 915, 980].forEach((zz) => drop(255, zz, 9.42, 6.55, 0.2, orbSoft));
     // Foyer: a gilded lantern.
     cyl(100, 828, 9.4, 0.12, 0.12, 0.08, goldDark);
     beam(100, 828, 9.42, 100, 828, 7.6, 0.01, gold);
@@ -356,7 +348,7 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
   splitAC(986, 538.6, 0);
 
   // Slim task lighting keeps the kitchen, study and sanitary rooms clear at eye level.
-  box(255, 915, 9.38, 0.23, 0.12, 7.7, alabaster, 0, 0.04);
+  box(255, 915, 9.38, 0.23, 0.12, 7.7, bronze, 0, 0.04);
   box(255, 915, 9.365, 0.13, 0.03, 7.54, neutral);
   light(253, 923, 8.82, 21, "#fff1de");
   for (const [x, z] of [
