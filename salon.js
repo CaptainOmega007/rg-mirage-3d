@@ -1,0 +1,129 @@
+import * as T from "three";
+
+// Use the existing five-foot floor UVs. Keep shared marble and deck finishes
+// untouched in the other rooms.
+export function salonFloor(base, outdoor, plank) {
+  const m = base.clone();
+  if (outdoor) {
+    m.color.set("#ac815c");
+    m.map = plank.map;
+    m.normalMap = plank.normalMap;
+    m.normalScale.setScalar(0.48);
+    m.bumpMap = null;
+    m.roughness = 0.56;
+  } else {
+    const c = document.createElement("canvas");
+    c.width = c.height = base.map.image.width;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(base.map.image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, c.width, c.height);
+    const joints = base.bumpMap.image.getContext("2d").getImageData(0, 0, c.width, c.height);
+    for (let i = 1; i < pixels.data.length; i += 4) {
+      pixels.data[i] = joints.data[i] < 200 ? 235 : 65 + (255 - pixels.data[i]) * 0.85;
+    }
+    ctx.putImageData(pixels, 0, 0);
+    m.roughnessMap = new T.CanvasTexture(c);
+    m.roughnessMap.wrapS = m.roughnessMap.wrapT = T.RepeatWrapping;
+    m.roughnessMap.repeat.copy(base.map.repeat);
+    m.roughnessMap.anisotropy = 8;
+    m.roughness = 0.56;
+    m.bumpScale = 0.018;
+  }
+  return m;
+}
+
+// Shared feathered contact texture, including on top of rugs.
+export function contactPainter() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  const fade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [r, alpha] of [[0, .39], [.45, .26], [.78, .11], [1, 0]])
+    fade.addColorStop(r, 'rgba(255,255,255,' + alpha + ')');
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, 128, 128);
+  const shade = new T.MeshBasicMaterial({
+    color: 0x28190f, transparent: true, depthWrite: false,
+    map: new T.CanvasTexture(canvas),
+  });
+  return (frame, x, z, y, w, d) =>
+    frame.mesh(new T.PlaneGeometry(w, d).rotateX(-Math.PI / 2), shade, x, z, y);
+}
+
+// Folded lanceolate leaves. Each blade arches out from a crown, with a
+// raised midrib and a small twist toward the tip. Batched by finish.
+export function borderPlanting(f, length, random) {
+  const greens = [0x253e23, 0x506530, 0x768643, 0x344f2a].map(color =>
+    new T.MeshStandardMaterial({ color, side: T.DoubleSide, roughness: .49 }));
+  for (let i = 0; i < 15; i++) {
+    const x = (i / 14 - .5) * (length - .48);
+    const height = .66 + random() * .88;
+    for (let j = 0; j < 11; j++) {
+      const a = j * 2.4 + random() * .5;
+      const reach = .16 + .39 * j / 10;
+      const h = height * (1.08 - .048 * j) * (.86 + random() * .28);
+      const blade = new T.PlaneGeometry(1, 1, 2, 8);
+      const pos = blade.attributes.position;
+      for (let k = 0; k < pos.count; k++) {
+        const t = .5 - pos.getY(k), s = pos.getX(k) * 2;
+        const width = .108 * Math.sin(Math.PI * t) ** .7;
+        const bend = reach * t ** 1.4;
+        const turn = a + .24 * t;
+        pos.setXYZ(k, bend * Math.cos(a) - s * width * Math.sin(turn),
+          h * (1.5 * t - .5 * t * t) - reach * .68 * t ** 5 - Math.abs(s) * width * .38,
+          bend * Math.sin(a) + s * width * Math.cos(turn));
+      }
+      blade.computeVertexNormals();
+      f.mesh(blade, greens[Math.floor(random() * greens.length)], x, 0, .8);
+    }
+  }
+}
+
+export function placeSettings(f, brass, linen, china) {
+  const crystal = new T.MeshStandardMaterial({
+    color: 0xe6f1ec, roughness: .08, transparent: true, opacity: .23,
+    envMapIntensity: 2, depthWrite: false, side: T.DoubleSide,
+  });
+  const bowl = new T.LatheGeometry([[0,0],[.065,.016],[.109,.08],[.123,.16],[.101,.31]]
+    .map(([x,y]) => new T.Vector2(x,y)), 24);
+  for (const u of [-1.82, 0, 1.82]) for (const side of [-1, 1]) {
+    const v = side * .88;
+    f.mesh(new T.TorusGeometry(.324,.007,6,40).rotateX(Math.PI/2), brass, u,v,2.72);
+    f.b(u,v,2.721,.205,.026,.47,linen,0,.012);
+    f.b(u,v,2.747,.208,.006,.048,brass);
+    const x = u - side * .39, z = side * .5;
+    f.c(x,z,2.676,.108,.108,.009,crystal);
+    f.c(x,z,2.685,.014,.012,.24,crystal);
+    f.mesh(bowl,crystal,x,z,2.925);
+    f.mesh(new T.TorusGeometry(.101,.004,5,24).rotateX(Math.PI/2),china,x,z,3.235);
+  }
+}
+
+// Outdoor fixtures are excluded from the real-time light pool. Paint their
+// falloff onto the deck in plan coordinates, modulated by its timber grain.
+export function lanternWash(deck) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 384;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "black";
+  ctx.fillRect(0, 0, 512, 384);
+  ctx.scale(512 / 224, 384 / 168);
+  ctx.translate(-59, -192);
+  for (const z of [224, 332]) {
+    const wash = ctx.createRadialGradient(250, z, 0, 250, z, 46);
+    wash.addColorStop(0, "white");
+    wash.addColorStop(.35, "#888");
+    wash.addColorStop(1, "black");
+    ctx.fillStyle = wash;
+    ctx.fillRect(204, z - 46, 92, 92);
+  }
+  ctx.globalCompositeOperation = "multiply";
+  for (const x of [0,120,240]) for (const z of [120,240])
+    ctx.drawImage(deck.map.image, x, z, 120, 120);
+  const map = new T.CanvasTexture(canvas);
+  map.repeat.set(120 / 224, 120 / 168);
+  map.offset.set(-59 / 224, 360 / 168);
+  deck.emissiveMap = map;
+  deck.emissive.set(0xffa348);
+}

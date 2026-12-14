@@ -1,3 +1,4 @@
+import { borderPlanting, contactPainter, placeSettings } from "./salon.js";
 import { wingEmblemTexture, moonTexture, glowTexture, motivationPoster, globeTexture } from "./comics.js";
 // Interior furnishings. Plan positions follow the source drawing, at 24 px/foot.
 // Local furniture frames use feet and a front-facing +z axis.
@@ -463,18 +464,28 @@ export function furnish({
     q.block(0, 0, 1.54, 1.43);
   }
   const sofaPillows = ["#e3d5b7", "#b9693f", "#c9a24a", "#7d8c76", "#f1e8d6"].map((c) => mat(c, "linen"));
-  const floorGlow = new THREE.MeshBasicMaterial({
-    map: glowTexture(THREE, "255,176,96"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  const contact = contactPainter();
+  const velvet = new THREE.MeshPhysicalMaterial({
+    color: 0xeee3ce, map: ivory.map, normalMap: ivory.normalMap,
+    normalScale: new THREE.Vector2(.32, .32), roughness: .83,
+    sheen: .52, sheenColor: new THREE.Color(0xffedcf), sheenRoughness: .76,
   });
-  function sofa(f, seats, w, fabric = ivory) {
-    // A warm halo on the floor under the raised base makes the sofa float.
-    f.b(0, 0, 0.1, w + 1.6, 0.002, 4.0, floorGlow);
+  function sofa(f, seats, w, fabric = velvet) {
+    contact(f, 0, 0, .08, w + 1.5, 4.1);
     rounded(f, 0, 0, 0.16, w - 0.35, 0.39, 2.57, walnut);
     rounded(f, 0, 0, 0.47, w, 0.56, 2.76, fabric, 0.22);
     const sw = (w - 0.7) / seats;
     for (let i = 0; i < seats; i++) {
       const u = (i - (seats - 1) / 2) * sw;
       rounded(f, u, 0.24, 1.01, sw - 0.045, 0.62, 2.14, fabric, 0.27);
+      const seam = [];
+      for (let k = 0; k <= 40; k++) {
+        const a = k * pi / 20;
+        const edge = n => Math.sign(n) * Math.pow(Math.abs(n), .23);
+        seam.push([u + (sw / 2 - .045) * edge(Math.cos(a)), 1.43,
+          .24 + 1.048 * edge(Math.sin(a))]);
+      }
+      piping(f, seam, .012, taupe);
     }
     const half = w * 0.5 - 0.27;
     // Swept, padded horseshoe with a high centre back and sloping scroll arms.
@@ -586,6 +597,8 @@ export function furnish({
   lounge.e(0.12, -0.34, 1.22, 2.48, 0.24, 2.32, stone);
   lounge.c(-0.47, 1.13, 0.04, 0.52, 0.6, 0.83, oak);
   lounge.e(-0.47, 1.13, 0.97, 1.91, 0.19, 1.75, darkStone);
+  contact(lounge, .12, -.34, .114, 2.34, 2.15);
+  contact(lounge, -.47, 1.13, .114, 1.89, 1.82);
   lounge.block(0, 0.25, 2.46, 3.45);
   bookStack(lounge, -0.06, -0.36, 1.34);
   vase(lounge, 0.53, -0.64, 1.34, 0.17, 0.4, clay);
@@ -685,6 +698,9 @@ export function furnish({
       chair(dining, u, side * 1.94, side > 0 ? pi : 0);
       dining.c(u, side * 0.88, 2.675, 0.34, 0.31, 0.045, china);
     }
+  placeSettings(dining, brass, sage, china);
+  contact(dining, 0, 0, .018, 7.6, 4.9);
+  for (const u of [-1.46, 1.46]) contact(dining, u, 0, .02, 2.3, 2.15);
   dining.block(0, 0, 5.73, 4.98);
   vase(dining, 0, 0, 2.67, 0.3, 0.68, clay);
   sprigs(dining, 0, 0, 3.23, 0.83);
@@ -2037,10 +2053,11 @@ export function furnish({
     f.c(u, v, 1.02, 0.22, 0.05, 0.1, brass);
     light(...f.p(u, v), 0.9, 5, "#ffcf8a");
   }
-  function planter(f, u, v, len) {
+  function planter(f, u, v, len, lush = false) {
     f.b(u, v, 0.03, len, 0.75, 0.6, planterStone, 0, 0.04);
     f.block(u, v, len, 0.6);
     f.b(u, v, 0.77, len - 0.08, 0.04, 0.5, soil);
+    if (lush) return borderPlanting(f, len, makeSeeded(728));
     const n = Math.floor(len / 0.5);
     for (let i = 0; i < n; i++) {
       const x = u - len / 2 + 0.3 + i * ((len - 0.6) / Math.max(1, n - 1));
@@ -2068,7 +2085,17 @@ export function furnish({
   // Living balcony
   slatScreen(frame(279.5, 276, -pi / 2), 5.2, 6.2);
   balconyRug(frame(168, 268), 6.6, 4.4);
-  planter(frame(170, 207, 0), 0, 0, 6.4);
+  planter(frame(170, 207, 0), 0, 0, 6.4, true);
+  const patio = frame(168, 264);
+  contact(patio, 0, .76, .065, 1.42, 1.34);
+  for (const side of [-1, 1]) {
+    const seat = frame(...patio.p(side * 1.22, 0), side * .4);
+    contact(seat, 0, 0, .065, 2.65, 2.45);
+    for (const x of [-.71, .71]) for (const z of [-.68, .68])
+      contact(seat, x, z, .068, .43, .39);
+    cushion(seat, .05 * side, -.31, 1.98, 1.13, .69, .34,
+      side < 0 ? sage : sofaPillows[0], -.09 * side, -.21);
+  }
   lantern(frame(250, 224), 0, 0);
   lantern(frame(250, 332), 0, 0);
   // Sage bedroom balcony

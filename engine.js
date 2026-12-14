@@ -1,3 +1,4 @@
+import { salonFloor, lanternWash } from "./salon.js";
 import * as T from "three";
 import { marbleFloor, parquetFloor } from "./floors.js";
 import { installRuns, receiveIndirect, indirectMood } from "./indirect.js";
@@ -31,7 +32,7 @@ let group = shell,
   walking = false;
 const photos = {},
   normals = {};
-let panorama;
+let panorama, livingDeck;
 async function loadFinishes(progress) {
   const urls = {
     oak: "rosewood_veneer1",
@@ -388,7 +389,14 @@ function structure() {
       : r.id === "sage" ? "oak"
       : ["masterBath", "guestBath", "powder", "commonBath"].includes(r.id) ? "green"
       : "ivory";
-    polygon(r.poly, 0.012, r.outdoor ? f : floorMat(kind));
+    let finish = r.outdoor ? f : floorMat(kind);
+    if (r.id === "living" || r.id === "livingBal")
+      finish = salonFloor(finish, r.outdoor, mat("#ac815c", "plank"));
+    if (r.id === "livingBal") {
+      livingDeck = finish;
+      lanternWash(livingDeck);
+    }
+    polygon(r.poly, 0.012, finish);
     if (!r.outdoor) {
       group = overhead;
       const c = ceilings.find((c) => c.id === r.id);
@@ -615,6 +623,7 @@ export async function setup(canvas, progress) {
 export function lighting(value) {
   phase = value;
   indirectMood(value);
+  if (livingDeck) livingDeck.emissiveIntensity = value === "Night" ? .83 : value === "Golden hour" ? .32 : .06;
   if (!sun) return;
   const settings = {
     Daylight: ["#e8e6df", "#ffedcf", 3.1, 0.82, 0.4, -16, 58, -11],
