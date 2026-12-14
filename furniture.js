@@ -470,111 +470,100 @@ export function furnish({
     normalScale: new THREE.Vector2(.32, .32), roughness: .83,
     sheen: .52, sheenColor: new THREE.Color(0xffedcf), sheenRoughness: .76,
   });
-  function sofa(f, seats, w, fabric = velvet) {
-    contact(f, 0, 0, .08, w + 1.5, 4.1);
-    rounded(f, 0, 0, 0.16, w - 0.35, 0.39, 2.57, walnut);
-    rounded(f, 0, 0, 0.47, w, 0.56, 2.76, fabric, 0.22);
-    const sw = (w - 0.7) / seats;
-    for (let i = 0; i < seats; i++) {
-      const u = (i - (seats - 1) / 2) * sw;
-      rounded(f, u, 0.24, 1.01, sw - 0.045, 0.62, 2.14, fabric, 0.27);
-      const seam = [];
-      for (let k = 0; k <= 40; k++) {
-        const a = k * pi / 20;
-        const edge = n => Math.sign(n) * Math.pow(Math.abs(n), .23);
-        seam.push([u + (sw / 2 - .045) * edge(Math.cos(a)), 1.43,
-          .24 + 1.048 * edge(Math.sin(a))]);
-      }
-      piping(f, seam, .012, taupe);
-    }
-    const half = w * 0.5 - 0.27;
-    // Swept, padded horseshoe with a high centre back and sloping scroll arms.
-    const layout = [
-      [-half, 1.68, 0.95],
-      [-half, 1.76, 0.38],
-      [-half, 1.89, -0.38],
-      [-half + 0.18, 2.04, -0.87],
-      [-half + 0.66, 2.04, -1.035],
-      [0, 2.0, -1.065],
-      [half - 0.66, 2.04, -1.035],
-      [half - 0.18, 2.04, -0.87],
-      [half, 1.89, -0.38],
-      [half, 1.76, 0.38],
-      [half, 1.68, 0.95],
-    ];
-    const curve = new THREE.CatmullRomCurve3(
-      layout.map((a) => new THREE.Vector3(...a)),
-    );
-    const wrap = (t, v) => {
-      const p = curve.getPoint(t),
-        dir = curve.getTangent(t),
-        n = Math.hypot(dir.x, dir.z);
-      const ring = 2 * pi * v,
-        cap = Math.sin((Math.min(1, Math.min(t, 1 - t) / 0.045) * pi) / 2);
-      const radius = 0.306 * shapeSign(Math.cos(ring), 0.73) * cap;
-      return [
-        p.x + (dir.z / n) * radius,
-        p.y + 0.64 * shapeSign(Math.sin(ring), 0.78) * cap,
-        p.z - (dir.x / n) * radius,
-      ];
+  const saddle = mat("#935236", "linen");
+  const moss = mat("#48523e", "linen");
+  const cord = mat("#a18a69", "linen");
+
+  // A crowned cushion with a pinched perimeter. Sample the welt on the
+  // same surface so it follows the depression and the rounded corners.
+  function upholstered(f, x, z, y, w, h, d, fabric, lean = 0, seed = 0) {
+    const panel = (u, v) => {
+      const a = u * pi * 2, b = (v - .5) * pi;
+      const r = Math.pow(Math.max(0, Math.cos(b)), .32);
+      const X = shapeSign(Math.cos(a), .27) * r;
+      const Z = shapeSign(Math.sin(a), .27) * r;
+      const Y = shapeSign(Math.sin(b), .43);
+      const fold = Math.sin(19*a + seed + Y*2) * Math.cos(7*a + seed);
+      const depth = Z*d/2 + .014*fold*r;
+      const lift = Y*h/2 - .045*(1-X*X)*(1-Z*Z) + .012*fold*r;
+      return [x + X*w/2, y + lift*Math.cos(lean) - depth*Math.sin(lean),
+        z + depth*Math.cos(lean) + lift*Math.sin(lean)];
     };
-    surface(f, 62, 16, wrap, fabric, true);
-    const welt = [];
-    for (let j = 0; j <= 38; j++)
-      welt.push(wrap(0.007 + (0.986 * j) / 38, 0.36));
-    piping(f, welt, 0.016, accentSeam);
-    {
-      const textile = seats === 3 ? mat("#b7ab90", "linen") : mat("#a8664a", "linen");
-      const dirn = seats === 3 ? -1 : 1;
-      const throwPt = (u, v) => {
-        const x = (u - 0.5) * 1.37 + dirn * w * 0.22 + 0.07 * Math.sin(4 * v);
-        const drop = Math.max(0, (v - 0.6) / 0.4);
-        const z = -0.27 + Math.min(v / 0.6, 1) * 1.65 + drop * 0.055;
-        return [
-          x,
-          1.55 +
-            0.047 * Math.sin(17 * u + v * 2) +
-            0.025 * Math.cos(4 * v + u * 7) -
-            drop * 0.97,
-          z,
-        ];
+    surface(f, 64, 24, panel, fabric, true);
+    const lip = Array.from({length: 49}, (_, k) => panel(k/48, .7));
+    piping(f, lip, .011, accentSeam);
+  }
+
+  // Two fabric panels gathered into a corded edge, with corner creases.
+  function scatter(f,x,z,y,w,h,d,finish,turn,lean) {
+    const q = frame(...f.p(x,z),Math.atan2(f.p(0,1)[0]-f.p(0,0)[0],
+      f.p(0,1)[1]-f.p(0,0)[1])+turn);
+    const panel = (u,v,side=1) => {
+      const a = 2*u-1, b = 2*v-1;
+      const arch = Math.pow(Math.max(0,(1-a*a)*(1-b*b)),.44);
+      const fold = Math.sin(19*a+3*b)*Math.abs(b)**5 + Math.cos(20*b-4*a)*Math.abs(a)**5;
+      const depth = side*d*.5*arch*(1+.17*fold);
+      const lift = b*h*.5*(.9+.1*a*a) + .032*a;
+      return [a*w*.5*(.91+.09*b*b),lift*Math.cos(lean)-depth*Math.sin(lean),
+        lift*Math.sin(lean)+depth*Math.cos(lean)];
+    };
+    for (const side of [1,-1])
+      surface(q,26,24,(u,v)=>panel(u,v,side),finish,side<0).position.y=y;
+    const edge=[];
+    for(let i=0;i<12;i++) edge.push(panel(i/12,0));
+    for(let i=0;i<12;i++) edge.push(panel(1,i/12));
+    for(let i=0;i<12;i++) edge.push(panel(1-i/12,1));
+    for(let i=0;i<=12;i++) edge.push(panel(0,1-i/12));
+    piping(q,edge,.012,finish).position.y=y;
+  }
+  function sofa(f, seats, w) {
+    contact(f, 0, 0, .08, w + 1.5, 4.1);
+    rounded(f, 0, 0, .045, w-.56, .24, 2.26, walnut, .065);
+    rounded(f, 0, 0, .278, w-.35, .037, 2.48, brass, .014);
+    rounded(f, 0, 0, .31, w, .52, 2.69, velvet, .19);
+    rounded(f, 0, -1.13, .64, w-.12, 1.72, .44, velvet, .21);
+    for (const side of [-1,1]) {
+      upholstered(f, side*(w/2-.276), .04, 1.32, .55, 1.37, 2.58, velvet);
+    }
+    const sw = (w-1.02)/seats;
+    for (let i=0; i<seats; i++) {
+      const x = (i-(seats-1)/2)*sw;
+      upholstered(f, x, .2, 1.125, sw-.018, .68, 2.32, velvet, 0, i);
+      upholstered(f, x, -.594, 2.015, sw+.01, 1.44, .635, velvet, -.19, i+4);
+    }
+    const side = seats === 3 ? 1 : -1;
+    scatter(f, side*(w/2-1.01), .045, 1.96, 1.17, 1.22, .56, moss, -.23*side, -.28);
+    scatter(f, side*(w/2-1.42), .436, 1.735, 1.23, .68, .43, saddle, -.16*side, -.18);
+    scatter(f, -side*(w/2-1.02), .08, 1.964, 1.14, 1.18, .59, taupe, .32*side, -.32);
+    if (seats === 3) {
+      // The throw bends around the front edge then hangs in loose flutes.
+      const cloth = mat("#796650", "linen").clone();
+      cloth.side = THREE.DoubleSide;
+      const drape = (u, v) => {
+        const wave = Math.sin(24*u+v*2)*.039 + Math.sin(11*u-v)*.031;
+        const a = Math.min(1, Math.max(0,(v-.49)/.16))*pi/2;
+        const r = .205 + wave;
+        return [-1.43+(u-.5)*1.46+.09*Math.sin(5*v),
+          1.296+r*Math.cos(a)-Math.max(0,v-.65)*(2.42+.15*Math.cos(14*u)),
+          -.03+Math.min(v,.49)*2.49+r*Math.sin(a)];
       };
-      surface(f, 21, 19, throwPt, textile, true);
-      for (const t of [0.89, 0.94]) {
-        const points = [];
-        for (let k = 0; k <= 15; k++) {
-          const p = throwPt(k / 15, t);
-          p[2] += 0.011;
-          points.push(p);
-        }
-        piping(f, points, 0.013, cream);
+      surface(f, 40, 36, drape, cloth, true);
+      for (const v of [.925,.95]) piping(f, Array.from({length:32},(_,i)=>drape(i/31,v)),.009,cream);
+      for (let i=0;i<45;i++) {
+        const [x,y,z]=drape(i/44,1);
+        f.l(x,z,y,x+.016*Math.sin(i),z+.008,y-.082-.02*Math.cos(i),.006,cord);
       }
-    }
-    // Layered scatter cushions in soft, warm textures: a plump square and a lumbar roll on each side.
-    for (const side of [-1, 1]) {
-      const sq = side < 0 ? sofaPillows[0] : sofaPillows[4];
-      const lum = side < 0 ? sofaPillows[1] : sofaPillows[2];
-      cushion(f, side * (w / 2 - 1.55), -0.22, 1.9, 0.86, 0.84, 0.4, sq, side * 0.12, -0.3);
-      cushion(f, side * (w / 2 - 1.1), 0.34, 1.86, 0.98, 0.5, 0.34, lum, side * -0.1, -0.12);
-    }
-    for (const side of [-1, 1]) {
-      cushion(
-        f,
-        side * (w / 2 - 0.82),
-        -0.52,
-        1.97,
-        1.03,
-        1.0,
-        0.42,
-        side < 0 ? sage : taupe,
-        side * 0.18,
-        -0.26,
-      );
     }
     f.block(0, 0, w, 2.7);
   }
   // Two linked sofa runs form the L shown on the drawing.
-  rug(frame(137, 496), 7.25, 6.75, mat("#bfa77f", "linen"));
+  const wool = frame(137,496);
+  rounded(wool,0,0,.013,7.25,.045,6.75,mat("#cabcaa","linen"),.02);
+  for (const side of [-1,1]) for (const offset of [0,.086,.26]) {
+    const trim = offset === 0 ? taupe : cord;
+    wool.b(0,side*(3.21-offset),.058,6.92-2*offset,.004,.036,trim);
+    wool.b(side*(3.46-offset),0,.058,.036,.004,6.42-2*offset,trim);
+  }
   sofa(frame(62, 497, pi / 2), 3, 7.04);
   sofa(frame(147, 397), 2, 5.03);
   landscape(frame(27, 493, pi / 2), 0, 3.48, 5.56, 3.38, 0);
@@ -593,17 +582,38 @@ export function furnish({
   landscape(diningWall, -1.02, 3.72, 1.86, 2.71, 1);
   landscape(diningWall, 1.02, 3.72, 1.86, 2.71, 0);
   const lounge = frame(143, 495);
-  lounge.c(0.12, -0.34, 0.04, 0.67, 0.8, 1.1, walnut);
-  lounge.e(0.12, -0.34, 1.22, 2.48, 0.24, 2.32, stone);
-  lounge.c(-0.47, 1.13, 0.04, 0.52, 0.6, 0.83, oak);
-  lounge.e(-0.47, 1.13, 0.97, 1.91, 0.19, 1.75, darkStone);
+  // Reeded timber drums and a recessed brass reveal beneath honed stone.
+  function drum(u, v, radius, top, finish, wood) {
+    const r = radius*.55;
+    lounge.c(u,v,.058,r-.03,r-.03,.125,brass);
+    lounge.c(u,v,.17,r,r,top-.38,wood);
+    for (let i=0; i<44; i++) {
+      const a = i*pi/22;
+      lounge.c(u+r*Math.cos(a),v+r*Math.sin(a),.18,r*.066,r*.066,top-.407,wood);
+    }
+    lounge.c(u,v,top-.23,r+.02,r+.02,.064,brass);
+    const slab = turned(lounge,u,v,top-.18,[
+      [0,0],[radius-.09,0],[radius-.028,.046],[radius,.083],
+      [radius,.147],[radius-.01,.17],[radius-.033,.18],[0,.18]
+    ],finish,72);
+    // Planar cap mapping avoids radial pinching of the marble veins.
+    const {position,uv} = slab.geometry.attributes;
+    for (let i=0;i<position.count;i++)
+      uv.setXY(i,position.getX(i)/3+.5,position.getZ(i)/3+.5);
+  }
+  const travertine = stone.clone();
+  travertine.roughness=.32;
+  const basalt = mat("#383631","stone").clone();
+  basalt.roughness=.23;
+  drum(.12,-.34,1.24,1.34,travertine,walnut);
+  drum(-.47,1.13,.93,1.067,basalt,oak);
   contact(lounge, .12, -.34, .114, 2.34, 2.15);
   contact(lounge, -.47, 1.13, .114, 1.89, 1.82);
   lounge.block(0, 0.25, 2.46, 3.45);
   bookStack(lounge, -0.06, -0.36, 1.34);
   vase(lounge, 0.53, -0.64, 1.34, 0.17, 0.4, clay);
-  lounge.c(0.95, 0.5, 1.34, 0.085, 0.085, 0.03, brass);
-  lounge.c(0.95, 0.5, 1.37, 0.075, 0.075, 0.5, mat("#fff2dc", "glow"));
+  lounge.c(0.89, 0.37, 1.34, 0.085, 0.085, 0.03, brass);
+  lounge.c(0.89, 0.37, 1.37, 0.075, 0.075, 0.31, china);
   // Media wall: fluted walnut flanks, a polished dark-marble slab edged in brass and backlit,
   // and a floating console with a marble top and a warm under-glow.
   const tv = frame(274, 453, -pi / 2);
@@ -692,10 +702,10 @@ export function furnish({
     curveSegments: 12,
   });
   tabletop.rotateX(-pi / 2);
-  dining.mesh(tabletop, oak, 0, 0, 2.49);
+  dining.mesh(tabletop, travertine, 0, 0, 2.49);
   for (const u of [-1.82, 0, 1.82])
     for (const side of [-1, 1]) {
-      chair(dining, u, side * 1.94, side > 0 ? pi : 0);
+      chair(dining, u, side * 1.94, side > 0 ? pi : 0, moss);
       dining.c(u, side * 0.88, 2.675, 0.34, 0.31, 0.045, china);
     }
   placeSettings(dining, brass, sage, china);
@@ -2065,16 +2075,60 @@ export function furnish({
       f.e(x + 0.1, v + 0.06, 1.0, 0.3, 0.38, 0.28, i % 2 ? leafLight : leaf);
     }
   }
-  function terrace(x, z, angle, scale = 1) {
+  function ropeChair(f, side) {
+    const q = frame(...f.p(side*1.22,0),side*.4);
+    for (const i of [-1,1]) for (const j of [-1,1]) {
+      q.l(i*.73,j*.67,.058,i*.60,j*.50,1.16,.062,oak);
+      q.c(i*.73,j*.67,.05,.061,.056,.052,brass);
+    }
+    rounded(q,0,0,1.07,1.66,.18,1.59,oak,.082);
+    upholstered(q,0,.042,1.421,1.58,.412,1.47,ivory);
+    const rail = (t,h) => {
+      const a = (t-.5)*4.36;
+      return [(.775+.109*h)*Math.sin(a),1.17+h*(1.09+.35*Math.cos(a)),
+        -(.70+.115*h)*Math.cos(a)];
+    };
+    for (const h of [0,1]) piping(q,Array.from({length:35},(_,i)=>rail(i/34,h)),.052,oak);
+    for (let i=0;i<=40;i++) {
+      const [x,y,z]=rail(i/40,0), [X,Y,Z]=rail(i/40,1);
+      if (i===0 || i===40) q.e(X,Z,Y,.108,.108,.108,oak);
+      q.l(x,z,y,X,Z,Y,i%10===0?.041:.022,i%10===0?oak:cord);
+    }
+    q.block(0,0,1.54,1.43);
+  }
+  function terrace(x, z, angle, scale = 1, woven = false) {
     const f = frame(x, z, angle);
-    chair(f, -1.22, 0, -0.4, ivory);
-    chair(f, 1.22, 0, 0.4, taupe);
+    if (woven) {
+      ropeChair(f,-1);
+      ropeChair(f,1);
+    } else {
+      chair(f, -1.22, 0, -0.4, ivory);
+      chair(f, 1.22, 0, 0.4, taupe);
+    }
     f.c(0, 0.76, 0.03, 0.09, 0.39, 1.13, brass);
     f.c(0, 0.76, 1.16, 0.54, 0.5, 0.1, stone);
     vase(f, 0, 0.76, 1.26, 0.14, 0.27, clay);
-    plant(f, -2.28, -0.9, scale);
+    if (!woven) plant(f, -2.28, -.9, scale);
+    else {
+      f.block(-2.28, -.9, .88*scale, .88*scale);
+      pot(f,-2.28,-.9,0,.47*scale,.8*scale,stone);
+      const foliage = [leaf.clone(),leafLight.clone(),mat("#334828").clone()];
+      for (const m of foliage) m.side = THREE.DoubleSide;
+      for (let i=0;i<16;i++) {
+        const a = i*2.4, r=.16+.024*i, height=2.98-.097*i;
+        const x=-2.28+r*Math.cos(a), z=-.9+r*Math.sin(a);
+        f.l(-2.28,-.9,.89,x,z,height,.014,leaf);
+        surface(f,6,14,(u,t)=>{
+          const width=(2*u-1)*.205*Math.sin(pi*t)**.72;
+          const reach=t*(.41+.02*i);
+          return [x+reach*Math.cos(a)-width*Math.sin(a),
+            height+.74*t-.58*t*t+.32*Math.sin(pi*t)-.4*Math.abs(width),
+            z+reach*Math.sin(a)+width*Math.cos(a)];
+        },foliage[i%3]);
+      }
+    }
   }
-  terrace(168, 264, 0, 1.22);
+  terrace(168, 264, 0, 1.22, true);
   terrace(631, 109, pi, 1.0);
   const sageBalcony = frame(458, 163, pi / 2);
   chair(sageBalcony, 0, 0, -0.15, sage);
@@ -2093,8 +2147,8 @@ export function furnish({
     contact(seat, 0, 0, .065, 2.65, 2.45);
     for (const x of [-.71, .71]) for (const z of [-.68, .68])
       contact(seat, x, z, .068, .43, .39);
-    cushion(seat, .05 * side, -.31, 1.98, 1.13, .69, .34,
-      side < 0 ? sage : sofaPillows[0], -.09 * side, -.21);
+    scatter(seat, .05 * side, -.31, 1.98, 1.13, .69, .34,
+      side < 0 ? moss : saddle, -.09 * side, -.21);
   }
   lantern(frame(250, 224), 0, 0);
   lantern(frame(250, 332), 0, 0);

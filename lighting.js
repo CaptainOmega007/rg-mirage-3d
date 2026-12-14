@@ -117,15 +117,19 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
     });
   }
   function luxuryPendants() {
-    // Dining: a cascade of globes in graduated lengths over the table.
-    const lengths = [3.2, 3.7, 4.2, 3.0, 4.2, 3.7, 3.2];
-    cyl(312, 659, 9.42, 0.06, 0.06, 0.08, goldDark);
-    box(312, 659, 9.4, 5.6, 0.06, 0.16, goldDark);
-    lengths.forEach((len, i) => {
-      const u = (i - 3) * 0.86;
-      drop(312 + u * 24, 659 + (i % 2 ? 3 : -3), 9.42, 9.42 - len, 0.27);
-    });
-    light(312, 659, 6.2, 26, "#ffe0b0");
+    // Three lathe-turned alabaster bells, each with a spun metal cap.
+    box(312,659,9.4,4.3,.095,.28,bronze,0,.04);
+    for (const i of [-1,0,1]) {
+      const x = 312+i*40, y = 5.76 + Math.abs(i)*.25;
+      cable(x,659,y+.56,9.4);
+      cyl(x,659,y+.39,.085,.085,.23,brushed);
+      turned([[.008,0],[.46,0],[.56,.024],[.585,.064],[.58,.125],
+        [.48,.224],[.29,.34],[.16,.379],[.01,.385]],calcite,x,659,y);
+      cyl(x,659,y+.38,.101,.17,.069,brushed);
+      cyl(x,659,y+.046,.59,.59,.022,brushed);
+      ell(x,659,y,.68,.142,.68,pearl);
+    }
+    light(312,659,5.47,23,"#ffdfb6");
     // Primary bedroom: three-tier ring chandelier above the foot of the bed.
     ringChandelier(694, 356, 9.4, [[8.15, 1.95, 14, 0.028], [7.65, 1.38, 10, 0.026], [7.2, 0.82, 6, 0.024]]);
     light(694, 356, 7.0, 20, "#ffe2b6");
