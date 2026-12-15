@@ -130,12 +130,14 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
     // Guest bedroom: smaller two-tier ring.
     ringChandelier(937, 661, 9.4, [[8.2, 1.5, 12, 0.026], [7.6, 0.9, 7, 0.024]]);
     light(937, 661, 7.2, 16, "#ffe3bb");
-    // Foyer: a gilded lantern.
-    cyl(100, 828, 9.4, 0.12, 0.12, 0.08, goldDark);
-    beam(100, 828, 9.42, 100, 828, 7.6, 0.01, gold);
-    globe(100, 828, 7.35, 0.3, orb);
-    hoop(100, 828, 7.35, 0.33, 0.014, gold, Math.PI / 2);
-    hoop(100, 828, 7.5, 0.28, 0.012, gold, Math.PI / 2);
+    // Shallow stepped alabaster lantern leaves the door sightline clear.
+    cyl(97,828,9.29,.44,.44,.207,bronze);
+    cyl(97,828,8.66,.042,.042,.66,brushed);
+    turned([[0,0],[.41,0],[.624,.074],[.726,.164],[.721,.316],
+      [.61,.41],[.342,.482],[0,.49]],calcite,97,828,8.205);
+    cyl(97,828,8.417,.735,.735,.032,brushed);
+    cyl(97,828,8.677,.141,.225,.118,bronze);
+    ell(97,828,8.213,.78,.074,.78,pearl);
     light(100, 828, 7.2, 12, "#ffe1b3");
   }
 
@@ -179,54 +181,28 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
     box(...forward(0.343), 7.725, 2.65, 0.035, 0.06, alabaster, yaw);
   }
 
-  // The salon's oval plaster island follows the seating group. A mobile chandelier
-  // stretches longitudinally beneath it; the dining suspension has its own axis.
-  ell(146, 492, 9.48, 7.75, 0.19, 10.0, plaster);
-  ell(146, 492, 9.405, 7.54, 0.07, 9.78, warm);
-  ell(146, 492, 9.35, 7.46, 0.16, 9.7, alabaster);
-  // Brass end ferrules alternate with hand-bent opal segments on each tilted hoop.
-  function orbit(x, z, h, radius, pitch, yaw, sections) {
-    const rotation = new THREE.Euler(pitch, yaw, 0, "YXZ");
-    const point = (a) =>
-      new THREE.Vector3(
-        Math.cos(a) * radius,
-        Math.sin(a) * radius,
-        0,
-      ).applyEuler(rotation);
-    for (let n = 0; n < sections; n++) {
-      const step = (Math.PI * 2) / sections,
-        start = n * step,
-        collar = 0.08;
-      for (const [begin, length, tube, material] of [
-        [start, step - collar, 0.074, pearl],
-        [start + step - collar, collar, 0.081, brushed],
-      ]) {
-        const geo = new THREE.TorusGeometry(
-          radius,
-          tube,
-          8,
-          Math.ceil(length * 18),
-          length,
-        );
-        geo.rotateZ(begin);
-        const segment = piece(geo, material, x, z, h);
-        segment.rotation.copy(rotation);
-      }
-    }
-    for (const a of [0.6, 2.7, 4.8]) {
-      const anchor = point(a);
-      const px = x + 24 * anchor.x,
-        pz = z + 24 * anchor.z;
-      const sx = x + 12 * anchor.x,
-        sz = z + 12 * anchor.z;
-      beam(sx, sz, 9.26, px, pz, h + anchor.y, 0.012, dark);
-      cyl(sx, sz, 9.23, 0.083, 0.083, 0.045, brushed);
-    }
+  // A single stem carries a branching bronze chandelier under the existing soffit.
+  cyl(146,492,9.18,.39,.36,.123,bronze);
+  cyl(146,492,7.97,.037,.037,1.23,brushed);
+  const opal=calcite.clone();
+  opal.emissiveIntensity=.72;
+  for(let i=0;i<8;i++){
+    const angle=i*Math.PI/4+.22;
+    const reach=i%2?1.16:1.91;
+    const x=146+24*reach*Math.cos(angle), z=492+27*reach*Math.sin(angle);
+    const y=i%2?7.54:7.98;
+    const joint=i%2?8.013:8.21;
+    const mx=146+(x-146)*.67, mz=492+(z-492)*.67;
+    beam(146,492,joint,mx,mz,joint,.027,brushed);
+    beam(mx,mz,joint,x,z,y+.12,.026,brushed);
+    ell(mx,mz,joint,.085,.085,.085,bronze);
+    cyl(x,z,y+.057,.073,.121,.12,brushed);
+    const shade=ell(x,z,y-.093,.836,.414,.658,opal);
+    shade.rotation.y=-angle;
   }
-  orbit(146, 494, 7.91, 1.64, 1.28, -0.28, 5);
-  orbit(155, 489, 7.64, 1.09, 1.95, 0.53, 4);
-  light(146, 492, 7.4, 24, "#ffeacb");
-
+  cyl(146,492,7.85,.111,.073,.37,bronze);
+  ell(146,492,7.69,.622,.422,.622,opal);
+  light(146,492,7.4,24,"#ffeacb");
   luxuryPendants();
 
   splitAC(33, 493, Math.PI / 2); // opposite the TV wall, above the sofa

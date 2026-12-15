@@ -463,7 +463,6 @@ export function furnish({
     piping(q, rail, 0.012, accentSeam);
     q.block(0, 0, 1.54, 1.43);
   }
-  const sofaPillows = ["#e3d5b7", "#b9693f", "#c9a24a", "#7d8c76", "#f1e8d6"].map((c) => mat(c, "linen"));
   const contact = contactPainter();
   const velvet = new THREE.MeshPhysicalMaterial({
     color: 0xeee3ce, map: ivory.map, normalMap: ivory.normalMap,
@@ -777,77 +776,89 @@ export function furnish({
   vase(foyer, 1.1, 0.4, 2.35, 0.17, 0.4);
   sprigs(foyer, 1.1, 0.4, 2.66, 0.5);
 
-  // ---- Entrance: a closed fluted oak door, a fluted feature wall with a halo mirror and floating
-  // console, a floating bench with soft cushions, and a woven mat. ----
+  // Foyer joinery. The front face of the closed leaf looks towards -Z.
   {
-    const lamp = mat("#fff2dc", "glow");
-    const additive = (rgb) => new THREE.MeshBasicMaterial({
-      map: glowTexture(THREE, rgb), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-    });
-    const rot = (o, rx, ry = 0, rz = 0) => {
-      o.rotation.order = "YXZ";
-      o.rotation.set(rx, o.rotation.y + ry, rz);
-      return o;
-    };
-    // The main door is shut: a flush oak leaf in the opening, fluted on the hall side.
-    const door = frame(97.5, 890, 0);
-    door.b(0, 0, 0, 3.76, 7.2, 0.17, ash);
-    for (let i = 0; i < 13; i++) door.b(-1.74 + i * 0.29, -0.1, 0.35, 0.11, 6.6, 0.025, i % 2 ? oak : ash, 0, 0.008);
-    door.b(0, -0.1, 0.0, 3.6, 0.42, 0.03, brass);
-    door.b(1.5, -0.2, 2.75, 0.045, 1.9, 0.045, brass, 0, 0.02);
-    for (const y of [2.95, 4.45]) door.b(1.5, -0.14, y, 0.03, 0.03, 0.1, brass);
-    door.b(1.5, -0.125, 5.05, 0.24, 0.62, 0.05, lampBlack, 0, 0.03);
-    door.b(1.5, -0.155, 5.35, 0.02, 0.1, 0.012, mat("#fff2dc", "glow"));
-    rot(door.mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 20), brass, 0, -0.105, 5.3), Math.PI / 2);
-    rot(door.mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.034, 16), mat("#0a0a0c", "metal"), 0, -0.108, 5.3), Math.PI / 2);
-    door.block(0, 0, 3.95, 0.5);
-    light(97, 826, 7.0, 22, "#ffd8a4");
-    // Stone-effect architrave and a slim LED line above the opening.
-    door.b(0, -0.03, 7.2, 4.1, 0.2, 0.34, oak, 0, 0.02);
-    door.b(0, -0.2, 7.18, 3.9, 0.02, 0.03, glowWarm);
-    // Woven mat inside the door with a brass hairline.
-    const mf = frame(97.5, 856, 0);
-    rounded(mf, 0, 0, 0.012, 3.5, 0.03, 2.1, mat("#463d31", "linen"), 0.02);
-    mf.b(0, 0, 0.044, 3.2, 0.014, 1.8, mat("#6d604d", "linen"));
-    // East wall: fluted walnut and oak panel, backlit, a halo mirror and a floating console.
-    const ew = frame(157, 830, -pi / 2);
-    ew.b(0, 0.05, 0.1, 4.9, 7.7, 0.1, walnut);
-    for (let i = 0; i < 24; i++) ew.b(-2.3 + i * 0.2, 0.115, 0.1, 0.12, 7.7, 0.05, i % 2 ? oak : walnut, 0, 0.01);
-    for (const sx of [-2.46, 2.46]) ew.b(sx, 0.07, 0.1, 0.04, 7.7, 0.04, glowWarm);
-    const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xcdd6d4, metalness: 0.45, roughness: 0.05, emissive: 0x39413f, emissiveIntensity: 0.9 });
-    ew.mesh(new THREE.CircleGeometry(1.08, 64), mirrorMat, 0, 0.19, 5.2);
-    ew.mesh(new THREE.TorusGeometry(1.1, 0.04, 10, 72), brass, 0, 0.19, 5.2);
-    ew.mesh(new THREE.TorusGeometry(1.2, 0.014, 8, 72), mat("#ffc47c", "glow"), 0, 0.14, 5.2);
-    ew.b(0, 0.07, 3.35, 4.4, 3.9, 0.002, additive("255,150,60"));
-    ew.b(0, 0.47, 2.5, 3.4, 0.2, 0.92, walnut, 0, 0.04);
-    ew.b(0, 0.47, 2.48, 3.2, 0.012, 0.74, glowWarm);
-    ew.b(0, 0.47, 0.05, 3.4, 0.002, 1.5, additive("255,160,80"));
-    ew.block(0, 0.47, 3.5, 0.95);
-    // On the console: a frosted pill lamp, a stack of books with a brass bowl, and a slim vase.
-    ew.c(-1.1, 0.47, 2.7, 0.085, 0.085, 0.03, brass);
-    ew.c(-1.1, 0.47, 2.73, 0.075, 0.075, 0.62, lamp);
-    halo(ew, -1.1, 0.47, 3.05, 2.2);
-    bookStack(ew, 0.55, 0.45, 2.7);
-    ew.c(0.55, 0.45, 2.88, 0.2, 0.12, 0.12, brass);
-    vase(ew, 1.35, 0.45, 2.7, 0.14, 0.62, china);
-    sprigs(ew, 1.35, 0.45, 3.22, 0.4);
-    // West wall: a floating walnut bench with plump cushions, a hook rail and a woven basket.
-    const wb = frame(26.5, 846, pi / 2);
-    wb.b(0, 0.66, 1.3, 3.1, 0.2, 1.3, walnut, 0, 0.04);
-    wb.b(0, 0.66, 1.28, 2.9, 0.012, 1.1, glowWarm);
-    wb.b(0, 0.7, 1.5, 2.95, 0.34, 1.2, mat("#d8c9ad", "linen"), 0, 0.14);
-    cushion(wb, -0.95, 0.28, 2.1, 0.8, 0.62, 0.3, sofaPillows[1], 0.12, -0.25);
-    cushion(wb, -0.3, 0.28, 2.08, 0.7, 0.58, 0.3, sofaPillows[4], -0.1, -0.25);
-    wb.c(0.95, 0.66, 0.08, 0.36, 0.3, 0.9, mat("#a98557", "linen"));
-    wb.b(0, 0.06, 5.0, 3.0, 0.12, 0.06, walnut, 0, 0.02);
-    for (const u of [-1.0, 0, 1.0]) {
-      wb.b(u, 0.14, 4.95, 0.03, 0.03, 0.1, brass);
-      wb.e(u, 0.18, 4.9, 0.1, 0.1, 0.1, brass);
+    const door=frame(97.5,890);
+    const espresso=mat("#593823","walnut");
+    door.b(0,0,.018,3.84,7.316,.19,espresso);
+    for(const side of [-1,1]){
+      door.b(side*1.937,-.119,.02,.158,7.47,.242,espresso);
+      door.b(side*1.847,-.205,.02,.027,7.32,.024,bronze);
+      door.b(side*2.063,-.184,.02,.077,7.47,.083,travertine);
     }
-    wb.b(0, 0.04, 1.3, 3.4, 3.9, 0.002, additive("255,150,60"));
-    wb.block(0, 0.66, 3.1, 1.3);
-  }
+    door.b(0,-.169,7.49,4.176,1.985,.078,plaster);
+    door.b(0,-.126,7.335,4.176,.155,.252,espresso);
+    door.b(0,-.225,7.306,3.735,.021,.022,bronze);
+    door.b(0,-.06,.016,3.82,.026,.448,bronze);
+    // Oversize walnut veneer field and a narrow reeded pull stile.
+    rounded(door,-.398,-.121,.08,2.842,7.196,.066,timber,.012);
+    door.b(1.056,-.154,.081,.026,7.19,.021,brass);
+    for(let k=0;k<12;k++)
+      rounded(door,1.113+k*.061,-.136,.084,.049,7.19,.068,espresso,.021);
+    door.b(-.398,-.157,.092,2.84,.104,.015,bronze);
+    for(const y of [2.26,4.94]) door.l(1.406,-.16,y,1.406,-.373,y,.041,bronze);
+    door.c(1.406,-.37,2.012,.046,.046,3.18,brass);
+    rounded(door,1.412,-.192,5.36,.315,.582,.059,smoked,.022);
+    door.e(1.412,-.224,5.523,.054,.011,.054,bronze);
+    door.e(0,-.16,5.148,.114,.034,.114,bronze);
+    door.e(0,-.181,5.148,.061,.018,.061,smoked);
+    door.block(0,0,3.95,.5);
+    light(97,826,7.74,19,"#ffe3bf");
+    const runner=frame(97.5,846);
+    rounded(runner,0,0,.013,3.03,.026,3.03,taupe,.012);
+    rounded(runner,0,0,.039,2.91,.007,2.91,cord,.003);
+    for(const s of [-1,1]) for(const t of [1.26,1.35])
+      runner.b(0,s*t,.047,2.91,.004,.024,espresso);
 
+    // A round-headed bronze frame over a shallow stone-topped key console.
+    const eastWall=frame(157,830,-pi/2);
+    slab(eastWall,0,.064,.08,4.54,8.37,.104,travertine);
+    const arch=new THREE.Shape();
+    arch.moveTo(-1.11,0);
+    arch.lineTo(-1.11,2.69);
+    arch.absarc(0,2.69,1.11,pi,0,true);
+    arch.lineTo(1.11,0);
+    arch.closePath();
+    const reflective=new THREE.MeshStandardMaterial({color:0xb5aea2,metalness:.94,roughness:.13});
+    eastWall.mesh(new THREE.ShapeGeometry(arch,40),reflective,0,.191,2.93);
+    const border=[[-1.11,2.93,.192]];
+    for(let i=0;i<=40;i++) border.push([-1.11*Math.cos(pi*i/40),5.62+1.11*Math.sin(pi*i/40),.192]);
+    border.push([1.11,2.93,.192]);
+    piping(eastWall,border,.026,bronze);
+    eastWall.b(0,.192,2.91,2.24,.035,.04,bronze);
+    for(const side of [-1,1]){
+      const x=side*1.674;
+      eastWall.b(x,.16,4.18,.163,1.81,.108,bronze);
+      eastWall.c(x,.295,4.39,.096,.096,1.39,tubeGlow);
+      for(const y of [4.29,5.78]) eastWall.c(x,.295,y,.104,.104,.099,brass);
+    }
+    rounded(eastWall,0,.508,2.088,3.424,.426,.817,espresso,.055);
+    for(const x of [-.84,.84]) rounded(eastWall,x,.905,2.126,1.65,.331,.063,timber,.014);
+    slab(eastWall,0,.512,2.51,3.51,.134,.884,travertine,true);
+    turned(eastWall,-.565,.544,2.644,[[0,0],[.18,0],[.344,.086],[.339,.102],[.154,.031],[0,.031]],bronze);
+    vase(eastWall,1.039,.511,2.644,.262,.716,china);
+    sprigs(eastWall,1.039,.511,3.289,.77);
+    eastWall.block(0,.47,3.5,.95);
+
+    // Window-seat proportions, a padded back and an open shoe shelf.
+    const bench=frame(26.5,846,pi/2);
+    rounded(bench,0,.079,.043,3.226,7.19,.135,espresso,.044);
+    for(let i=-3;i<=3;i++)
+      rounded(bench,i*.431,.186,1.33,.428,2.01,.213,moss,.104);
+    for(const s of [-1,1]) {
+      rounded(bench,s*1.408,.68,.044,.13,1.152,1.225,timber,.025);
+      bench.c(s*1.408,1.18,.016,.071,.071,.072,bronze);
+    }
+    rounded(bench,0,.68,1.141,3.087,.154,1.284,timber,.036);
+    for(let i=0;i<8;i++) bench.b(0,.261+i*.121,.23,2.76,.061,.088,oak,0,.016);
+    upholstered(bench,0,.742,1.488,3.033,.43,1.205,velvet);
+    scatter(bench,-.833,.634,2.066,1.003,.911,.421,saddle,.16,-.172);
+    landscape(frame(30.5,846,pi/2),0,3.636,2.618,2.047,1);
+    bench.b(0,.382,5.94,1.787,.066,.174,bronze,0,.02);
+    bench.b(0,.382,5.929,1.673,.014,.12,glowWarm);
+    contact(bench,0,.753,.024,3.54,1.83);
+    bench.block(0,.66,3.1,1.3);
+  }
   function bedside(f, u, v) {
     f.block(u, v, 1.18, 1.18);
     f.c(u, v, 0.12, 0.52, 0.48, 1.46, oak);
@@ -2055,45 +2066,34 @@ export function furnish({
     v.block(0, -0.1, w, 1.2);
   }
   // ---- Standing lamps and plants for the drawing and dining areas ----
-  const lampBase = mat("#2a2a28", "stone");
   const shadeGlow = new THREE.MeshStandardMaterial({
     color: 0xfff0d6, emissive: 0xffcf8f, emissiveIntensity: 1.0, roughness: 0.85, side: THREE.DoubleSide,
   });
-  // Sleek, minimal lamps: matte black hardware, thin stems and a single glowing light source.
-  // A slim arc that reaches over the seating and ends in a flat, glowing disc.
-  function arcLamp(x, z, tx, tz) {
-    const f = frame(x, z, Math.atan2(tx - x, tz - z));
-    const reach = Math.hypot(tx - x, tz - z) / 24;
-    f.b(0, 0, 0, 1.0, 0.12, 0.7, lampBlack, 0, 0.05);
-    f.c(0, 0, 0.12, 0.017, 0.017, 5.7, lampBlack);
-    let prev = [0, 0, 5.82];
-    for (let i = 1; i <= 12; i++) {
-      const t = (i / 12) * (Math.PI / 2);
-      const p = [0, reach * Math.sin(t), 5.82 + 0.8 * (1 - Math.cos(t)) * 0.9 + 0.5 * Math.sin(t)];
-      f.l(prev[0], prev[1], prev[2], p[0], p[1], p[2], 0.017, lampBlack);
-      prev = p;
+  // Pleated linen with a diffusing liner and rolled metal edges.
+  function readingLamp(x,z,h,small=false){
+    const f=frame(x,z,small ? Math.atan2(56,57) : 0), r=small ? .432 : .602;
+    f.c(0,0,.018,r*.73,r*.79,.089,bronze);
+    turned(f,0,0,.105,[[0,0],[r*.55,0],[r*.5,.085],[r*.23,h*.27],[.071,h*.29],[0,h*.29]],travertine);
+    f.c(0,0,.105+h*.28,.036,.036,h*.72-.63,brass);
+    const pleat=ivory.clone();
+    pleat.side=THREE.DoubleSide;
+    pleat.emissive.set(0xffc581);
+    pleat.emissiveIntensity=.37;
+    surface(f,112,3,(t,v)=>{
+      const a=t*2*pi, d=r*(1-.284*v)+.019*Math.cos(56*a);
+      return [d*Math.cos(a),h-1+v,d*Math.sin(a)];
+    },pleat);
+    for(const v of [0,1]){
+      const radius=r*(1-.284*v);
+      f.mesh(new THREE.TorusGeometry(radius,.014,6,56).rotateX(pi/2),bronze,0,0,h-1+v);
+      f.c(0,0,h-.986+.949*v,radius-.024,radius-.024,.018,shadeGlow);
     }
-    f.c(0, reach, prev[2] - 0.1, 0.4, 0.4, 0.07, lampBlack);
-    f.c(0, reach, prev[2] - 0.115, 0.36, 0.36, 0.02, tubeGlow);
-    halo(f, 0, reach, prev[2] - 0.6, 3.2);
-    f.block(0, 0, 1.1, 0.8);
-    light(...f.p(0, reach), prev[2] - 0.6, 16, "#ffd9a6");
+    f.block(0,0,1.1,small ? .8 : 1.1);
+    light(x,z,h-.53,14,"#ffdeb1");
   }
-  // The classic drum lamp: a brass stem under a tapered, softly glowing shade.
-  function drumLamp(x, z, h = 5.7) {
-    const f = frame(x, z, 0);
-    f.c(0, 0, 0, 0.52, 0.56, 0.08, lampBase);
-    f.c(0, 0, 0.08, 0.035, 0.035, h - 1.0, brass);
-    f.mesh(new THREE.CylinderGeometry(0.5, 0.58, 0.9, 32, 1, true), shadeGlow, 0, 0, h - 0.52);
-    f.c(0, 0, h - 1.0, 0.59, 0.59, 0.03, brass);
-    f.c(0, 0, h - 0.1, 0.51, 0.51, 0.03, brass);
-    halo(f, 0, 0, h - 0.5, 3.2);
-    f.block(0, 0, 1.1, 1.1);
-    light(x, z, h - 0.5, 14, "#ffe0b0");
-  }
-  arcLamp(44, 383, 100, 440);
-  drumLamp(40, 602);
-  drumLamp(430, 752);
+  readingLamp(44,383,5.16,true);
+  readingLamp(40,602,5.54);
+  readingLamp(430,752,5.54);
   plant(frame(38, 748), 0, 0, 1.3);
   plant(frame(428, 636), 0, 0, 1.15);
   const ficus=frame(262,377);
@@ -2158,17 +2158,27 @@ export function furnish({
       q.c(i*.73,j*.67,.05,.061,.056,.052,brass);
     }
     rounded(q,0,0,1.07,1.66,.18,1.59,oak,.082);
-    upholstered(q,0,.042,1.421,1.58,.412,1.47,ivory);
+    upholstered(q,0,.042,1.415,1.58,.418,1.47,velvet);
+    scatter(q,0,-.458,2.063,1.392,1.04,.392,ivory,0,-.173);
     const rail = (t,h) => {
       const a = (t-.5)*4.36;
       return [(.775+.109*h)*Math.sin(a),1.17+h*(1.09+.35*Math.cos(a)),
         -(.70+.115*h)*Math.cos(a)];
     };
     for (const h of [0,1]) piping(q,Array.from({length:35},(_,i)=>rail(i/34,h)),.052,oak);
-    for (let i=0;i<=40;i++) {
-      const [x,y,z]=rail(i/40,0), [X,Y,Z]=rail(i/40,1);
-      if (i===0 || i===40) q.e(X,Z,Y,.108,.108,.108,oak);
-      q.l(x,z,y,X,Z,Y,i%10===0?.041:.022,i%10===0?oak:cord);
+    // Two opposed diagonal cord runs form the open lattice.
+    for(let i=0;i<=36;i++) {
+      const [x,y,z]=rail(i/36,0);
+      for(const delta of [-3,3]){
+        if(i+delta<0||i+delta>36) continue;
+        const [X,Y,Z]=rail((i+delta)/36,1);
+        q.l(x,z,y,X,Z,Y,.014,delta<0?cord:taupe);
+      }
+      if(i%9===0){
+        const [X,Y,Z]=rail(i/36,1);
+        q.l(x,z,y,X,Z,Y,.043,timber);
+        q.e(X,Z,Y,.109,.109,.109,timber);
+      }
     }
     q.block(0,0,1.54,1.43);
   }
@@ -2181,8 +2191,14 @@ export function furnish({
       chair(f, -1.22, 0, -0.4, ivory);
       chair(f, 1.22, 0, 0.4, taupe);
     }
+    if(woven){
+      turned(f,0,.76,.051,[[0,0],[.43,0],[.44,.08],[.25,.44],[.215,.8],[.353,1.049],[0,1.049]],travertine);
+      f.c(0,.76,1.1,.432,.432,.044,bronze);
+      turned(f,0,.76,1.144,[[0,0],[.515,0],[.602,.045],[.602,.097],[.57,.116],[0,.116]],timber);
+    } else {
     f.c(0, 0.76, 0.03, 0.09, 0.39, 1.13, brass);
     f.c(0, 0.76, 1.16, 0.54, 0.5, 0.1, stone);
+    }
     vase(f, 0, 0.76, 1.26, 0.14, 0.27, clay);
     if (!woven) plant(f, -2.28, -.9, scale);
     else {
@@ -2213,7 +2229,15 @@ export function furnish({
   chair(eastBalcony, 0, 0, -0.43, taupe);
   plant(eastBalcony, -0.89, 0.1, 0.74);
   // Living balcony
-  slatScreen(frame(279.5, 276, -pi / 2), 5.2, 6.2);
+  const screen=frame(279.5,276,-pi/2);
+  for(const y of [.37,3.55,6.63]) screen.b(0,0,y,5.59,.094,.084,bronze);
+  for(let i=-13;i<=13;i++)
+    screen.b(i*.205,.102,.291,.104,6.48,.149,timber,.32,.019);
+  for(const u of [-1.673,1.673]){
+    screen.b(u,.212,3.6,.229,1.633,.103,bronze);
+    screen.c(u,.362,3.74,.106,.106,1.333,shadeGlow);
+    for(const y of [3.65,5.07]) screen.c(u,.362,y,.119,.119,.096,bronze);
+  }
   balconyRug(frame(168, 268), 6.6, 4.4);
   planter(frame(170, 207, 0), 0, 0, 6.4, true);
   const patio = frame(168, 264);
@@ -2223,7 +2247,7 @@ export function furnish({
     contact(seat, 0, 0, .065, 2.65, 2.45);
     for (const x of [-.71, .71]) for (const z of [-.68, .68])
       contact(seat, x, z, .068, .43, .39);
-    scatter(seat, .05 * side, -.31, 1.98, 1.13, .69, .34,
+    scatter(seat, .05 * side, -.105, 1.899, 1.08, .579, .296,
       side < 0 ? moss : saddle, -.09 * side, -.21);
   }
   lantern(frame(250, 224), 0, 0);
@@ -2257,7 +2281,7 @@ export function furnish({
   plant(frame(432, 1044), 0, 0, 0.79);
   // Select architectural switches and skirting-level outlets at occupied walls.
   for (const [x, z, a] of [
-    [35, 835, pi / 2],
+    [25.7, 791, pi / 2],
     [465, 518, pi],
     [674, 518, pi],
     [712, 636, 0],
