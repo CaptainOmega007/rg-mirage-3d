@@ -1,4 +1,4 @@
-import { borderPlanting, contactPainter, placeSettings } from "./details.js";
+import { deckLanterns, borderPlanting, contactPainter, placeSettings } from "./details.js";
 import { wingEmblemTexture, moonTexture, glowTexture, motivationPoster, globeTexture } from "./comics.js";
 // Interior furnishings. Plan positions follow the source drawing, at 24 px/foot.
 // Local furniture frames use feet and a front-facing +z axis.
@@ -2400,8 +2400,7 @@ export function furnish({
     scatter(seat, .05 * side, -.105, 1.899, 1.08, .579, .296,
       side < 0 ? moss : saddle, -.09 * side, -.21);
   }
-  lantern(frame(250, 224), 0, 0);
-  lantern(frame(250, 332), 0, 0);
+  for(const [x,z] of deckLanterns) lantern(frame(x,z),0,0);
   // Sage bedroom balcony
   balconyRug(frame(458, 160), 4.4, 3.4);
   planter(frame(470, 61, 0), 0, 0, 4.6);

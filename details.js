@@ -12,12 +12,16 @@ export function salonFloor(base, outdoor, plank) {
     m.bumpMap = null;
     m.roughness = 0.56;
   } else {
+    const image = base.map?.image;
+    const bump = base.bumpMap?.image;
+    const source = bump?.getContext?.("2d");
+    if (!source || !image?.width || !image.height || bump.width !== image.width || bump.height !== image.height) return base;
     const c = document.createElement("canvas");
-    c.width = c.height = base.map.image.width;
+    c.width = image.width; c.height = image.height;
     const ctx = c.getContext("2d");
     ctx.drawImage(base.map.image, 0, 0);
     const pixels = ctx.getImageData(0, 0, c.width, c.height);
-    const joints = base.bumpMap.image.getContext("2d").getImageData(0, 0, c.width, c.height);
+    const joints = source.getImageData(0, 0, c.width, c.height);
     for (let i = 1; i < pixels.data.length; i += 4) {
       pixels.data[i] = joints.data[i] < 200 ? 235 : 65 + (255 - pixels.data[i]) * 0.85;
     }
@@ -25,7 +29,7 @@ export function salonFloor(base, outdoor, plank) {
     m.roughnessMap = new T.CanvasTexture(c);
     m.roughnessMap.wrapS = m.roughnessMap.wrapT = T.RepeatWrapping;
     m.roughnessMap.repeat.copy(base.map.repeat);
-    m.roughnessMap.anisotropy = 8;
+    m.roughnessMap.anisotropy = base.map.anisotropy;
     m.roughness = 0.56;
     m.bumpScale = 0.018;
   }
@@ -101,29 +105,32 @@ export function placeSettings(f, brass, linen, china) {
 
 // Outdoor fixtures are excluded from the real-time light pool. Paint their
 // falloff onto the deck in plan coordinates, modulated by its timber grain.
-export function lanternWash(deck) {
+export const deckLanterns = [[250,224],[250,332]];
+export function lanternWash(deck, poly) {
+  const [[left,top],,[right,bottom]]=poly;
+  const width=right-left, depth=bottom-top;
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 384;
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "black";
   ctx.fillRect(0, 0, 512, 384);
-  ctx.scale(512 / 224, 384 / 168);
-  ctx.translate(-59, -192);
-  for (const z of [224, 332]) {
-    const wash = ctx.createRadialGradient(250, z, 0, 250, z, 46);
+  ctx.scale(512 / width, 384 / depth);
+  ctx.translate(-left, -top);
+  for (const [x,z] of deckLanterns) {
+    const wash = ctx.createRadialGradient(x, z, 0, x, z, 46);
     wash.addColorStop(0, "white");
     wash.addColorStop(.35, "#888");
     wash.addColorStop(1, "black");
     ctx.fillStyle = wash;
-    ctx.fillRect(204, z - 46, 92, 92);
+    ctx.fillRect(x-46, z - 46, 92, 92);
   }
   ctx.globalCompositeOperation = "multiply";
-  for (const x of [0,120,240]) for (const z of [120,240])
+  for(let x=Math.floor(left/120)*120;x<right;x+=120) for(let z=Math.floor(top/120)*120;z<bottom;z+=120)
     ctx.drawImage(deck.map.image, x, z, 120, 120);
   const map = new T.CanvasTexture(canvas);
-  map.repeat.set(120 / 224, 120 / 168);
-  map.offset.set(-59 / 224, 360 / 168);
+  map.repeat.set(120 / width, 120 / depth);
+  map.offset.set(-left / width, bottom / depth);
   deck.emissiveMap = map;
   deck.emissive.set(0xffa348);
 }

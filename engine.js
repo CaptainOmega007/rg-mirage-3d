@@ -403,7 +403,7 @@ function structure() {
       finish = salonFloor(finish, r.outdoor, mat("#ac815c", "plank"));
     if (r.id === "livingBal") {
       livingDeck = finish;
-      lanternWash(livingDeck);
+      lanternWash(livingDeck,r.poly);
     }
     if (r.id==="masterBath") finish=floorMat("crema");
     polygon(r.poly, 0.012, finish);
