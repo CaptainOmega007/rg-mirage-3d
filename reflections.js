@@ -1,36 +1,68 @@
 import { Reflector } from "three/addons/objects/Reflector.js";
-import {Vector3} from "three";
+import { Box3, Frustum, Matrix4, Vector3 } from "three";
+import { walls } from "./plan.js";
 
-// Retain the standard material behind the optical plane as a low-cost
-// fallback. Only one plane can render, preventing recursive reflections.
-const mirrors=[];
-export function collectMirrors(group,scene) {
-  group.traverse(obj=>{
-    if(!obj.userData.mirrorFace) return;
-    const r=new Reflector(obj.geometry.clone(),{
-      textureWidth:512,textureHeight:512,multisample:0,clipBias:.002,color:0x888480
+// Keep the ordinary material as a fallback. Mirrors share a single active
+// reflection pass and never render one another.
+const mirrors = [];
+const frustum = new Frustum(), view = new Matrix4();
+const offset = new Vector3(), normal = new Vector3(), center = new Vector3();
+
+export function collectMirrors(group, scene) {
+  group.traverse(obj => {
+    if (!obj.userData.mirrorFace) return;
+    const mirror = new Reflector(obj.geometry.clone(), {
+      textureWidth: 512, textureHeight: 512, multisample: 0,
+      clipBias: .002, color: 0x888480,
     });
-    r.position.copy(obj.position);
-    r.quaternion.copy(obj.quaternion);
-    r.translateZ(.006);
-    r.visible=false;
-    mirrors.push(r);
-    scene.add(r);
+    mirror.position.copy(obj.position);
+    mirror.quaternion.copy(obj.quaternion);
+    mirror.translateZ(.006);
+    mirror.visible = false;
+    mirror.geometry.computeBoundingSphere();
+    mirror.updateMatrixWorld();
+    mirror.userData.bounds = new Box3().setFromObject(mirror);
+    mirrors.push(mirror);
+    scene.add(mirror);
   });
 }
-const offset=new Vector3(), normal=new Vector3(), forward=new Vector3();
-export function selectMirror(camera,enabled) {
-  let closest=8, selected;
-  camera.getWorldDirection(forward);
-  for(const r of mirrors){
-    r.visible=false;
-    if(!enabled) continue;
-    offset.subVectors(r.position,camera.position);
-    const distance=offset.length();
-    normal.set(0,0,1).applyQuaternion(r.quaternion);
-    if(distance<closest && offset.dot(normal)<0 && offset.dot(forward)>0){
-      closest=distance; selected=r;
+
+// Check the sightline against the same plan that drives walking. Ignore
+// transparent openings and the wall on which the mirror itself is mounted.
+function blocked(from, to) {
+  const x = from.x * 24, z = from.z * 24;
+  const dx = to.x * 24 - x, dz = to.z * 24 - z;
+  for (const [a,b,c,d,type] of walls) {
+    if (type !== "wall" && type !== "shaft") continue;
+    const vertical = a === c;
+    const delta = vertical ? dx : dz;
+    if (Math.abs(delta) < .001) continue;
+    const t = (vertical ? a - x : b - z) / delta;
+    if (t <= 0 || t >= .995) continue;
+    const crossing = vertical ? z + t * dz : x + t * dx;
+    if (vertical ? crossing >= b && crossing <= d : crossing >= a && crossing <= c)
+      return true;
+  }
+  return false;
+}
+
+export function selectMirror(camera, enabled) {
+  let closest = 8, selected;
+  if (enabled) {
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  }
+  for (const mirror of mirrors) {
+    mirror.visible = false;
+    if (!enabled || !frustum.intersectsBox(mirror.userData.bounds)) continue;
+    center.copy(mirror.geometry.boundingSphere.center).applyMatrix4(mirror.matrixWorld);
+    offset.subVectors(center, camera.position);
+    const distance = offset.length();
+    normal.set(0,0,1).applyQuaternion(mirror.quaternion);
+    if (distance < closest && offset.dot(normal) < 0 && !blocked(camera.position, center)) {
+      closest = distance;
+      selected = mirror;
     }
   }
-  if(selected) selected.visible=true;
+  if (selected) selected.visible = true;
 }
