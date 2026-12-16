@@ -1,6 +1,6 @@
 import { bakeDaylight } from "./daylight.js";
 import { collectMirrors, selectMirror } from "./reflections.js";
-import { salonFloor, lanternWash } from "./salon.js";
+import { salonFloor, lanternWash } from "./details.js";
 import * as T from "three";
 import { marbleFloor, parquetFloor } from "./floors.js";
 import { installRuns, receiveIndirect, indirectMood } from "./indirect.js";

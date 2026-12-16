@@ -1,4 +1,4 @@
-import { borderPlanting, contactPainter, placeSettings } from "./salon.js";
+import { borderPlanting, contactPainter, placeSettings } from "./details.js";
 import { wingEmblemTexture, moonTexture, glowTexture, motivationPoster, globeTexture } from "./comics.js";
 // Interior furnishings. Plan positions follow the source drawing, at 24 px/foot.
 // Local furniture frames use feet and a front-facing +z axis.
