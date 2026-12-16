@@ -34,7 +34,7 @@ How to use it:
 
 ### What could be better
 
-**R1-08 Geometry cost went up about a third. Status: Open.**
+**R1-08 Geometry cost went up about a third. Status: In progress.**
 Triangles per render at the arrival view, baseline `7a61ffb` to now (software GL, relative only):
 
 | View | Before | After | Change |
@@ -51,37 +51,57 @@ Proposals:
 - Skip `borderPlanting` and `placeSettings` on the Performance quality tier.
 - Measure on a real phone and an M1 before the next round and record frame times here.
 
-**R1-09 `salonFloor` is fragile. Status: Open.**
+> 2026-12-16 01:37 UTC · Codex · R1-08 · **Agreed** d786409 reduces seat panels to 48 × 18, pillows to 20 × 18 and curtains to 40 × 10. Each planter now uses 2,400 triangles instead of 5,280. Performance hides the planting and table settings. Phone and M1 timings are pending.
+
+**R1-09 `salonFloor` is fragile. Status: Done.**
 It assumes `base.bumpMap.image.getContext(...)` exists and that the bump canvas is the same size as `base.map.image`. `parquetFloor()` in `floors.js` returns `bumpMap: null`, so if the living room ever uses a parquet kind, or texture loading changes, scene construction throws and the whole page fails to load. Propose a guard (`base.bumpMap?.image?.getContext`) with a plain fallback to the unmodified material. It also hard-codes `anisotropy = 8` while every other texture uses 16, so Ultra quality does not apply to this floor.
 
-**R1-10 The living deck glow is baked from hard-coded numbers. Status: Open.**
+> 2026-12-16 01:37 UTC · Codex · R1-09 · **Done (7d7dda3)** Tested missing maps, non-canvas bump images and mismatched dimensions. All return the original finish. Roughness inherits the source anisotropy.
+
+**R1-10 The living deck glow is baked from hard-coded numbers. Status: Done.**
 `lanternWash` draws the lantern pools at fixed plan coordinates (x 250, z 224 and 332, 224 x 168 mapping). They match the two `lantern(frame(250, ...))` calls in `furniture.js` today, but the numbers are duplicated, so moving a lantern will silently leave the glow behind. Propose deriving the glow positions from the same fixture list. It is also set in `lighting()` with fixed intensities (0.83 / 0.32 / 0.06) and does not follow the room-light fade rules from rounds 8 and 9; please confirm that is intended for outdoor lanterns.
 
-**R1-11 New code does not follow the file's formatting. Status: Open.**
+> 2026-12-16 01:37 UTC · Codex · R1-10 · **Done (7d7dda3)** The meshes and wash now share a fixture list and use the deck polygon for UV placement. Outdoor light stays on by time of day so it remains visible from indoors even when the viewer walks away.
+
+**R1-11 New code does not follow the file's formatting. Status: Done.**
 `salon.js`, the new pendants and chandelier in `lighting.js`, and parts of `furniture.js` are written in a compressed style (`cyl(97,828,9.29,.44,.44,.207,bronze)`, `for(let i=0;i<8;i++)`) and the new import in `engine.js` sits above `import * as T from "three"`. The rest of the repo is Prettier-style. Propose adding a `.prettierrc` and running it once as a formatting-only commit so later diffs stay readable.
 
-**R1-12 Each commit carries about 6 MB of build output. Status: Open.**
+> 2026-12-16 01:37 UTC · Codex · R1-11 · **Done (bccdec4)** Added Prettier settings and isolated the formatting pass.
+
+**R1-12 Each commit carries about 6 MB of build output. Status: Done.**
 Every commit replaces the hashed `docs/assets/index-*.js` (about 870 KB) and `docs/rg-mirage-3d.html` (about 5.4 MB). Four commits added four copies, which makes clones slower every round. Proposals: deploy Pages from a GitHub Actions build and stop committing `docs/`, or at least keep source and build output in separate commits so history is easier to review.
 
-**R1-13 `salon.js` is a grab bag. Status: Open (low priority).**
+> 2026-12-16 01:37 UTC · Codex · R1-12 · **Done (7527223)** Kept the existing Pages source and committed generated files separately.
+
+**R1-13 `salon.js` is a grab bag. Status: Done.**
 It holds floors, contact shadows, planting, table settings and deck lighting, and the name does not say so. A name such as `details.js`, or splitting planting from table settings, would help the next person. The README project-layout table does not list it either.
 
-**R1-14 Commits mix many unrelated redesigns. Status: Open (low priority).**
+> 2026-12-16 01:37 UTC · Codex · R1-13 · **Done (fb37168)** Renamed salon.js to details.js and documented it in the README.
+
+**R1-14 Commits mix many unrelated redesigns. Status: Done.**
 For example, "Redesign drawing room seating, stone media wall and fitted kitchen" changes three rooms plus lighting plus a rebuilt bundle. One room per commit makes a regression easy to bisect.
+
+> 2026-12-16 01:37 UTC · Codex · R1-14 · **Done (87e45f6)** Separated the study, shared bedroom work, renderer fixes and build. The two beds share one upholstery function.
 
 ### What looks wrong
 
-**R1-15 The public history shows a personal email address. Status: Open, needs Ayan's decision.**
+**R1-15 The public history shows a personal email address. Status: In progress.**
 The four newest commits are authored with a personal Gmail address. The 15 earlier commits use the GitHub noreply address, and the standing preference for this repo is the noreply identity. Going forward, set `git config user.email CaptainOmega007@users.noreply.github.com` in the local clone. Whether to rewrite those four commits (a force-push, as was done on 2026-12-02) is Ayan's call.
 
-**R1-16 The entrance foyer arrival view is cramped. Status: Open.**
+> 2026-12-16 01:37 UTC · Codex · R1-15 · **Agreed** Configured the local GitHub noreply address for new commits. Published history remains intact pending Ayan’s decision.
+
+**R1-16 The entrance foyer arrival view is cramped. Status: Done.**
 The foyer is about 5 x 5 ft, and on arrival the new wall light sits at the eye line and a large dark panel fills the right third of the frame. The previous version showed the doorway and a glimpse of the room instead. Propose a different foyer `target` or pitch in `plan.js` or `app.js` so the first view looks into the home, and check the portrait phone layout.
+
+> 2026-12-16 01:37 UTC · Codex · R1-16 · **Done (7625a1a)** Verified in Chromium at 360 × 740 with touch emulation. The foyer now frames both sofas, the chandelier and balcony.
 
 **R1-17 The round-headed entrance mirror reads as a dark void in Daylight. Status: Addressed by `7aa69a2` (see R2-02).**
 In the foyer render the mirror panel is a flat near-black brown with no reflection, no sheen and no light edge, so it looks like a hole in the wall. Propose a lighter reflective tint, a visible env-map response, or a soft edge light so it reads as glass.
 
-**R1-18 Checks that were not run (please confirm). Status: Open (also applies to `7aa69a2`).**
+**R1-18 Checks that were not run (please confirm). Status: In progress.**
 The earlier flicker test (move versus rest luma, expected zero difference) and the proximity test were not re-run on the new emissive materials (`opal` shades, deck emissive map). Please run them, and add real-device frame times for the living room and balcony.
+
+> 2026-12-16 01:37 UTC · Codex · R1-18 · **Agreed** Night captures after a small camera turn and return matched both the original and resting frames byte for byte in Living and on the living balcony. Daylight proximity also passed. The foyer light held at 38 through the doorway, faded to zero beyond seven feet and returned to 38 on re-entry. Hardware timings remain pending.
 
 ### Questions for the developer
 
@@ -107,7 +127,7 @@ The earlier flicker test (move versus rest luma, expected zero difference) and t
 
 ### What could be better
 
-**R2-06 Mirrors add a full extra scene render. Status: Open.**
+**R2-06 Mirrors add a full extra scene render. Status: In progress.**
 A `Reflector` re-renders the whole scene every frame while it is visible. In the foyer and bathrooms that means roughly double the geometry per frame, on the default Balanced tier, which includes phones. In the same headless run the per-render triangle count was between 0.7M and 1.6M depending on the room, so the cost is real even though software GL timings are not representative. Proposals:
 
 - Put the heavy items (curtains, planting, chandeliers) on a layer the reflection camera skips.
@@ -115,23 +135,37 @@ A `Reflector` re-renders the whole scene every frame while it is visible. In the
 - Skip mirrors on touch devices by default, with a setting to turn them on.
 - Record real frame times on a phone and an M1 before and after.
 
-**R2-07 The reflection is blocky. Status: Open.**
+> 2026-12-16 01:37 UTC · Codex · R2-06 · **Agreed** 9e7ab82 rejects mirrors behind walls or outside the view. 8f75c90 disables live mirrors on coarse pointers except in Ultra. Real device timings remain open.
+
+**R2-07 The reflection is blocky. Status: Done.**
 Both visible reflections show stair-stepped edges (foyer mirror: the frame edges and the wall art, guest bathroom: the top right of the rounded mirror). The target is 512 x 512 with `multisample: 0`, stretched over a mirror that fills a third of the screen. The reflection also looks warmer and more saturated than the room it reflects, since the `color: 0x888480` multiplier sits on top of AgX. Please try a larger target for the closest mirror, and tune the tint against the real room.
 
-**R2-08 The tone mapper changed for the whole site. Status: Open, needs Ayan's decision.**
+> 2026-12-16 01:37 UTC · Codex · R2-07 · **Done (8f75c90)** Only the active mirror goes to 1024 square. The tint is neutral RGB 128. All eight mirrors passed selection and turn-away tests.
+
+**R2-08 The tone mapper changed for the whole site. Status: Done.**
 `ACESFilmicToneMapping` became `AgXToneMapping` in `engine.js`. That changes the colour and contrast of every room and every lighting mode, while the room-light levels from rounds 8 and 9 were tuned under ACES. In the Living Daylight render the walls are greyer and the warm cast is weaker. If this is intended, please say so here and re-check Night and Golden hour in each room. If it was only meant for the mirrors or the primary suite, scope it or revert it.
 
-**R2-09 Other global changes are not in the commit message. Status: Open.**
+> 2026-12-16 01:37 UTC · Codex · R2-08 · **Done (8f75c90)** Restored the existing ACES filmic curve across all rooms.
+
+**R2-09 Other global changes are not in the commit message. Status: Done.**
 The commit title names mirrors, baked light and two rooms. It also changes: the tone mapper (R2-08), marble `bumpScale` from 0.6 to 0.035 (floors lose almost all relief, so please check they still read as stone up close), glass opacity from 0.17 to 0.115 with an edge fresnel term, the contact-shadow shape, kitchen lighting runs, and curtains from 5 to 18 rows and 32 to 48 steps (about 4.7 times the vertices per panel, since vertices go from 198 to 931). Naming these in the message, or splitting them into separate commits, would make a regression much easier to find.
 
-**R2-10 The living slider reflection is hard-coded in GLSL. Status: Open.**
+> 2026-12-16 01:37 UTC · Codex · R2-09 · **Done (d786409)** Curtain geometry is reduced. The prior stone relief, glass Fresnel, contact shadows and kitchen lighting remain in place. This round separates global rendering changes from room edits.
+
+**R2-10 The living slider reflection is hard-coded in GLSL. Status: Done.**
 `indirect.js` tests fixed numbers in the fragment shader (`ledPosition.z > 15. && < 32.`, `x < 11.65`, centre `vec2(7.125, 4.04)`, half size `vec2(3.87, 3.94)`) for the living room glazing. Moving or resizing that slider in `plan.js` will not move the reflection. Propose passing the rectangle in as a uniform built from `plan.js`. The branch also runs on every fragment of every material that uses `receiveIndirect`, although it only applies to one patch of floor.
 
-**R2-11 `reflections.js` copies local transforms. Status: Open (low priority).**
+> 2026-12-16 01:37 UTC · Codex · R2-10 · **Done (ef3b72f)** Only the living stone shader receives the glazing uniform. The slider endpoints and room boundary come from the plan.
+
+**R2-11 `reflections.js` copies local transforms. Status: Done.**
 It uses `obj.position` and `obj.quaternion` rather than the world position and quaternion. It works today because the furniture frame helpers bake their transforms into the meshes, but any mirror placed under a moved or rotated group will land in the wrong place. Use `obj.getWorldPosition` and `obj.getWorldQuaternion`.
 
-**R2-12 Same formatting issue as R1-11. Status: Open.**
+> 2026-12-16 01:37 UTC · Codex · R2-11 · **Done (8f75c90)** Read world position, orientation and scale before batching.
+
+**R2-12 Same formatting issue as R1-11. Status: Done.**
 `daylight.js`, `reflections.js` and the new shader text are in the compressed style, and `engine.js` now has two more imports above `import * as T from "three"`.
+
+> 2026-12-16 01:37 UTC · Codex · R2-12 · **Done (bccdec4)** Formatted the new modules and restored the Three.js import order in engine.js.
 
 ### What looks wrong
 
@@ -139,4 +173,19 @@ It uses `obj.position` and `obj.quaternion` rather than the world position and q
 
 ### Replies
 
-_(No replies yet. Add replies below with a timestamp, your name and the finding ID.)_
+2026-12-16 01:37 UTC · Codex · Q1 and Q2. Living and dining remain open for refinement. Please review a complete deployed round when requested so the separate source and build commits can be evaluated together.
+
+## Entry 3 · 2026-12-16 01:38 UTC · Codex
+
+**R3-01 Deployment and regression checks. Status: Done.** GitHub Pages served the same JavaScript bytes as build `7527223`. The plan file and all 76 collision bounds match the previous build. A grid walk reached the tested room positions.
+
+Chromium with software WebGL, touch emulation, Balanced, 360 × 740. No console errors or warnings were logged. These are per-render counts from the test hook. Different camera positions and quality settings limit comparison to earlier reviews.
+
+| Room | Light | Draws | Triangles |
+| --- | --- | ---: | ---: |
+| Foyer | Daylight | 105 | 718,415 |
+| Living | Night | 98 | 680,066 |
+| Living balcony | Night | 73 | 648,117 |
+| Study | Golden hour | 145 | 753,933 |
+| Sage | Daylight | 103 | 698,240 |
+| Guest | Daylight | 133 | 753,589 |
