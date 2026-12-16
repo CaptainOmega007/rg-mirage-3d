@@ -1663,18 +1663,21 @@ export function furnish({
     for (const y of [2.93, 3.95, 5.05, 6.15, 7.25]) {
       const n = 5;
       for (let k = 0; k < n; k++) {
-        const h = 0.62 + 0.18 * ((k * 5 + i + Math.floor(y)) % 4);
-        lib.b(c - bw / 2 + 0.3 + k * ((bw - 0.4) / n), 0.45, y + 0.05, 0.17, y > 7 ? Math.min(h, 0.8) : h, 0.5, books[(k + i) % 5]);
+        const h = 0.59 + 0.092 * ((k * 5 + i + Math.floor(y)) % 4);
+        lib.b(c - bw / 2 + 0.3 + k * ((bw - 0.4) / n), 0.45, y, 0.17, y > 7 ? Math.min(h, 0.8) : h, 0.5, books[(k + i) % 5]);
       }
     }
-    vase(lib, c + 0.6, 0.45, 7.3, 0.15, 0.45, clay);
+
   }
   for (const i of [0, 3]) {
     const c = (i - (bays - 1) / 2) * bw;
     for (const y of [2.93, 3.95, 5.05, 6.15, 7.25]) {
-      vase(lib, c - 0.45, 0.45, y + 0.05, 0.15, 0.5, i ? china : clay);
-      lib.e(c + 0.35, 0.45, y + 0.3, 0.3, 0.3, 0.3, brass);
-      lib.c(c + 0.1, 0.5, y + 0.05, 0.14, 0.12, 0.2, china);
+      const kind=(Math.floor(y)+i)%4;
+      if(kind===0) bookStack(lib,c,.454,y);
+      else if(kind===1) {
+        lib.b(c,.44,y,.56,.097,.32,travertine);
+        lib.mesh(new THREE.TorusGeometry(.258,.056,8,32),bronze,c,.44,y+.407);
+      } else vase(lib,c,.433,y,.231,kind===2?.739:.535,kind===2?clay:china);
     }
     lib.b(c, 0.93, 2.95, bw - 0.12, 5.3, 0.02, glass);
     for (const u of [c - bw / 2 + 0.07, c + bw / 2 - 0.07]) lib.b(u, 0.93, 2.93, 0.04, 5.35, 0.04, brass);
@@ -1695,21 +1698,43 @@ export function furnish({
   for (const v of [0.25, 2.0]) desk.c(-2.45, v, 0, 0.045, 0.045, 2.45, brass);
   desk.b(-2.45, 1.1, 0.0, 0.07, 2.4, 1.9, walnut, 0, 0.02);
   // Desktop: monitor against the wall, lamp, books, framed photograph.
-  desk.c(0, 0.7, 2.62, 0.27, 0.31, 0.09, iron);
-  desk.b(0, 0.62, 2.7, 0.15, 0.4, 0.12, iron);
-  desk.b(0, 0.62, 3.0, 1.98, 1.09, 0.095, iron, 0, 0.045);
-  desk.b(0, 0.67, 3.06, 1.85, 0.97, 0.02, mat("#455352"));
-  desk.b(0, 1.55, 2.575, 1.1, 0.03, 0.4, mat("#222"));
+  // Leather inlay, slim display on an adjustable stand and a low-profile keyboard.
+  rounded(desk,0,.623,2.587,.728,.038,.482,iron,.018);
+  rounded(desk,0,.511,2.615,.123,.897,.109,nickel,.029);
+  rounded(desk,0,.629,3.061,2.359,1.358,.099,lampBlack,.041);
+  const wallpaper=document.createElement("canvas");
+  wallpaper.width=768; wallpaper.height=432;
+  const paint=wallpaper.getContext("2d");
+  const sky=paint.createLinearGradient(0,0,0,432);
+  sky.addColorStop(0,"#596677"); sky.addColorStop(.65,"#ecc5a0"); sky.addColorStop(1,"#eee3ce");
+  paint.fillStyle=sky; paint.fillRect(0,0,768,432);
+  paint.fillStyle="#ffe6b6"; paint.beginPath();paint.arc(536,173,41,0,2*pi);paint.fill();
+  for(const [i,col] of ["#958784","#655f65","#434756","#262f3a"].entries()){
+    paint.fillStyle=col;paint.beginPath();paint.moveTo(0,432);
+    for(let x=0;x<=768;x+=2) paint.lineTo(x,217+43*i+42*Math.sin(.006*x+2*i)+7*Math.cos(x*.048+i));
+    paint.lineTo(768,432);paint.fill();
+  }
+  const monitor=new THREE.CanvasTexture(wallpaper);
+  monitor.colorSpace=THREE.SRGBColorSpace;
+  desk.mesh(new THREE.PlaneGeometry(2.29,1.287),new THREE.MeshBasicMaterial({map:monitor}),0,.68,3.746);
+  rounded(desk,0,1.497,2.59,1.332,.044,.505,nickel,.019);
+  for(let row=0;row<5;row++) for(let i=0;i<14;i++){
+    if(row===4 && i>4 && i<10)continue;
+    const space=row===4&&i===4;
+    desk.b((i-6.5+(space?2.5:0))*.092,1.32+row*.089,2.634,space?.542:.081,.026,.079,iron);
+  }
+  desk.e(.956,1.538,2.633,.218,.124,.331,iron,-.15);
+  turned(desk,-1.309,1.413,2.589,[[0,0],[.116,0],[.147,.298],[.132,.298],[.101,.046],[0,.046]],china);
+  desk.c(-1.309,1.413,2.84,.131,.13,.008,walnut);
+  desk.mesh(new THREE.TorusGeometry(.077,.018,8,22),china,-1.472,1.413,2.748);
   desk.c(-2.0, 0.65, 2.58, 0.28, 0.3, 0.05, brass);
   desk.c(-2.0, 0.65, 2.63, 0.03, 0.03, 0.95, brass);
   const shade = desk.mesh(new THREE.CylinderGeometry(0.2, 0.34, 0.34, 28, 1, true), lampGlass, -2.0, 0.65, 3.35);
   shade.rotation.y = 0;
   desk.c(-2.0, 0.65, 3.66, 0.2, 0.2, 0.025, brass);
   light(...desk.p(-2.0, 0.9), 3.4, 5, "#ffe0b0");
-  bookStack(desk, 1.0, 0.8, 2.575);
+  bookStack(desk, 1.638, 0.786, 2.575);
   desk.c(2.2, 0.55, 2.575, 0.1, 0.1, 0.28, brass);
-  desk.b(-1.05, 0.85, 2.575, 0.5, 0.65, 0.04, walnut);
-  desk.b(-1.05, 0.87, 2.6, 0.42, 0.55, 0.012, cream);
   // Wall storage above the desk: two floating shelves and a fluted cabinet, lit from below.
   for (const y of [4.75, 5.95]) {
     desk.b(-0.75, 0.42, y, 3.2, 0.06, 0.8, oak, 0, 0.01);
@@ -1730,7 +1755,22 @@ export function furnish({
   desk.b(1.75, 0.55, 4.7, 1.7, 0.03, 0.9, glowStrip);
   light(...desk.p(1.75, 0.9), 4.5, 3, "#ffe0b0");
   desk.block(0, 1.07, 5.1, 2.1);
-  chair(desk, 0, 3.0, pi, leather);
+  const task=frame(...desk.p(0,3),pi/2);
+  task.block(0,0,1.54,1.43);
+  contact(task,0,0,.083,2.47,2.34);
+  task.c(0,0,.232,.066,.084,1.186,nickel);
+  for(let i=0;i<5;i++){
+    const a=i*2*pi/5,x=.796*Math.sin(a),z=.796*Math.cos(a);
+    task.l(0,0,.415,x,z,.271,.049,iron);
+    task.e(x,z,.184,.192,.232,.183,lampBlack);
+  }
+  upholstered(task,0,0,1.531,1.676,.364,1.575,leather);
+  rounded(task,0,-.699,1.453,1.608,1.972,.228,walnut,.107).rotateX(-.103);
+  for(let i=0;i<5;i++) upholstered(task,0,-.478-.039*i,1.858+i*.333,1.522,.357,.327,leather,-.097,i);
+  for(const sign of [-1,1]){
+    task.l(sign*.753,-.25,1.489,sign*.805,.042,2.177,.035,bronze);
+    rounded(task,sign*.799,.056,2.176,.15,.097,.922,leather,.046);
+  }
   rug(frame(688, 790, -pi / 2), 6.4, 4.6, navy);
   // Quiet gallery on the west wall, clear of the doors.
   const studyWest = frame(595.6, 750, pi / 2);
