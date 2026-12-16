@@ -406,6 +406,10 @@ function structure() {
       lanternWash(livingDeck,r.poly);
     }
     if (r.id==="masterBath") finish=floorMat("crema");
+    if(r.id==="living"){
+      finish=finish.clone();
+      finish.userData.livingStone=true;
+    }
     polygon(r.poly, 0.012, finish);
     if (!r.outdoor) {
       group = overhead;

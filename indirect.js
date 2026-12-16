@@ -1,3 +1,4 @@
+import {rooms,walls} from "./plan.js";
 import { bounceMap, daylight } from "./daylight.js";
 import * as T from "three";
 import { ceilings, SOFFIT, inset } from "./ceilings.js";
@@ -145,7 +146,27 @@ export function installRuns({ box, mat, rooms }) {
   field.value = texture;
   update();
 }
+// Horizontal slider on the north edge of the living room, in feet.
+const [[left,north],[right]]=rooms.find(r=>r.id==="living").poly;
+const opening=walls.find(([x,z,u,v,type])=>type==="slider" && z===north && v===north && x>=left && u<=right);
+const slider=opening && new T.Vector4((opening[0]+opening[2])/48, (opening[2]-opening[0])/48-.13, north/24, right/24-.14);
+const stoneReflection=`
+    // Soft image of the living slider on the polished stone. Intersect
+    // the reflected viewing ray with the fixed glazing plane in feet.
+    if (ledPosition.y < .025 && ledPosition.z > slider.z &&
+        ledPosition.x < slider.w && cameraPosition.z > ledPosition.z && cameraPosition.y < 10.) {
+      vec3 bounceRay = reflect(normalize(ledPosition-cameraPosition),ledNormal);
+      float path = (ledPosition.z-slider.z)/max(.001,-bounceRay.z);
+      vec2 hit = ledPosition.xy + bounceRay.xy*path;
+      float blur = .17 + .28*path*roughnessFactor;
+      vec2 edge = abs(hit-vec2(slider.x,4.04))-vec2(slider.y,3.94);
+      float pane = 1.-smoothstep(-blur,blur,max(edge.x,edge.y));
+      float fresnel = .035+.31*pow(1.-clamp(bounceRay.y,0.,1.),4.);
+      outgoingLight += skyTint * pane * fresnel * 1.7 * (1.-roughnessFactor);
+    }
+`;
 export function receiveIndirect(material) {
+  const stone=!!(slider && material.userData.livingStone);
   if (
     !material.isMeshStandardMaterial ||
     material === strip ||
@@ -155,6 +176,7 @@ export function receiveIndirect(material) {
     return;
   material.userData.indirect = true;
   material.onBeforeCompile = (shader) => {
+    if(stone) shader.uniforms.slider={value:slider};
     shader.uniforms.planBounce = bounceMap;
     shader.uniforms.skyTint = daylight;
     shader.uniforms.ledField = field;
@@ -166,7 +188,7 @@ export function receiveIndirect(material) {
         "#include <project_vertex>\n ledPosition = (modelMatrix * vec4(transformed, 1.)).xyz;",
       );
     shader.fragmentShader =
-      "varying vec3 ledPosition;\nuniform highp sampler3D ledField;\nuniform float ledPower; uniform sampler2D planBounce; uniform vec3 skyTint;\n" +
+      (stone ? "uniform vec4 slider;\n" : "") + "varying vec3 ledPosition;\nuniform highp sampler3D ledField;\nuniform float ledPower; uniform sampler2D planBounce; uniform vec3 skyTint;\n" +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
@@ -178,21 +200,9 @@ export function receiveIndirect(material) {
     float nearEdge = 1. - smoothstep(0.,1.6,min(ledPosition.y,9.55-ledPosition.y));
     outgoingLight += diffuseColor.rgb * (1.-metalnessFactor) * skyTint * bounce.r * (.34-.095*ledNormal.y);
     outgoingLight *= 1. - bounce.g * (.09+.47*nearEdge);
-    // Soft image of the living slider on the polished stone. Intersect
-    // the reflected viewing ray with the fixed glazing plane in feet.
-    if (ledPosition.y < .025 && ledPosition.z > 15. && ledPosition.z < 32. &&
-        ledPosition.x < 11.65 && cameraPosition.z > ledPosition.z && cameraPosition.y < 10.) {
-      vec3 bounceRay = reflect(normalize(ledPosition-cameraPosition),ledNormal);
-      float path = (ledPosition.z-15.)/max(.001,-bounceRay.z);
-      vec2 hit = ledPosition.xy + bounceRay.xy*path;
-      float blur = .17 + .28*path*roughnessFactor;
-      vec2 edge = abs(hit-vec2(7.125,4.04))-vec2(3.87,3.94);
-      float pane = 1.-smoothstep(-blur,blur,max(edge.x,edge.y));
-      float fresnel = .035+.31*pow(1.-clamp(bounceRay.y,0.,1.),4.);
-      outgoingLight += skyTint * pane * fresnel * 1.7 * (1.-roughnessFactor);
-    }
+    ${stone ? stoneReflection : ""}
     #include <opaque_fragment>`,
       );
   };
-  material.customProgramCacheKey = () => "residence-led-volume-v2";
+  material.customProgramCacheKey = () => stone ? "residence-stone-v3" : "residence-led-volume-v3";
 }
