@@ -13,10 +13,11 @@ export function collectMirrors(group, scene) {
     if (!obj.userData.mirrorFace) return;
     const mirror = new Reflector(obj.geometry.clone(), {
       textureWidth: 512, textureHeight: 512, multisample: 0,
-      clipBias: .002, color: 0x888480,
+      clipBias: .002, color: 0x808080,
     });
-    mirror.position.copy(obj.position);
-    mirror.quaternion.copy(obj.quaternion);
+    obj.getWorldPosition(mirror.position);
+    obj.getWorldQuaternion(mirror.quaternion);
+    obj.getWorldScale(mirror.scale);
     mirror.translateZ(.006);
     mirror.visible = false;
     mirror.geometry.computeBoundingSphere();
@@ -64,5 +65,10 @@ export function selectMirror(camera, enabled) {
       selected = mirror;
     }
   }
-  if (selected) selected.visible = true;
+  for (const mirror of mirrors) {
+    const size = mirror === selected ? 1024 : 512;
+    const target = mirror.getRenderTarget();
+    if(target.width !== size) target.setSize(size,size);
+    mirror.visible = mirror === selected;
+  }
 }

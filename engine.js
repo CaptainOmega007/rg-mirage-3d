@@ -564,7 +564,7 @@ export async function setup(canvas, progress) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  renderer.toneMapping = T.AgXToneMapping;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
   scene.add(shell, tall, overhead, grounds);
   const bake = new T.PMREMGenerator(renderer),
     studio = new RoomEnvironment();
@@ -776,10 +776,11 @@ export function mode(walk) {
   tall.visible = overhead.visible = walk;
   lighting(phase);
 }
+const coarsePointer = matchMedia("(pointer: coarse)");
 let qualityName = "Balanced",
   dynamic = 1;
 function pixelRatio() {
-  const touch = matchMedia("(pointer: coarse)").matches;
+  const touch = coarsePointer.matches;
   const cap = { Performance: 1, Balanced: touch ? 1.75 : 2, Ultra: 3 }[qualityName];
   return Math.max(0.6, Math.min(devicePixelRatio, cap) * dynamic);
 }
@@ -813,7 +814,7 @@ export function draw(w, h) {
     renderer.domElement.height !== Math.floor(h * renderer.getPixelRatio())
   )
     renderer.setSize(w, h, false);
-  selectMirror(camera,walking && qualityName !== "Performance" && renderer.extensions.has("EXT_color_buffer_float"));
+  selectMirror(camera,walking && (qualityName === "Ultra" || (qualityName === "Balanced" && !coarsePointer.matches)) && renderer.extensions.has("EXT_color_buffer_float"));
   renderer.render(scene, camera);
 }
 export function inside(x, z, poly) {
