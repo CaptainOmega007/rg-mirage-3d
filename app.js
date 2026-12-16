@@ -485,13 +485,14 @@ function enter(r) {
     return;
   }
   // Look back along the appliance wall from the open part of the aisle.
-  const viewRoom = r.id==="kitchen" ? {...r,view:[299,925],target:[192,836]} : r;
+  const viewRoom = r.id==="kitchen" ? {...r,view:[299,925],target:[192,836]} : r.id==="foyer" ? {...r,target:[145,440]} : r;
   const [x, z] = safePoint(viewRoom);
   camera.position.set(x / 24, eyeHeight(), z / 24);
   trail = [[x, z]];
   yaw = Math.atan2(x - viewRoom.target[0], z - viewRoom.target[1]);
   pitch =
     {
+      foyer: -0.08,
       kitchen: -0.24,
       masterBath: -0.31,
       commonBath: -0.54,
@@ -635,7 +636,7 @@ prefs.addEventListener("click", (e) => {
 const qualityNotes = {
   Performance: "Lowest resolution and shadows. Best for older phones.",
   Balanced: "High definition. Steps its resolution down by itself if frames slow.",
-  Ultra: "Native screen resolution and full-size shadows. Needs a strong GPU.",
+  Ultra: "Full-size shadows and live mirrors on supported phones. Needs a strong GPU.",
 };
 let chosenQuality = ["Performance", "Balanced", "Ultra"].includes(saved.q) ? saved.q : "Balanced";
 function setQuality(q, persist = true) {
