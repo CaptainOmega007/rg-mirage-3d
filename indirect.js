@@ -1,4 +1,4 @@
-import {rooms,walls} from "./plan.js";
+import { rooms, walls } from "./plan.js";
 import { bounceMap, daylight } from "./daylight.js";
 import * as T from "three";
 import { ceilings, SOFFIT, inset } from "./ceilings.js";
@@ -41,16 +41,12 @@ function update() {
   const level = { Daylight: 0.1, "Golden hour": 0.78, Night: 1.2 }[mood] * dim;
   power.value = level;
   if (strip) {
-    strip.color.setRGB(
-      0.18 + level * 0.59,
-      0.135 + level * 0.27,
-      0.085 + level * 0.11,
-    );
+    strip.color.setRGB(0.18 + level * 0.59, 0.135 + level * 0.27, 0.085 + level * 0.11);
     strip.emissive.setRGB(level * 2.4, level * 1.18, level * 0.44);
   }
 }
 export function indirectMood(name) {
-  daylight.value.set(name==="Night" ? 0x142641 : name==="Golden hour" ? 0xffb06a : 0xfff6e8);
+  daylight.value.set(name === "Night" ? 0x142641 : name === "Golden hour" ? 0xffb06a : 0xfff6e8);
   mood = name;
   update();
 }
@@ -83,7 +79,18 @@ export function installRuns({ box, mat, rooms }) {
         if (len < 44) return;
         const ux = (q[0] - p[0]) / len,
           uz = (q[1] - p[1]) / len;
-        slots.push([p[0] + ux * 5, p[1] + uz * 5, q[0] - ux * 5, q[1] - uz * 5, 9.12, 1, 3.4, 2.2, c.id, true]);
+        slots.push([
+          p[0] + ux * 5,
+          p[1] + uz * 5,
+          q[0] - ux * 5,
+          q[1] - uz * 5,
+          9.12,
+          1,
+          3.4,
+          2.2,
+          c.id,
+          true,
+        ]);
       });
     }
   for (const [xp, zp, up, vp, y, sign, range, strength, room, cove] of [...runs, ...slots]) {
@@ -113,12 +120,8 @@ export function installRuns({ box, mat, rooms }) {
         Math.min(Math.max(...rz) + 0.2, Math.max(z, v) + range),
       ],
     ];
-    const lo = bounds.map(([a], i) =>
-        Math.max(0, Math.floor((a * RES[i]) / SIZE[i])),
-      ),
-      hi = bounds.map(([, b], i) =>
-        Math.min(RES[i] - 1, Math.ceil((b * RES[i]) / SIZE[i])),
-      );
+    const lo = bounds.map(([a], i) => Math.max(0, Math.floor((a * RES[i]) / SIZE[i]))),
+      hi = bounds.map(([, b], i) => Math.min(RES[i] - 1, Math.ceil((b * RES[i]) / SIZE[i])));
     for (let k = lo[2]; k <= hi[2]; k++)
       for (let j = lo[1]; j <= hi[1]; j++)
         for (let i = lo[0]; i <= hi[0]; i++) {
@@ -133,9 +136,7 @@ export function installRuns({ box, mat, rooms }) {
           if (dist >= range || h < -0.36) continue;
           const roll = 1 - T.MathUtils.smoothstep(dist, range * 0.58, range),
             beam = T.MathUtils.clamp(0.36 + h / (0.35 + dist), 0, 1);
-          const amount =
-              (strength * roll * beam) /
-              (0.72 + 0.78 * dist + 0.31 * dist * dist),
+          const amount = (strength * roll * beam) / (0.72 + 0.78 * dist + 0.31 * dist * dist),
             byte = 4 * (i + nx * (j + k * ny)) + (sign > 0 ? 0 : 1);
           data[byte] = Math.min(255, data[byte] + Math.round(amount * 60));
         }
@@ -147,10 +148,20 @@ export function installRuns({ box, mat, rooms }) {
   update();
 }
 // Horizontal slider on the north edge of the living room, in feet.
-const [[left,north],[right]]=rooms.find(r=>r.id==="living").poly;
-const opening=walls.find(([x,z,u,v,type])=>type==="slider" && z===north && v===north && x>=left && u<=right);
-const slider=opening && new T.Vector4((opening[0]+opening[2])/48, (opening[2]-opening[0])/48-.13, north/24, right/24-.14);
-const stoneReflection=`
+const [[left, north], [right]] = rooms.find((r) => r.id === "living").poly;
+const opening = walls.find(
+  ([x, z, u, v, type]) =>
+    type === "slider" && z === north && v === north && x >= left && u <= right,
+);
+const slider =
+  opening &&
+  new T.Vector4(
+    (opening[0] + opening[2]) / 48,
+    (opening[2] - opening[0]) / 48 - 0.13,
+    north / 24,
+    right / 24 - 0.14,
+  );
+const stoneReflection = `
     // Soft image of the living slider on the polished stone. Intersect
     // the reflected viewing ray with the fixed glazing plane in feet.
     if (ledPosition.y < .025 && ledPosition.z > slider.z &&
@@ -166,7 +177,7 @@ const stoneReflection=`
     }
 `;
 export function receiveIndirect(material) {
-  const stone=!!(slider && material.userData.livingStone);
+  const stone = !!(slider && material.userData.livingStone);
   if (
     !material.isMeshStandardMaterial ||
     material === strip ||
@@ -176,7 +187,7 @@ export function receiveIndirect(material) {
     return;
   material.userData.indirect = true;
   material.onBeforeCompile = (shader) => {
-    if(stone) shader.uniforms.slider={value:slider};
+    if (stone) shader.uniforms.slider = { value: slider };
     shader.uniforms.planBounce = bounceMap;
     shader.uniforms.skyTint = daylight;
     shader.uniforms.ledField = field;
@@ -188,7 +199,8 @@ export function receiveIndirect(material) {
         "#include <project_vertex>\n ledPosition = (modelMatrix * vec4(transformed, 1.)).xyz;",
       );
     shader.fragmentShader =
-      (stone ? "uniform vec4 slider;\n" : "") + "varying vec3 ledPosition;\nuniform highp sampler3D ledField;\nuniform float ledPower; uniform sampler2D planBounce; uniform vec3 skyTint;\n" +
+      (stone ? "uniform vec4 slider;\n" : "") +
+      "varying vec3 ledPosition;\nuniform highp sampler3D ledField;\nuniform float ledPower; uniform sampler2D planBounce; uniform vec3 skyTint;\n" +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
@@ -204,5 +216,5 @@ export function receiveIndirect(material) {
     #include <opaque_fragment>`,
       );
   };
-  material.customProgramCacheKey = () => stone ? "residence-stone-v3" : "residence-led-volume-v3";
+  material.customProgramCacheKey = () => (stone ? "residence-stone-v3" : "residence-led-volume-v3");
 }

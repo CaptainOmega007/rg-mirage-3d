@@ -19,8 +19,7 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
     for (let col = 0; col < size; col++) {
       const a = (col * Math.PI * 2) / size,
         v = row / size;
-      const field =
-        19 * v + 1.5 * Math.sin(a + v * 7) + 0.42 * Math.sin(a * 3 - v * 12);
+      const field = 19 * v + 1.5 * Math.sin(a + v * 7) + 0.42 * Math.sin(a * 3 - v * 12);
       const vein = (0.5 + 0.5 * Math.sin(field)) ** 13;
       const cloud = 0.5 + 0.5 * Math.sin(field * 1.8 + 0.7 * Math.cos(a * 2));
       const i = 4 * (row * size + col);
@@ -63,25 +62,29 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
     return piece(new THREE.LatheGeometry(points, 40), material, x, z, y);
   }
   function hoop(x, z, y, radius, gauge, material, pitch = 0, yaw = 0) {
-    const ring = piece(
-      new THREE.TorusGeometry(radius, gauge, 8, 64),
-      material,
-      x,
-      z,
-      y,
-    );
+    const ring = piece(new THREE.TorusGeometry(radius, gauge, 8, 64), material, x, z, y);
     ring.rotation.set(pitch, yaw, 0, "YXZ");
     return ring;
   }
 
   // Rich, luxurious statement lighting: polished brass with blown-glass globes.
   const gold = new THREE.MeshStandardMaterial({ color: 0xe0b765, metalness: 1, roughness: 0.2 });
-  const goldDark = new THREE.MeshStandardMaterial({ color: 0xb98f43, metalness: 1, roughness: 0.3 });
+  const goldDark = new THREE.MeshStandardMaterial({
+    color: 0xb98f43,
+    metalness: 1,
+    roughness: 0.3,
+  });
   const orb = new THREE.MeshStandardMaterial({
-    color: 0xfff3dc, emissive: 0xffcf8a, emissiveIntensity: 1.5, roughness: 0.12,
+    color: 0xfff3dc,
+    emissive: 0xffcf8a,
+    emissiveIntensity: 1.5,
+    roughness: 0.12,
   });
   const orbSoft = new THREE.MeshStandardMaterial({
-    color: 0xfff0d6, emissive: 0xffc27a, emissiveIntensity: 0.9, roughness: 0.2,
+    color: 0xfff0d6,
+    emissive: 0xffc27a,
+    emissiveIntensity: 0.9,
+    roughness: 0.2,
   });
   const orbGeo = new THREE.SphereGeometry(0.5, 14, 10);
   function globe(x, z, y, r, material = orb) {
@@ -99,7 +102,16 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
           pz = z + Math.sin(a) * radius * 24;
         globe(px, pz, y + 0.04, 0.095, orb);
         if (i % 3 === 0)
-          beam(x + Math.cos(a) * 0.5 * 24, z + Math.sin(a) * 0.5 * 24, top - 0.07, px, pz, y, 0.008, gold);
+          beam(
+            x + Math.cos(a) * 0.5 * 24,
+            z + Math.sin(a) * 0.5 * 24,
+            top - 0.07,
+            px,
+            pz,
+            y,
+            0.008,
+            gold,
+          );
         // Slender glass tears hang beneath the lowest ring.
         if (y === tiers[tiers.length - 1][0]) {
           const tear = piece(orbGeo, orbSoft, px, pz, y - 0.34);
@@ -111,32 +123,69 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
   }
   function luxuryPendants() {
     // Three lathe-turned alabaster bells, each with a spun metal cap.
-    box(312,659,9.4,4.3,.095,.28,bronze,0,.04);
-    for (const i of [-1,0,1]) {
-      const x = 312+i*40, y = 5.76 + Math.abs(i)*.25;
-      cable(x,659,y+.56,9.4);
-      cyl(x,659,y+.39,.085,.085,.23,brushed);
-      turned([[.008,0],[.46,0],[.56,.024],[.585,.064],[.58,.125],
-        [.48,.224],[.29,.34],[.16,.379],[.01,.385]],calcite,x,659,y);
-      cyl(x,659,y+.38,.101,.17,.069,brushed);
-      cyl(x,659,y+.046,.59,.59,.022,brushed);
-      ell(x,659,y,.68,.142,.68,pearl);
+    box(312, 659, 9.4, 4.3, 0.095, 0.28, bronze, 0, 0.04);
+    for (const i of [-1, 0, 1]) {
+      const x = 312 + i * 40,
+        y = 5.76 + Math.abs(i) * 0.25;
+      cable(x, 659, y + 0.56, 9.4);
+      cyl(x, 659, y + 0.39, 0.085, 0.085, 0.23, brushed);
+      turned(
+        [
+          [0.008, 0],
+          [0.46, 0],
+          [0.56, 0.024],
+          [0.585, 0.064],
+          [0.58, 0.125],
+          [0.48, 0.224],
+          [0.29, 0.34],
+          [0.16, 0.379],
+          [0.01, 0.385],
+        ],
+        calcite,
+        x,
+        659,
+        y,
+      );
+      cyl(x, 659, y + 0.38, 0.101, 0.17, 0.069, brushed);
+      cyl(x, 659, y + 0.046, 0.59, 0.59, 0.022, brushed);
+      ell(x, 659, y, 0.68, 0.142, 0.68, pearl);
     }
-    light(312,659,5.47,23,"#ffdfb6");
+    light(312, 659, 5.47, 23, "#ffdfb6");
     // Primary bedroom: three-tier ring chandelier above the foot of the bed.
-    ringChandelier(694, 356, 9.4, [[8.15, 1.95, 14, 0.028], [7.65, 1.38, 10, 0.026], [7.2, 0.82, 6, 0.024]]);
+    ringChandelier(694, 356, 9.4, [
+      [8.15, 1.95, 14, 0.028],
+      [7.65, 1.38, 10, 0.026],
+      [7.2, 0.82, 6, 0.024],
+    ]);
     light(694, 356, 7.0, 20, "#ffe2b6");
     // Guest bedroom: smaller two-tier ring.
-    ringChandelier(937, 661, 9.4, [[8.2, 1.5, 12, 0.026], [7.6, 0.9, 7, 0.024]]);
+    ringChandelier(937, 661, 9.4, [
+      [8.2, 1.5, 12, 0.026],
+      [7.6, 0.9, 7, 0.024],
+    ]);
     light(937, 661, 7.2, 16, "#ffe3bb");
     // Shallow stepped alabaster lantern leaves the door sightline clear.
-    cyl(97,828,9.29,.44,.44,.207,bronze);
-    cyl(97,828,8.66,.042,.042,.66,brushed);
-    turned([[0,0],[.41,0],[.624,.074],[.726,.164],[.721,.316],
-      [.61,.41],[.342,.482],[0,.49]],calcite,97,828,8.205);
-    cyl(97,828,8.417,.735,.735,.032,brushed);
-    cyl(97,828,8.677,.141,.225,.118,bronze);
-    ell(97,828,8.213,.78,.074,.78,pearl);
+    cyl(97, 828, 9.29, 0.44, 0.44, 0.207, bronze);
+    cyl(97, 828, 8.66, 0.042, 0.042, 0.66, brushed);
+    turned(
+      [
+        [0, 0],
+        [0.41, 0],
+        [0.624, 0.074],
+        [0.726, 0.164],
+        [0.721, 0.316],
+        [0.61, 0.41],
+        [0.342, 0.482],
+        [0, 0.49],
+      ],
+      calcite,
+      97,
+      828,
+      8.205,
+    );
+    cyl(97, 828, 8.417, 0.735, 0.735, 0.032, brushed);
+    cyl(97, 828, 8.677, 0.141, 0.225, 0.118, bronze);
+    ell(97, 828, 8.213, 0.78, 0.074, 0.78, pearl);
     light(100, 828, 7.2, 12, "#ffe1b3");
   }
 
@@ -181,27 +230,29 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
   }
 
   // A single stem carries a branching bronze chandelier under the existing soffit.
-  cyl(146,492,9.18,.39,.36,.123,bronze);
-  cyl(146,492,7.97,.037,.037,1.23,brushed);
-  const opal=calcite.clone();
-  opal.emissiveIntensity=.72;
-  for(let i=0;i<8;i++){
-    const angle=i*Math.PI/4+.22;
-    const reach=i%2?1.16:1.91;
-    const x=146+24*reach*Math.cos(angle), z=492+27*reach*Math.sin(angle);
-    const y=i%2?7.54:7.98;
-    const joint=i%2?8.013:8.21;
-    const mx=146+(x-146)*.67, mz=492+(z-492)*.67;
-    beam(146,492,joint,mx,mz,joint,.027,brushed);
-    beam(mx,mz,joint,x,z,y+.12,.026,brushed);
-    ell(mx,mz,joint,.085,.085,.085,bronze);
-    cyl(x,z,y+.057,.073,.121,.12,brushed);
-    const shade=ell(x,z,y-.093,.836,.414,.658,opal);
-    shade.rotation.y=-angle;
+  cyl(146, 492, 9.18, 0.39, 0.36, 0.123, bronze);
+  cyl(146, 492, 7.97, 0.037, 0.037, 1.23, brushed);
+  const opal = calcite.clone();
+  opal.emissiveIntensity = 0.72;
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4 + 0.22;
+    const reach = i % 2 ? 1.16 : 1.91;
+    const x = 146 + 24 * reach * Math.cos(angle),
+      z = 492 + 27 * reach * Math.sin(angle);
+    const y = i % 2 ? 7.54 : 7.98;
+    const joint = i % 2 ? 8.013 : 8.21;
+    const mx = 146 + (x - 146) * 0.67,
+      mz = 492 + (z - 492) * 0.67;
+    beam(146, 492, joint, mx, mz, joint, 0.027, brushed);
+    beam(mx, mz, joint, x, z, y + 0.12, 0.026, brushed);
+    ell(mx, mz, joint, 0.085, 0.085, 0.085, bronze);
+    cyl(x, z, y + 0.057, 0.073, 0.121, 0.12, brushed);
+    const shade = ell(x, z, y - 0.093, 0.836, 0.414, 0.658, opal);
+    shade.rotation.y = -angle;
   }
-  cyl(146,492,7.85,.111,.073,.37,bronze);
-  ell(146,492,7.69,.622,.422,.622,opal);
-  light(146,492,7.4,24,"#ffeacb");
+  cyl(146, 492, 7.85, 0.111, 0.073, 0.37, bronze);
+  ell(146, 492, 7.69, 0.622, 0.422, 0.622, opal);
+  light(146, 492, 7.4, 24, "#ffeacb");
   luxuryPendants();
 
   splitAC(33, 493, Math.PI / 2); // opposite the TV wall, above the sofa
@@ -219,7 +270,7 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
   cyl(694, 356, 9.36, 4.03, 4.03, 0.14, plaster);
   cyl(694, 356, 9.31, 3.88, 3.88, 0.06, warm);
   cyl(694, 356, 9.19, 3.82, 3.82, 0.13, alabaster);
-  
+
   for (const z of [254, 422]) {
     cable(828, z, 6.51);
     cyl(828, z, 6.27, 0.095, 0.102, 0.24, brushed);
@@ -253,17 +304,21 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
   splitAC(748, 513, Math.PI);
 
   // Flattened silk lantern with a bentwood spine and fine bamboo ribs.
-  cable(424,382,8.325);
-  cyl(424,382,8.223,.119,.177,.142,oak);
-  const shadeProfile=[[0,0],[.338,0]];
-  for(let i=1;i<33;i++){
-    const t=i/33,r=.35+.963*Math.sin(Math.PI*t)**.67;
-    shadeProfile.push([r,t*.968]);
-    if(i%2===0) hoop(424,382,7.276+t*.968,r+.002,.009,oak,Math.PI/2);
+  cable(424, 382, 8.325);
+  cyl(424, 382, 8.223, 0.119, 0.177, 0.142, oak);
+  const shadeProfile = [
+    [0, 0],
+    [0.338, 0],
+  ];
+  for (let i = 1; i < 33; i++) {
+    const t = i / 33,
+      r = 0.35 + 0.963 * Math.sin(Math.PI * t) ** 0.67;
+    shadeProfile.push([r, t * 0.968]);
+    if (i % 2 === 0) hoop(424, 382, 7.276 + t * 0.968, r + 0.002, 0.009, oak, Math.PI / 2);
   }
-  shadeProfile.push([.343,.968],[0,.968]);
-  turned(shadeProfile,calcite,424,382,7.276);
-  cyl(424,382,7.249,.355,.351,.036,brushed);
+  shadeProfile.push([0.343, 0.968], [0, 0.968]);
+  turned(shadeProfile, calcite, 424, 382, 7.276);
+  cyl(424, 382, 7.249, 0.355, 0.351, 0.036, brushed);
   light(424, 382, 7.8, 18, "#ffe3b8");
   for (const z of [303, 463]) {
     cable(306, z, 6.36);
@@ -279,8 +334,7 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
       const t = rib / 12,
         r = 0.13 + 0.32 * Math.sin(Math.PI * t) ** 0.72;
       paper.push([r + 0.009, t * height - 0.005], [r, t * height + 0.005]);
-      if (rib % 2 === 0)
-        hoop(306, z, bottom + t * height, r, 0.01, oak, Math.PI / 2);
+      if (rib % 2 === 0) hoop(306, z, bottom + t * height, r, 0.01, oak, Math.PI / 2);
     }
     paper.push([0.13, height], [0, height]);
     turned(paper, pearl, 306, z, bottom);
@@ -297,7 +351,7 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
   box(933, 671, 9.3, 6.12, 0.2, 6.97, plaster, 0, 0.09);
   box(1027, 685, 9.27, 1.45, 0.23, 5.8, walnut, 0, 0.09);
   box(1008, 685, 9.35, 0.09, 0.025, 5.48, warm);
-  
+
   for (const x of [901, 1061]) {
     cable(x, 775, 6.42);
     cyl(x, 775, 6.16, 0.067, 0.067, 0.26, bronze);
@@ -406,14 +460,10 @@ export function curtains({ THREE, group, mat, beam }) {
         const t = row / rows;
         for (let col = 0; col <= steps; col++) {
           const u = col / steps;
-          const wave = Math.sin(u * 8 * Math.PI + .26*t + .095*Math.sin(9*t+u*4));
+          const wave = Math.sin(u * 8 * Math.PI + 0.26 * t + 0.095 * Math.sin(9 * t + u * 4));
           const v = (u - 0.5) * width * (0.87 + 0.13 * t);
           const w = wave * depth + t * t * 0.04;
-          vertices.push(
-            side ? w : v,
-            8.86 - 8.7 * t + 0.026 * t * wave,
-            side ? v : w,
-          );
+          vertices.push(side ? w : v, 8.86 - 8.7 * t + 0.026 * t * wave, side ? v : w);
           if (col < steps && row < rows) {
             const a = row * (steps + 1) + col,
               b = a + steps + 1;
@@ -422,10 +472,7 @@ export function curtains({ THREE, group, mat, beam }) {
         }
       }
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute(
-        "position",
-        new THREE.Float32BufferAttribute(vertices, 3),
-      );
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
       const uv = [];
       for (let r = 0; r <= rows; r++)
         for (let c = 0; c <= steps; c++) uv.push(c / steps, 1 - r / rows);
@@ -435,21 +482,19 @@ export function curtains({ THREE, group, mat, beam }) {
       const cloth = textile.clone();
       cloth.side = THREE.DoubleSide;
       if (inset) {
-        cloth.transparent=true;
-        cloth.opacity=.52;
-        cloth.depthWrite=false;
-        cloth.forceSinglePass=true;
+        cloth.transparent = true;
+        cloth.opacity = 0.52;
+        cloth.depthWrite = false;
+        cloth.forceSinglePass = true;
       }
-      for (const key of ["map","normalMap"]) if(cloth[key]) {
-        cloth[key]=cloth[key].clone();
-        cloth[key].repeat.set(width*.68,4.5);
-        cloth[key].needsUpdate=true;
-      }
+      for (const key of ["map", "normalMap"])
+        if (cloth[key]) {
+          cloth[key] = cloth[key].clone();
+          cloth[key].repeat.set(width * 0.68, 4.5);
+          cloth[key].needsUpdate = true;
+        }
       for (const sign of [-1, 1]) {
-        const [px, pz] = coordinate(
-          sign * (span / 2 - width / 2 - inset),
-          inset ? -0.08 : 0.03,
-        );
+        const [px, pz] = coordinate(sign * (span / 2 - width / 2 - inset), inset ? -0.08 : 0.03);
         const mesh = new THREE.Mesh(geo, cloth);
         mesh.position.set(px, 0, pz);
         mesh.receiveShadow = true;

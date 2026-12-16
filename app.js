@@ -29,8 +29,7 @@ const paths = {
   Walk: "M14 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4 M8 21l4-8-2-3-3 4 M13 8l3 5 4 1 M13 8l-3 4 5 4 2 5",
   Daylight:
     "M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2 M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
-  "Golden hour":
-    "M2 17h20 M5 20h14 M7 15a5 5 0 0 1 10 0 M12 3v3 M3 8l2 2 M21 8l-2 2",
+  "Golden hour": "M2 17h20 M5 20h14 M7 15a5 5 0 0 1 10 0 M12 3v3 M3 8l2 2 M21 8l-2 2",
   Night: "M20 16A9 9 0 0 1 9 4a9 9 0 1 0 11 12",
   settings:
     "M4 7h6m4 0h6M4 17h10m4 0h2 M14 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0 M18 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0",
@@ -171,7 +170,12 @@ function placePill(instant = false) {
   sw.style.setProperty("--x", x + "px");
   sw.style.setProperty("--w", active.offsetWidth + "px");
   if (instant) requestAnimationFrame(() => (pill.style.transition = ""));
-  else if (pillX !== null && pillX !== x && pill.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  else if (
+    pillX !== null &&
+    pillX !== x &&
+    pill.animate &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
     const far = Math.min(1, Math.abs(x - pillX) / 160);
     pill.animate(
       [
@@ -187,8 +191,15 @@ function placePill(instant = false) {
 }
 // Press feedback: the pebble swells slightly under the finger, like a drop of liquid.
 for (const b of document.querySelectorAll(".switch button"))
-  for (const [ev, on] of [["pointerdown", true], ["pointerup", false], ["pointerleave", false], ["pointercancel", false]])
-    b.addEventListener(ev, () => $(".switch").classList.toggle("pressing", on && b.classList.contains("active")));
+  for (const [ev, on] of [
+    ["pointerdown", true],
+    ["pointerup", false],
+    ["pointerleave", false],
+    ["pointercancel", false],
+  ])
+    b.addEventListener(ev, () =>
+      $(".switch").classList.toggle("pressing", on && b.classList.contains("active")),
+    );
 let miniNameShown = "";
 function setMiniName(name) {
   const el = $("#miniName");
@@ -207,7 +218,8 @@ function planSvg(kind) {
   const mini = kind === "mini",
     labelled = kind !== "mini",
     big = kind === "big",
-    nameSize = kind === "plan" ? (innerWidth < 720 ? 34 : 22) : kind === "big" && innerWidth < 720 ? 31 : 27,
+    nameSize =
+      kind === "plan" ? (innerWidth < 720 ? 34 : 22) : kind === "big" && innerWidth < 720 ? 31 : 27,
     phoneBig = kind === "big" && innerWidth < 720,
     short = {
       sageBal: "Sage balcony",
@@ -229,11 +241,7 @@ function planSvg(kind) {
           "<polygon " +
           (mini
             ? ""
-            : 'role="button" tabindex="0" aria-label="' +
-              r.name +
-              '" data-space="' +
-              r.id +
-              '" ') +
+            : 'role="button" tabindex="0" aria-label="' + r.name + '" data-space="' + r.id + '" ') +
           'data-id="' +
           r.id +
           '" points="' +
@@ -250,16 +258,33 @@ function planSvg(kind) {
     furniture = obstacles
       .map(
         ([a, b, c, d]) =>
-          '<rect x="' + a.toFixed(0) + '" y="' + b.toFixed(0) + '" width="' + (c - a).toFixed(0) + '" height="' + (d - b).toFixed(0) + '" rx="6" fill="#3b3024" fill-opacity=".13" pointer-events="none"/>',
+          '<rect x="' +
+          a.toFixed(0) +
+          '" y="' +
+          b.toFixed(0) +
+          '" width="' +
+          (c - a).toFixed(0) +
+          '" height="' +
+          (d - b).toFixed(0) +
+          '" rx="6" fill="#3b3024" fill-opacity=".13" pointer-events="none"/>',
       )
       .join(""),
     lines = walls
       .filter((w) => !["door", "slider"].includes(w[4]))
       .map(
         ([x, z, u, v, t]) =>
-          '<path d="M' + x + " " + z + " L" + u + " " + v + '" stroke="' +
+          '<path d="M' +
+          x +
+          " " +
+          z +
+          " L" +
+          u +
+          " " +
+          v +
+          '" stroke="' +
           (t === "rail" ? "#888c7e" : t === "window" ? "#7fa3a8" : "#4a443b") +
-          '" stroke-width="' + (t === "rail" ? 4 : t === "window" ? 5 : 8) +
+          '" stroke-width="' +
+          (t === "rail" ? 4 : t === "window" ? 5 : 8) +
           '" stroke-linecap="round" pointer-events="none"/>',
       )
       .join(""),
@@ -267,7 +292,15 @@ function planSvg(kind) {
       .filter((w) => w[4] === "door")
       .map(
         ([x, z, u, v]) =>
-          '<path d="M' + x + " " + z + " L" + u + " " + v + '" stroke="#b8934a" stroke-width="5" stroke-linecap="round" stroke-opacity=".8" pointer-events="none"/>',
+          '<path d="M' +
+          x +
+          " " +
+          z +
+          " L" +
+          u +
+          " " +
+          v +
+          '" stroke="#b8934a" stroke-width="5" stroke-linecap="round" stroke-opacity=".8" pointer-events="none"/>',
       )
       .join(""),
     names = labelled
@@ -280,10 +313,30 @@ function planSvg(kind) {
               name = short[r.id] || r.name,
               dim = !phoneBig && (big || kind === "plan") && !r.outdoor && r.id !== "powder";
             return (
-              '<g class="lbl" data-cx="' + x.toFixed(0) + '" data-cz="' + z.toFixed(0) + '" transform="translate(' + x + " " + z + ')" pointer-events="none">' +
-              '<text text-anchor="middle" y="' + (r.outdoor ? 0 : -2) + '" font-size="' + size + '" font-weight="600" fill="#26312a">' + name + "</text>" +
+              '<g class="lbl" data-cx="' +
+              x.toFixed(0) +
+              '" data-cz="' +
+              z.toFixed(0) +
+              '" transform="translate(' +
+              x +
+              " " +
+              z +
+              ')" pointer-events="none">' +
+              '<text text-anchor="middle" y="' +
+              (r.outdoor ? 0 : -2) +
+              '" font-size="' +
+              size +
+              '" font-weight="600" fill="#26312a">' +
+              name +
+              "</text>" +
               (dim
-                ? '<text text-anchor="middle" y="' + size * 0.95 + '" font-size="' + size * 0.72 + '" fill="#4b554c">' + r.dim + "</text>"
+                ? '<text text-anchor="middle" y="' +
+                  size * 0.95 +
+                  '" font-size="' +
+                  size * 0.72 +
+                  '" fill="#4b554c">' +
+                  r.dim +
+                  "</text>"
                 : "") +
               "</g>"
             );
@@ -293,14 +346,28 @@ function planSvg(kind) {
   const live =
     kind === "plan"
       ? ""
-      : '<defs><radialGradient id="cf-' + kind + '" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="340"><stop offset="0" stop-color="#2f7d5f" stop-opacity=".85"/><stop offset="1" stop-color="#2f7d5f" stop-opacity="0"/></radialGradient></defs>' +
+      : '<defs><radialGradient id="cf-' +
+        kind +
+        '" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="340"><stop offset="0" stop-color="#2f7d5f" stop-opacity=".85"/><stop offset="1" stop-color="#2f7d5f" stop-opacity="0"/></radialGradient></defs>' +
         '<polyline class="trail" fill="none" stroke="#2f7d5f" stroke-opacity=".38" stroke-width="7" stroke-dasharray="2 16" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>' +
-        '<path class="cone" fill="url(#cf-' + kind + ')" pointer-events="none"/><path class="coneEdge" fill="none" stroke="#2f7d5f" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" pointer-events="none"/>' +
+        '<path class="cone" fill="url(#cf-' +
+        kind +
+        ')" pointer-events="none"/><path class="coneEdge" fill="none" stroke="#2f7d5f" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" pointer-events="none"/>' +
         '<circle class="halo" r="54" fill="#2f7d5f" fill-opacity=".2" pointer-events="none"/>' +
         '<circle class="you" r="30" fill="#1d503e" stroke="#fff" stroke-width="13" pointer-events="none"/>';
   return (
-    '<svg viewBox="' + (kind === "plan" ? "-56 -100 1305 1330" : MAP_BOX) + '" data-kind="' + kind + '" aria-label="Apartment floor plan"><g class="world">' +
-    polys + furniture + lines + doors + names + live + "</g></svg>"
+    '<svg viewBox="' +
+    (kind === "plan" ? "-56 -100 1305 1330" : MAP_BOX) +
+    '" data-kind="' +
+    kind +
+    '" aria-label="Apartment floor plan"><g class="world">' +
+    polys +
+    furniture +
+    lines +
+    doors +
+    names +
+    live +
+    "</g></svg>"
   );
 }
 let trail = [];
@@ -321,10 +388,22 @@ function paintMap(svg) {
     const a = heading - half + (2 * half * i) / 16;
     edge.push((px + Math.cos(a) * r).toFixed(1) + " " + (pz + Math.sin(a) * r).toFixed(1));
   }
-  el("cone").setAttribute("d", "M" + px.toFixed(1) + " " + pz.toFixed(1) + " L" + edge.join(" L") + " Z");
-  el("coneEdge").setAttribute("d", "M" + edge[0] + " L" + px.toFixed(1) + " " + pz.toFixed(1) + " L" + edge[16]);
+  el("cone").setAttribute(
+    "d",
+    "M" + px.toFixed(1) + " " + pz.toFixed(1) + " L" + edge.join(" L") + " Z",
+  );
+  el("coneEdge").setAttribute(
+    "d",
+    "M" + edge[0] + " L" + px.toFixed(1) + " " + pz.toFixed(1) + " L" + edge[16],
+  );
   const g = svg.querySelector("radialGradient");
-  for (const [k, v] of [["cx", px], ["cy", pz], ["fx", px], ["fy", pz]]) g.setAttribute(k, v);
+  for (const [k, v] of [
+    ["cx", px],
+    ["cy", pz],
+    ["fx", px],
+    ["fy", pz],
+  ])
+    g.setAttribute(k, v);
   for (const c of ["you", "halo"]) {
     el(c).setAttribute("cx", px);
     el(c).setAttribute("cy", pz);
@@ -335,15 +414,32 @@ function paintMap(svg) {
     // Heading-up: the dot sits low in the frame so there is more map ahead of you.
     const rot = ((-Math.PI / 2 - heading) * 180) / Math.PI,
       k = 2.1;
-    w.setAttribute("transform", "translate(595 " + (10 + 1100 * 0.64) + ") scale(" + k + ") rotate(" + rot.toFixed(2) + ") translate(" + -px.toFixed(1) + " " + -pz.toFixed(1) + ")");
+    w.setAttribute(
+      "transform",
+      "translate(595 " +
+        (10 + 1100 * 0.64) +
+        ") scale(" +
+        k +
+        ") rotate(" +
+        rot.toFixed(2) +
+        ") translate(" +
+        -px.toFixed(1) +
+        " " +
+        -pz.toFixed(1) +
+        ")",
+    );
     svg.classList.add("follow");
     for (const l of svg.querySelectorAll(".lbl")) {
-      l.setAttribute("transform", "translate(" + l.dataset.cx + " " + l.dataset.cz + ") rotate(" + (-rot).toFixed(2) + ")");
+      l.setAttribute(
+        "transform",
+        "translate(" + l.dataset.cx + " " + l.dataset.cz + ") rotate(" + (-rot).toFixed(2) + ")",
+      );
     }
   } else if (w.hasAttribute("transform")) {
     w.removeAttribute("transform");
     svg.classList.remove("follow");
-    for (const l of svg.querySelectorAll(".lbl")) l.setAttribute("transform", "translate(" + l.dataset.cx + " " + l.dataset.cz + ")");
+    for (const l of svg.querySelectorAll(".lbl"))
+      l.setAttribute("transform", "translate(" + l.dataset.cx + " " + l.dataset.cz + ")");
   }
 }
 function highlight(svg) {
@@ -443,14 +539,20 @@ function roomInfo() {
     : view === "Plan"
       ? "Select a space to explore"
       : "Three bedrooms, a study and open-air terraces";
-  const kick = walk ? "INSIDE THE RESIDENCE" : view === "Plan" ? "ARCHITECTURAL PLAN" : "APARTMENT OVERVIEW";
+  const kick = walk
+    ? "INSIDE THE RESIDENCE"
+    : view === "Plan"
+      ? "ARCHITECTURAL PLAN"
+      : "APARTMENT OVERVIEW";
   if ($("#title").textContent !== t || $("#kicker").textContent !== kick) {
     $("#title").textContent = t;
     $("#sub").textContent = sub;
     $("#kicker").textContent = kick;
     if (ready) titleSwap();
   }
-  all("[data-room]").forEach((b) => b.classList.toggle("active", walk && b.dataset.room === room.id));
+  all("[data-room]").forEach((b) =>
+    b.classList.toggle("active", walk && b.dataset.room === room.id),
+  );
   if (walk) {
     if (!miniSvg || !miniSvg.isConnected) buildMini();
     highlight(miniSvg);
@@ -485,7 +587,12 @@ function enter(r) {
     return;
   }
   // Look back along the appliance wall from the open part of the aisle.
-  const viewRoom = r.id==="kitchen" ? {...r,view:[299,925],target:[192,836]} : r.id==="foyer" ? {...r,target:[145,440]} : r;
+  const viewRoom =
+    r.id === "kitchen"
+      ? { ...r, view: [299, 925], target: [192, 836] }
+      : r.id === "foyer"
+        ? { ...r, target: [145, 440] }
+        : r;
   const [x, z] = safePoint(viewRoom);
   camera.position.set(x / 24, eyeHeight(), z / 24);
   trail = [[x, z]];
@@ -517,7 +624,8 @@ function coach(text) {
 }
 function showHint(text, fade) {
   const h = $("#hint");
-  if (matchMedia("(max-width: 720px), (max-height: 520px) and (orientation: landscape)").matches) coach(text);
+  if (matchMedia("(max-width: 720px), (max-height: 520px) and (orientation: landscape)").matches)
+    coach(text);
   h.textContent = text;
   h.classList.remove("fade");
   clearTimeout(hintTimer);
@@ -694,7 +802,9 @@ $("#save").onclick = () => {
   const a = document.createElement("a");
   if (view === "Plan") {
     a.href = URL.createObjectURL(
-      new Blob([$("#map").innerHTML.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ')], { type: "image/svg+xml" }),
+      new Blob([$("#map").innerHTML.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ')], {
+        type: "image/svg+xml",
+      }),
     );
     a.download = "residence-plan.svg";
   } else {
@@ -818,7 +928,18 @@ window.onkeydown = (e) => {
   }
   if (view !== "Walk" || bigOpen) return;
   if (
-    ["KeyW", "KeyS", "KeyA", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"].includes(e.code)
+    [
+      "KeyW",
+      "KeyS",
+      "KeyA",
+      "KeyD",
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+      "ShiftLeft",
+      "ShiftRight",
+    ].includes(e.code)
   ) {
     e.preventDefault();
     keys.add(e.code);
@@ -878,7 +999,11 @@ function frame(now) {
       Number(keys.has("KeyW") || keys.has("ArrowUp"));
   if (view === "Walk" && (x || z)) {
     const sprint =
-        keys.has("ShiftLeft") || keys.has("ShiftRight") ? 1.9 : Math.hypot(joyX, joyY) > 0.95 ? 1.6 : 1,
+        keys.has("ShiftLeft") || keys.has("ShiftRight")
+          ? 1.9
+          : Math.hypot(joyX, joyY) > 0.95
+            ? 1.6
+            : 1,
       f = (dt * 4.4 * sprint) / Math.max(1, Math.hypot(x, z)),
       dx = (x * Math.cos(yaw) + z * Math.sin(yaw)) * f,
       dz = (-x * Math.sin(yaw) + z * Math.cos(yaw)) * f,

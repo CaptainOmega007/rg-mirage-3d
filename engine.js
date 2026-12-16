@@ -1,7 +1,7 @@
+import * as T from "three";
 import { bakeDaylight } from "./daylight.js";
 import { collectMirrors, selectMirror } from "./reflections.js";
 import { salonFloor, lanternWash } from "./details.js";
-import * as T from "three";
 import { marbleFloor, parquetFloor } from "./floors.js";
 import { installRuns, receiveIndirect, indirectMood } from "./indirect.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -100,13 +100,11 @@ function contactShadows() {
   for (let y = 0; y < 96; y++)
     for (let x = 0; x < 96; x++) {
       const i = 4 * (y * 96 + x),
-        edge = Math.pow(((x-47.5)/47.5)**6 + ((y-47.5)/47.5)**6,1/6);
+        edge = Math.pow(((x - 47.5) / 47.5) ** 6 + ((y - 47.5) / 47.5) ** 6, 1 / 6);
       image.data[i] = 57;
       image.data[i + 1] = 43;
       image.data[i + 2] = 33;
-      image.data[i + 3] = Math.round(
-        89 * (1 - T.MathUtils.smoothstep(edge, 0.42, 1)),
-      );
+      image.data[i + 3] = Math.round(89 * (1 - T.MathUtils.smoothstep(edge, 0.42, 1)));
     }
   ctx.putImageData(image, 0, 0);
   const m = new T.MeshBasicMaterial({
@@ -138,31 +136,19 @@ function surface(finish) {
   const ctx = canvas.getContext("2d"),
     img = ctx.createImageData(256, 256);
   let seed = 27;
-  const rnd = () =>
-    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   for (let z = 0; z < 256; z++)
     for (let x = 0; x < 256; x++) {
       let v = 245 - rnd() * 6;
       if (["oak", "walnut", "plank"].includes(finish)) {
         const a = x + 2 * Math.sin(z * 0.025 + x * 0.08) + Math.sin(z * 0.063);
         v =
-          233 +
-          8 * Math.sin(a * 1.3) +
-          6 * Math.sin(a * 0.24) +
-          5 * Math.sin(a * 2.8) +
-          rnd() * 5;
-        if (
-          finish === "plank" &&
-          (x % 32 === 0 || (z + (Math.floor(x / 32) % 3) * 37) % 128 === 0)
-        )
+          233 + 8 * Math.sin(a * 1.3) + 6 * Math.sin(a * 0.24) + 5 * Math.sin(a * 2.8) + rnd() * 5;
+        if (finish === "plank" && (x % 32 === 0 || (z + (Math.floor(x / 32) % 3) * 37) % 128 === 0))
           v -= 34;
       }
       if (finish === "linen")
-        v =
-          233 +
-          9 * Math.cos(x * Math.PI) +
-          7 * Math.cos(z * Math.PI) +
-          rnd() * 6;
+        v = 233 + 9 * Math.cos(x * Math.PI) + 7 * Math.cos(z * Math.PI) + rnd() * 6;
       if (["stone", "tile", "deck"].includes(finish)) {
         v = 243 + 3 * Math.sin(x * 0.12 + Math.sin(z * 0.067) * 4) + rnd() * 6;
         if (finish === "tile" && (x < 2 || z < 2)) v -= 22;
@@ -188,11 +174,7 @@ function mat(color, finish = "paint") {
     roughness: finish === "metal" ? 0.32 : finish === "ceramic" ? 0.28 : 0.81,
     metalness: finish === "metal" ? 0.72 : 0,
   });
-  if (
-    ["oak", "walnut", "stone", "tile", "deck", "plank", "linen"].includes(
-      finish,
-    )
-  ) {
+  if (["oak", "walnut", "stone", "tile", "deck", "plank", "linen"].includes(finish)) {
     m.map = surface(finish);
     m.bumpMap = m.map;
     m.bumpScale = finish === "linen" ? 0.012 : 0.019;
@@ -211,11 +193,14 @@ function mat(color, finish = "paint") {
     m.depthWrite = false;
     m.roughness = 0.085;
     m.envMapIntensity = 1.7;
-    m.onBeforeCompile = shader => {
-      shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+    m.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
         float facing = abs(dot(normal, normalize(vViewPosition)));
         diffuseColor.a += 0.49 * pow(1.0-clamp(facing,0.,1.), 4.);
-        #include <opaque_fragment>`);
+        #include <opaque_fragment>`,
+      );
     };
     m.side = T.DoubleSide;
   }
@@ -237,10 +222,7 @@ function box(x, z, y, w, h, d, m, r = 0, round = 0) {
   if (round) {
     const rad = Math.min(round, w * 0.48, h * 0.48, d * 0.48);
     a = mesh(
-      cached(
-        ["r", w, h, d, rad].join(","),
-        () => new RoundedBoxGeometry(w, h, d, 2, rad),
-      ),
+      cached(["r", w, h, d, rad].join(","), () => new RoundedBoxGeometry(w, h, d, 2, rad)),
       m,
       x,
       z,
@@ -287,43 +269,39 @@ function cyl(x, z, y, rt, rb, h, m) {
 }
 function beam(x1, z1, y1, x2, z2, y2, r, m) {
   const v = new T.Vector3((x2 - x1) / S, y2 - y1, (z2 - z1) / S);
-  const a = cyl(
-    (x1 + x2) / 2,
-    (z1 + z2) / 2,
-    (y1 + y2) / 2 - v.length() / 2,
-    r,
-    r,
-    v.length(),
-    m,
-  );
+  const a = cyl((x1 + x2) / 2, (z1 + z2) / 2, (y1 + y2) / 2 - v.length() / 2, r, r, v.length(), m);
   a.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize());
   return a;
 }
 function obstacle(x, z, w, d) {
-  obstacles.push([
-    x - (w * S) / 2,
-    z - (d * S) / 2,
-    x + (w * S) / 2,
-    z + (d * S) / 2,
-  ]);
+  obstacles.push([x - (w * S) / 2, z - (d * S) / 2, x + (w * S) / 2, z + (d * S) / 2]);
 }
 function light(x, z, y, intensity, color) {
   lamps.push({ pos: new T.Vector3(x / S, y, z / S), intensity, color });
 }
 const posterPhotos = {};
 function api() {
-  return { THREE: T, group, box, ell, cyl, beam, mat, light, rooms, obstacle, posters: posterPhotos };
+  return {
+    THREE: T,
+    group,
+    box,
+    ell,
+    cyl,
+    beam,
+    mat,
+    light,
+    rooms,
+    obstacle,
+    posters: posterPhotos,
+  };
 }
 function polygon(poly, y, m, flip = false) {
   const sh = new T.Shape();
-  poly.forEach(([x, z], i) =>
-    i ? sh.lineTo(x / S, -z / S) : sh.moveTo(x / S, -z / S),
-  );
+  poly.forEach(([x, z], i) => (i ? sh.lineTo(x / S, -z / S) : sh.moveTo(x / S, -z / S)));
   sh.closePath();
   const geo = new T.ShapeGeometry(sh);
   const uv = geo.attributes.uv;
-  for (let i = 0; i < uv.count; i++)
-    uv.setXY(i, uv.getX(i) / 5, uv.getY(i) / 5);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 5, uv.getY(i) / 5);
   geo.rotateX(-Math.PI / 2);
   if (flip) m.side = T.DoubleSide;
   mesh(geo, m, 0, 0, y);
@@ -360,14 +338,10 @@ function polish(m, roughness) {
 // A flat ring between two nested outlines, used for floor inlays.
 function ring(outer, inner, y, m) {
   const sh = new T.Shape();
-  outer.forEach(([x, z], i) =>
-    i ? sh.lineTo(x / S, -z / S) : sh.moveTo(x / S, -z / S),
-  );
+  outer.forEach(([x, z], i) => (i ? sh.lineTo(x / S, -z / S) : sh.moveTo(x / S, -z / S)));
   sh.closePath();
   const hole = new T.Path();
-  inner.forEach(([x, z], i) =>
-    i ? hole.lineTo(x / S, -z / S) : hole.moveTo(x / S, -z / S),
-  );
+  inner.forEach(([x, z], i) => (i ? hole.lineTo(x / S, -z / S) : hole.moveTo(x / S, -z / S)));
   hole.closePath();
   sh.holes.push(hole);
   const geo = new T.ShapeGeometry(sh);
@@ -389,26 +363,31 @@ function structure() {
       : r.id === "study"
         ? mat("#cdbda1", "stone")
         : ["master", "sage", "guest"].includes(r.id)
-        ? mat("#8a6240", "plank")
-        : ["masterBath", "guestBath", "powder", "commonBath"].includes(r.id)
-          ? mat("#56655e", "stone")
-          : mat("#e3d6bf", "stone");
-    const kind = r.id === "study" ? "crema"
-      : r.id === "master" || r.id === "guest" ? "walnut"
-      : r.id === "sage" ? "oak"
-      : ["masterBath", "guestBath", "powder", "commonBath"].includes(r.id) ? "green"
-      : "ivory";
+          ? mat("#8a6240", "plank")
+          : ["masterBath", "guestBath", "powder", "commonBath"].includes(r.id)
+            ? mat("#56655e", "stone")
+            : mat("#e3d6bf", "stone");
+    const kind =
+      r.id === "study"
+        ? "crema"
+        : r.id === "master" || r.id === "guest"
+          ? "walnut"
+          : r.id === "sage"
+            ? "oak"
+            : ["masterBath", "guestBath", "powder", "commonBath"].includes(r.id)
+              ? "green"
+              : "ivory";
     let finish = r.outdoor ? f : floorMat(kind);
     if (r.id === "living" || r.id === "livingBal")
       finish = salonFloor(finish, r.outdoor, mat("#ac815c", "plank"));
     if (r.id === "livingBal") {
       livingDeck = finish;
-      lanternWash(livingDeck,r.poly);
+      lanternWash(livingDeck, r.poly);
     }
-    if (r.id==="masterBath") finish=floorMat("crema");
-    if(r.id==="living"){
-      finish=finish.clone();
-      finish.userData.livingStone=true;
+    if (r.id === "masterBath") finish = floorMat("crema");
+    if (r.id === "living") {
+      finish = finish.clone();
+      finish.userData.livingStone = true;
     }
     polygon(r.poly, 0.012, finish);
     if (!r.outdoor) {
@@ -430,7 +409,16 @@ function structure() {
         dz = (q[1] - p[1]) / S,
         l = Math.hypot(dx, dz);
       if (l < 0.5) return;
-      box((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, SOFFIT, l, SLAB - SOFFIT, 0.04, fascia, -Math.atan2(dz, dx));
+      box(
+        (p[0] + q[0]) / 2,
+        (p[1] + q[1]) / 2,
+        SOFFIT,
+        l,
+        SLAB - SOFFIT,
+        0.04,
+        fascia,
+        -Math.atan2(dz, dx),
+      );
     });
   }
   for (const [x, z, u, v, type] of walls) {
@@ -481,16 +469,7 @@ function structure() {
         rot,
       );
       for (const t of [0, half, 1])
-        box(
-          x + (u - x) * t,
-          z + (v - z) * t,
-          base,
-          0.095,
-          8.05 - base,
-          0.14,
-          bronze,
-          rot,
-        );
+        box(x + (u - x) * t, z + (v - z) * t, base, 0.095, 8.05 - base, 0.14, bronze, rot);
     }
     if (type === "door") {
       group = tall;
@@ -507,26 +486,16 @@ function structure() {
   // The oak entry door is built closed in furniture.js.
   group = shell;
   for (const [x, z, u, v] of shafts)
-    box(
-      (x + u) / 2,
-      (z + v) / 2,
-      -0.08,
-      (u - x) / S,
-      0.11,
-      (v - z) / S,
-      mat("#a69883", "stone"),
-    );
+    box((x + u) / 2, (z + v) / 2, -0.08, (u - x) / S, 0.11, (v - z) / S, mat("#a69883", "stone"));
 }
-const optionalMeshes=[];
+const optionalMeshes = [];
 function batch(g) {
   g.updateMatrixWorld(true);
   const table = new Map();
   g.traverse((obj) => {
     if (!obj.isMesh) return;
     const ms = Array.isArray(obj.material) ? obj.material : [obj.material];
-    const raw = obj.geometry.index
-      ? obj.geometry.toNonIndexed()
-      : obj.geometry.clone();
+    const raw = obj.geometry.index ? obj.geometry.toNonIndexed() : obj.geometry.clone();
     raw.applyMatrix4(obj.matrixWorld);
     for (const key of Object.keys(raw.attributes))
       if (!["position", "normal", "uv"].includes(key)) raw.deleteAttribute(key);
@@ -534,10 +503,7 @@ function batch(g) {
     if (!raw.attributes.uv)
       raw.setAttribute(
         "uv",
-        new T.BufferAttribute(
-          new Float32Array(raw.attributes.position.count * 2),
-          2,
-        ),
+        new T.BufferAttribute(new Float32Array(raw.attributes.position.count * 2), 2),
       );
     if (ms.length > 1) {
       raw.dispose();
@@ -554,7 +520,7 @@ function batch(g) {
     if (!geo) continue;
     receiveIndirect(m);
     const a = new T.Mesh(geo, m);
-    if(m.userData.extraDetail) optionalMeshes.push(a);
+    if (m.userData.extraDetail) optionalMeshes.push(a);
     a.castShadow = !m.transparent;
     a.receiveShadow = true;
     g.add(a);
@@ -598,7 +564,7 @@ export async function setup(canvas, progress) {
   group = tall;
   installRuns(api());
   bakeDaylight();
-  collectMirrors(shell,scene);
+  collectMirrors(shell, scene);
   batch(shell);
   await step(84, "Preparing cutaway");
   batch(tall);
@@ -642,7 +608,8 @@ export async function setup(canvas, progress) {
 export function lighting(value) {
   phase = value;
   indirectMood(value);
-  if (livingDeck) livingDeck.emissiveIntensity = value === "Night" ? .83 : value === "Golden hour" ? .32 : .06;
+  if (livingDeck)
+    livingDeck.emissiveIntensity = value === "Night" ? 0.83 : value === "Golden hour" ? 0.32 : 0.06;
   if (!sun) return;
   const settings = {
     Daylight: ["#e8e6df", "#ffedcf", 3.1, 0.82, 0.4, -16, 58, -11],
@@ -652,25 +619,13 @@ export function lighting(value) {
   const [bg, col, power, ambient, refl, x, y, z] = settings;
   scene.background = walking ? panorama : new T.Color(bg);
   scene.backgroundBlurriness = walking ? 0.035 : 0;
-  scene.backgroundIntensity =
-    phase === "Night" ? 0.032 : phase === "Golden hour" ? 0.37 : 0.78;
+  scene.backgroundIntensity = phase === "Night" ? 0.032 : phase === "Golden hour" ? 0.37 : 0.78;
   scene.backgroundRotation.y = 1.35;
   ground.visible = !walking;
-  renderer.toneMappingExposure =
-    phase === "Night" ? 0.82 : phase === "Golden hour" ? 0.9 : 0.94;
-  sky.color.set(
-    phase === "Night"
-      ? "#b8c5de"
-      : phase === "Golden hour"
-        ? "#ffcdac"
-        : "#f1f5ff",
-  );
+  renderer.toneMappingExposure = phase === "Night" ? 0.82 : phase === "Golden hour" ? 0.9 : 0.94;
+  sky.color.set(phase === "Night" ? "#b8c5de" : phase === "Golden hour" ? "#ffcdac" : "#f1f5ff");
   sky.groundColor.set(
-    phase === "Night"
-      ? "#775d49"
-      : phase === "Golden hour"
-        ? "#b6825e"
-        : "#c6b197",
+    phase === "Night" ? "#775d49" : phase === "Golden hour" ? "#b6825e" : "#c6b197",
   );
   ground.material.color.set(bg);
   sun.color.set(col);
@@ -708,7 +663,12 @@ function edgeDistance(x, z, poly) {
   return best;
 }
 const area = (poly) =>
-  Math.abs(poly.reduce((s, [x, z], i) => s + x * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * z, 0)) / 2;
+  Math.abs(
+    poly.reduce(
+      (s, [x, z], i) => s + x * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * z,
+      0,
+    ),
+  ) / 2;
 const smooth = (t) => t * t * (3 - 2 * t);
 // Choose the lamps that get a real light: the biggest indoor rooms first, one lamp each, and a
 // second, far-apart lamp in the largest rooms. Runs once, before the first frame.
@@ -727,7 +687,9 @@ function placeLights() {
     const first = ls.slice().sort((p, q) => (q.intensity || 0) - (p.intensity || 0))[0];
     picks.push([r.id, first]);
     if (a > 150000 && ls.length > 1) {
-      const far = ls.slice().sort((p, q) => q.pos.distanceTo(first.pos) - p.pos.distanceTo(first.pos))[0];
+      const far = ls
+        .slice()
+        .sort((p, q) => q.pos.distanceTo(first.pos) - p.pos.distanceTo(first.pos))[0];
       if (far !== first) picks.push([r.id, far]);
     }
   }
@@ -739,7 +701,12 @@ function placeLights() {
     // Every room light is a warm white (about 2700K). It leans further toward amber as it dims.
     const tint = new T.Color(lamp.color || 0xffdfb8).lerp(new T.Color(0xffc890), 0.45);
     pool[i].color.copy(tint);
-    fixedLights.push({ light: pool[i], room, tint, scale: Math.min(1.7, Math.max(0.55, (lamp.intensity || 14) / 14)) });
+    fixedLights.push({
+      light: pool[i],
+      room,
+      tint,
+      scale: Math.min(1.7, Math.max(0.55, (lamp.intensity || 14) / 14)),
+    });
   });
 }
 export function updateLights(dt = 0) {
@@ -748,7 +715,8 @@ export function updateLights(dt = 0) {
   const px = camera.position.x * S,
     pz = camera.position.z * S;
   // A jump (choosing a room from the directory) settles at once instead of fading across the home.
-  const snap = !walking || !lastLightPos || Math.hypot(px - lastLightPos[0], pz - lastLightPos[1]) > 8 * S;
+  const snap =
+    !walking || !lastLightPos || Math.hypot(px - lastLightPos[0], pz - lastLightPos[1]) > 8 * S;
   lastLightPos = walking ? [px, pz] : null;
   let busy = false;
   for (const r of rooms) {
@@ -793,7 +761,7 @@ function pixelRatio() {
 export function quality(name) {
   if (!renderer) return;
   qualityName = name;
-  for(const mesh of optionalMeshes) mesh.visible = name !== "Performance";
+  for (const mesh of optionalMeshes) mesh.visible = name !== "Performance";
   renderer.setPixelRatio(pixelRatio());
   let n = { Performance: 1024, Balanced: 2048, Ultra: 4096 }[name];
   sun.shadow.mapSize.set(n, n);
@@ -821,7 +789,12 @@ export function draw(w, h) {
     renderer.domElement.height !== Math.floor(h * renderer.getPixelRatio())
   )
     renderer.setSize(w, h, false);
-  selectMirror(camera,walking && (qualityName === "Ultra" || (qualityName === "Balanced" && !coarsePointer?.matches)) && renderer.extensions.has("EXT_color_buffer_float"));
+  selectMirror(
+    camera,
+    walking &&
+      (qualityName === "Ultra" || (qualityName === "Balanced" && !coarsePointer?.matches)) &&
+      renderer.extensions.has("EXT_color_buffer_float"),
+  );
   renderer.render(scene, camera);
 }
 export function inside(x, z, poly) {
@@ -836,12 +809,7 @@ export function inside(x, z, poly) {
 export function canStand(x, z) {
   if (!rooms.some((r) => inside(x, z, r.poly))) return false;
   const rad = 13;
-  if (
-    obstacles.some(
-      ([a, b, c, d]) =>
-        x > a - rad && x < c + rad && z > b - rad && z < d + rad,
-    )
-  )
+  if (obstacles.some(([a, b, c, d]) => x > a - rad && x < c + rad && z > b - rad && z < d + rad))
     return false;
   for (let [a, b, c, d, type] of walls) {
     if (type === "door") continue;
@@ -851,10 +819,7 @@ export function canStand(x, z) {
     }
     let dx = c - a,
       dz = d - b,
-      t = Math.max(
-        0,
-        Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1)),
-      );
+      t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1)));
     if (Math.hypot(x - a - t * dx, z - b - t * dz) < rad + 2) return false;
   }
   return true;
