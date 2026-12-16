@@ -59,14 +59,15 @@ export function contactPainter() {
 export function borderPlanting(f, length, random) {
   const greens = [0x253e23, 0x506530, 0x768643, 0x344f2a].map(color =>
     new T.MeshStandardMaterial({ color, side: T.DoubleSide, roughness: .49 }));
+  for(const m of greens) m.userData.extraDetail=true;
   for (let i = 0; i < 15; i++) {
     const x = (i / 14 - .5) * (length - .48);
     const height = .66 + random() * .88;
-    for (let j = 0; j < 11; j++) {
+    for (let j = 0; j < 8; j++) {
       const a = j * 2.4 + random() * .5;
-      const reach = .16 + .39 * j / 10;
+      const reach = .16 + .39 * j / 7;
       const h = height * (1.08 - .048 * j) * (.86 + random() * .28);
-      const blade = new T.PlaneGeometry(1, 1, 2, 8);
+      const blade = new T.PlaneGeometry(1, 1, 2, 5);
       const pos = blade.attributes.position;
       for (let k = 0; k < pos.count; k++) {
         const t = .5 - pos.getY(k), s = pos.getX(k) * 2;
@@ -88,6 +89,8 @@ export function placeSettings(f, brass, linen, china) {
     color: 0xe6f1ec, roughness: .08, transparent: true, opacity: .23,
     envMapIntensity: 2, depthWrite: false, side: T.DoubleSide,
   });
+  brass=brass.clone(); linen=linen.clone(); china=china.clone();
+  for(const m of [brass,linen,china,crystal]) m.userData.extraDetail=true;
   const bowl = new T.LatheGeometry([[0,0],[.065,.016],[.109,.08],[.123,.16],[.101,.31]]
     .map(([x,y]) => new T.Vector2(x,y)), 24);
   for (const u of [-1.82, 0, 1.82]) for (const side of [-1, 1]) {

@@ -488,7 +488,7 @@ export function furnish({
       return [x + X*w/2, y + lift*Math.cos(lean) - depth*Math.sin(lean),
         z + depth*Math.cos(lean) + lift*Math.sin(lean)];
     };
-    surface(f, 64, 24, panel, fabric, true);
+    surface(f, 48, 18, panel, fabric, true);
     const lip = Array.from({length: 49}, (_, k) => panel(k/48, .7));
     piping(f, lip, .011, accentSeam);
   }
@@ -507,7 +507,7 @@ export function furnish({
         lift*Math.sin(lean)+depth*Math.cos(lean)];
     };
     for (const side of [1,-1])
-      surface(q,26,24,(u,v)=>panel(u,v,side),finish,side<0).position.y=y;
+      surface(q,20,18,(u,v)=>panel(u,v,side),finish,side<0).position.y=y;
     const edge=[];
     for(let i=0;i<12;i++) edge.push(panel(i/12,0));
     for(let i=0;i<12;i++) edge.push(panel(1,i/12));

@@ -513,6 +513,7 @@ function structure() {
       mat("#a69883", "stone"),
     );
 }
+const optionalMeshes=[];
 function batch(g) {
   g.updateMatrixWorld(true);
   const table = new Map();
@@ -549,6 +550,7 @@ function batch(g) {
     if (!geo) continue;
     receiveIndirect(m);
     const a = new T.Mesh(geo, m);
+    if(m.userData.extraDetail) optionalMeshes.push(a);
     a.castShadow = !m.transparent;
     a.receiveShadow = true;
     g.add(a);
@@ -776,17 +778,18 @@ export function mode(walk) {
   tall.visible = overhead.visible = walk;
   lighting(phase);
 }
-const coarsePointer = matchMedia("(pointer: coarse)");
+const coarsePointer = globalThis.matchMedia?.("(pointer: coarse)");
 let qualityName = "Balanced",
   dynamic = 1;
 function pixelRatio() {
-  const touch = coarsePointer.matches;
+  const touch = coarsePointer?.matches;
   const cap = { Performance: 1, Balanced: touch ? 1.75 : 2, Ultra: 3 }[qualityName];
   return Math.max(0.6, Math.min(devicePixelRatio, cap) * dynamic);
 }
 export function quality(name) {
   if (!renderer) return;
   qualityName = name;
+  for(const mesh of optionalMeshes) mesh.visible = name !== "Performance";
   renderer.setPixelRatio(pixelRatio());
   let n = { Performance: 1024, Balanced: 2048, Ultra: 4096 }[name];
   sun.shadow.mapSize.set(n, n);
@@ -814,7 +817,7 @@ export function draw(w, h) {
     renderer.domElement.height !== Math.floor(h * renderer.getPixelRatio())
   )
     renderer.setSize(w, h, false);
-  selectMirror(camera,walking && (qualityName === "Ultra" || (qualityName === "Balanced" && !coarsePointer.matches)) && renderer.extensions.has("EXT_color_buffer_float"));
+  selectMirror(camera,walking && (qualityName === "Ultra" || (qualityName === "Balanced" && !coarsePointer?.matches)) && renderer.extensions.has("EXT_color_buffer_float"));
   renderer.render(scene, camera);
 }
 export function inside(x, z, poly) {

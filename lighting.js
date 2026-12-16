@@ -398,8 +398,8 @@ export function curtains({ THREE, group, mat, beam }) {
       [panelWidth, 0.082, linen, 0],
       [panelWidth * 0.64, 0.045, gauze, panelWidth * 0.8],
     ]) {
-      const steps = 48,
-        rows = 18;
+      const steps = 40,
+        rows = 10;
       const vertices = [],
         indices = [];
       for (let row = 0; row <= rows; row++) {
