@@ -1,3 +1,4 @@
+import { bounceMap, daylight } from "./daylight.js";
 import * as T from "three";
 import { ceilings, SOFFIT, inset } from "./ceilings.js";
 
@@ -19,8 +20,9 @@ const runs = [
   [291, 288, 291, 477, 5.77, 1, 3.4, 2.35, "sage"],
   [889, 789, 1074, 789, 4.25, 1, 3.45, 2.5, "guest"],
   [600, 621, 675, 621, 8.96, 1, 3, 1.5, "passage", true],
+  [178, 984, 178, 1045, 5.23, -1, 2.4, 1.85, "kitchen"],
   [325, 787, 325, 896, 5.23, -1, 3, 2.35, "kitchen"],
-  [226, 1051, 335, 1051, 4.51, -1, 2.55, 1.85, "kitchen"],
+  [226, 1051, 335, 1051, 5.23, -1, 2.55, 1.85, "kitchen"],
   [768, 640, 768, 760, 3.88, -1, 1.5, 1.35, "study"],
   [768, 640, 768, 760, 4.98, -1, 1.5, 1.35, "study"],
   [768, 640, 768, 760, 6.08, -1, 1.5, 1.35, "study"],
@@ -47,6 +49,7 @@ function update() {
   }
 }
 export function indirectMood(name) {
+  daylight.value.set(name==="Night" ? 0x142641 : name==="Golden hour" ? 0xffb06a : 0xfff6e8);
   mood = name;
   update();
 }
@@ -152,6 +155,8 @@ export function receiveIndirect(material) {
     return;
   material.userData.indirect = true;
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.planBounce = bounceMap;
+    shader.uniforms.skyTint = daylight;
     shader.uniforms.ledField = field;
     shader.uniforms.ledPower = power;
     shader.vertexShader =
@@ -161,7 +166,7 @@ export function receiveIndirect(material) {
         "#include <project_vertex>\n ledPosition = (modelMatrix * vec4(transformed, 1.)).xyz;",
       );
     shader.fragmentShader =
-      "varying vec3 ledPosition;\nuniform highp sampler3D ledField;\nuniform float ledPower;\n" +
+      "varying vec3 ledPosition;\nuniform highp sampler3D ledField;\nuniform float ledPower; uniform sampler2D planBounce; uniform vec3 skyTint;\n" +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
@@ -169,8 +174,25 @@ export function receiveIndirect(material) {
     vec3 ledNormal = inverseTransformDirection(normal, viewMatrix);
     float ledFacing = dot(ledIrradiance, vec2(.69-.30*ledNormal.y, .69+.30*ledNormal.y));
     outgoingLight += diffuseColor.rgb * (1.-metalnessFactor) * vec3(1.,.55,.245) * ledFacing * ledPower;
+    vec2 bounce = texture2D(planBounce, ledPosition.xz / vec2(50.,48.)).rg;
+    float nearEdge = 1. - smoothstep(0.,1.6,min(ledPosition.y,9.55-ledPosition.y));
+    outgoingLight += diffuseColor.rgb * (1.-metalnessFactor) * skyTint * bounce.r * (.34-.095*ledNormal.y);
+    outgoingLight *= 1. - bounce.g * (.09+.47*nearEdge);
+    // Soft image of the living slider on the polished stone. Intersect
+    // the reflected viewing ray with the fixed glazing plane in feet.
+    if (ledPosition.y < .025 && ledPosition.z > 15. && ledPosition.z < 32. &&
+        ledPosition.x < 11.65 && cameraPosition.z > ledPosition.z && cameraPosition.y < 10.) {
+      vec3 bounceRay = reflect(normalize(ledPosition-cameraPosition),ledNormal);
+      float path = (ledPosition.z-15.)/max(.001,-bounceRay.z);
+      vec2 hit = ledPosition.xy + bounceRay.xy*path;
+      float blur = .17 + .28*path*roughnessFactor;
+      vec2 edge = abs(hit-vec2(7.125,4.04))-vec2(3.87,3.94);
+      float pane = 1.-smoothstep(-blur,blur,max(edge.x,edge.y));
+      float fresnel = .035+.31*pow(1.-clamp(bounceRay.y,0.,1.),4.);
+      outgoingLight += skyTint * pane * fresnel * 1.7 * (1.-roughnessFactor);
+    }
     #include <opaque_fragment>`,
       );
   };
-  material.customProgramCacheKey = () => "residence-led-volume-v1";
+  material.customProgramCacheKey = () => "residence-led-volume-v2";
 }

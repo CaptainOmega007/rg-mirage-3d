@@ -1,3 +1,5 @@
+import { bakeDaylight } from "./daylight.js";
+import { collectMirrors, selectMirror } from "./reflections.js";
 import { salonFloor, lanternWash } from "./salon.js";
 import * as T from "three";
 import { marbleFloor, parquetFloor } from "./floors.js";
@@ -98,12 +100,12 @@ function contactShadows() {
   for (let y = 0; y < 96; y++)
     for (let x = 0; x < 96; x++) {
       const i = 4 * (y * 96 + x),
-        edge = Math.max(Math.abs(x - 47.5), Math.abs(y - 47.5)) / 47.5;
+        edge = Math.pow(((x-47.5)/47.5)**6 + ((y-47.5)/47.5)**6,1/6);
       image.data[i] = 57;
       image.data[i + 1] = 43;
       image.data[i + 2] = 33;
       image.data[i + 3] = Math.round(
-        105 * (1 - T.MathUtils.smoothstep(edge, 0.54, 1)),
+        89 * (1 - T.MathUtils.smoothstep(edge, 0.42, 1)),
       );
     }
   ctx.putImageData(image, 0, 0);
@@ -205,9 +207,16 @@ function mat(color, finish = "paint") {
   }
   if (finish === "glass") {
     m.transparent = true;
-    m.opacity = 0.17;
+    m.opacity = 0.115;
     m.depthWrite = false;
-    m.roughness = 0.14;
+    m.roughness = 0.085;
+    m.envMapIntensity = 1.7;
+    m.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+        float facing = abs(dot(normal, normalize(vViewPosition)));
+        diffuseColor.a += 0.49 * pow(1.0-clamp(facing,0.,1.), 4.);
+        #include <opaque_fragment>`);
+    };
     m.side = T.DoubleSide;
   }
   if (finish === "glow") {
@@ -330,7 +339,7 @@ function floorMat(kind) {
   const m = new T.MeshStandardMaterial({
     map,
     bumpMap,
-    bumpScale: wood ? 0 : 0.6,
+    bumpScale: wood ? 0 : 0.035,
     roughness: wood ? 0.42 : kind === "green" ? 0.14 : 0.17,
     metalness: 0,
   });
@@ -396,6 +405,7 @@ function structure() {
       livingDeck = finish;
       lanternWash(livingDeck);
     }
+    if (r.id==="masterBath") finish=floorMat("crema");
     polygon(r.poly, 0.012, finish);
     if (!r.outdoor) {
       group = overhead;
@@ -554,7 +564,7 @@ export async function setup(canvas, progress) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMapping = T.AgXToneMapping;
   scene.add(shell, tall, overhead, grounds);
   const bake = new T.PMREMGenerator(renderer),
     studio = new RoomEnvironment();
@@ -581,6 +591,8 @@ export async function setup(canvas, progress) {
   await step(74, "Preparing surfaces");
   group = tall;
   installRuns(api());
+  bakeDaylight();
+  collectMirrors(shell,scene);
   batch(shell);
   await step(84, "Preparing cutaway");
   batch(tall);
@@ -597,6 +609,7 @@ export async function setup(canvas, progress) {
   sun.shadow.camera.top = 37;
   sun.shadow.camera.bottom = -37;
   sun.shadow.camera.far = 160;
+  sun.shadow.radius = 2.4;
   sun.shadow.normalBias = 0.035;
   sun.shadow.bias = -0.00016;
   scene.add(sun, sun.target);
@@ -800,6 +813,7 @@ export function draw(w, h) {
     renderer.domElement.height !== Math.floor(h * renderer.getPixelRatio())
   )
     renderer.setSize(w, h, false);
+  selectMirror(camera,walking && qualityName !== "Performance" && renderer.extensions.has("EXT_color_buffer_float"));
   renderer.render(scene, camera);
 }
 export function inside(x, z, poly) {

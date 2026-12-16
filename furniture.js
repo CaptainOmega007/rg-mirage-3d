@@ -820,7 +820,7 @@ export function furnish({
     arch.lineTo(1.11,0);
     arch.closePath();
     const reflective=new THREE.MeshStandardMaterial({color:0xb5aea2,metalness:.94,roughness:.13});
-    eastWall.mesh(new THREE.ShapeGeometry(arch,40),reflective,0,.191,2.93);
+    eastWall.mesh(new THREE.ShapeGeometry(arch,40),reflective,0,.191,2.93).userData.mirrorFace=true;
     const border=[[-1.11,2.93,.192]];
     for(let i=0;i<=40;i++) border.push([-1.11*Math.cos(pi*i/40),5.62+1.11*Math.sin(pi*i/40),.192]);
     border.push([1.11,2.93,.192]);
@@ -975,25 +975,34 @@ export function furnish({
           0.085,
         );
     } else if (headType === 2) {
-      const putty = mat("#c9b9a4", "stone");
-      for (const side of [-1, 1]) {
-        f.b(side * (full * 0.5 - 0.47), back, 0.1, 0.94, 6.89, 0.105, walnut);
-        f.b(
-          side * (full * 0.5 - 0.93),
-          back + 0.06,
-          0.12,
-          0.04,
-          6.78,
-          0.06,
-          brass,
-        );
+      // Full-width walnut surround, split stone panels and a channelled headboard.
+      f.b(0,back,.064,full,8.94,.083,walnut);
+      for(const side of [-1,1]){
+        slab(f,side*1.445,back+.069,4.42,2.876,4.55,.084,washedStone(false));
+        for(let i=0;i<10;i++)
+          rounded(f,side*(3.022+i*.119),back+.084,.11,.087,8.857,.095,timber,.024);
+        f.b(side*2.933,back+.115,.132,.027,8.79,.033,glowWarm);
+        const u=side*(w*.5+.76);
+        rounded(f,u,head+.308,1.224,1.251,.526,1.187,timber,.048);
+        slab(f,u,head+.309,1.75,1.29,.097,1.226,travertine,true);
+        rounded(f,u,head+.904,1.262,1.191,.424,.059,walnut,.019);
+        f.b(u,head+.948,1.567,.558,.018,.028,brass);
+        f.b(u,head+.433,1.204,.999,.019,.077,glowWarm);
+        if(side===1) {
+          vase(f,u,head+.264,1.847,.182,.447,china);
+          sprigs(f,u,head+.264,2.255,.58);
+        } else bookStack(f,u,head+.39,1.847);
       }
-      f.b(0, back, 0.12, full - 1.9, 6.86, 0.09, putty);
-      const emblem = mat("#d9cbb7", "stone");
-      f.e(-0.19, back + 0.09, 4.92, 2.62, 2.54, 0.105, emblem);
-      f.e(0.46, back + 0.15, 4.89, 1.32, 1.45, 0.085, putty);
-      f.e(0, head - 0.3, 3.13, w + 0.67, 1.86, 0.32, wood);
-      f.e(0, head - 0.08, 3.05, w + 0.2, 1.37, 0.24, accent);
+      for(let i=-4;i<=4;i++){
+        rounded(f,i*.647,head-.027,.88,.638,3.475,.34,velvet,.159);
+      }
+      f.b(0,head-.099,4.364,5.835,.041,.142,bronze);
+      f.b(0,head-.125,4.407,5.74,.022,.049,glowWarm);
+      landscape(frame(...f.p(0,back+.171),-pi/2),0,5.32,4.12,2.517,0);
+      for(const side of [-1,1])
+        scatter(f,side*1.172,head+.53,2.35,2.262,1.373,.508,cream,side*.041,-.173);
+      scatter(f,0,head+1.622,2.14,1.897,.692,.481,saddle,.014,-.16);
+      contact(f,0,.1,.052,w+1.28,d+.66);
     } else {
       // Headboard wall: walnut wainscot with a brass cap, a soft plaster centre, fluted walnut slat
       // panels either side, and warm LED coves along the ceiling edge, the panel tops and behind the slats.
@@ -1044,7 +1053,8 @@ export function furnish({
     }
     f.block(0, 0, w + 0.1, d + 0.1);
     for (const side of [-1, 1])
-      (headType === 0 ? bedsideDrum : bedside)(f, side * (w * 0.5 + 0.76), head + 0.28, side);
+      if(headType===2) f.block(side*(w*.5+.76),head+.28,1.18,1.18);
+      else (headType === 0 ? bedsideDrum : bedside)(f, side * (w * 0.5 + 0.76), head + 0.28, side);
   }
   function wardrobe(f, w, h, finish) {
     const d = 1.92,
@@ -1059,8 +1069,8 @@ export function furnish({
   }
   bed(frame(380, 383, pi / 2), 5.12, 6.48, sage, ash, 1);
   wardrobe(frame(340, 215), 3.8, 8.5, ash);
-  bed(frame(757, 338, -pi / 2), 5.48, 6.46, mat("#6b2d3c", "linen"), walnut, 2);
-  wardrobe(frame(789, 168), 4.0, 8.5, oak);
+  bed(frame(757, 338, -pi / 2), 5.48, 6.46, moss, walnut, 2);
+  wardrobe(frame(789, 168), 4.0, 8.5, timber);
   bed(frame(981, 705, pi), 5.12, 6.34, mat("#33496a", "linen"), walnut, 0);
   wardrobe(frame(1132, 731, -pi / 2), 4.38, 8.45, walnut);
   // Guest bedroom feature wall: matte navy panel, warm LED cove strips, a large glowing wing emblem,
@@ -1411,6 +1421,7 @@ export function furnish({
     rounded(f, 0, 0.22, 2.45, w, 0.5, 0.66, oak, 0.07);
     f.b(0, 0.04, 3.12, w * 0.56, 2.67, 0.08, brass, 0, 0.04);
     f.b(0, 0.094, 3.18, w * 0.56 - 0.1, 2.55, 0.03, mirror, 0, 0.014);
+    f.mesh(new THREE.PlaneGeometry(w*.56-.13,2.52),mirror,0,.11,4.455).userData.mirrorFace=true;
   }
   // Kitchen frames retain the plan coordinates, including the return at the
   // utility door. Heights are referenced to the finished floor.
@@ -1500,6 +1511,22 @@ export function furnish({
   east.c(sx,-.003,3.597,.054,.054,.154,bronze);
   east.l(sx,-.645,3.18,sx+.23,-.645,3.18,.028,bronze);
   east.l(sx+.23,-.645,3.18,sx+.23,-.645,3.44,.019,bronze);
+  // Compact espresso station occupies the free worktop beside the sink.
+  const coffee=frame(330,804,-pi/2);
+  rounded(coffee,0,-.426,2.95,1.02,1.212,.535,enamel,.058);
+  rounded(coffee,0,.012,2.95,1.032,.137,1.156,nickel,.04);
+  rounded(coffee,0,.023,3.826,1.046,.36,1.072,enamel,.065);
+  coffee.b(0,.564,3.871,.904,.244,.023,bronze,0,.011);
+  for(const x of [-.323,.323]){
+    coffee.l(x,.573,3.99,x,.644,3.99,.071,nickel);
+    coffee.e(x,.646,4.019,.01,.037,.006,china);
+  }
+  for(let i=-5;i<=5;i++) coffee.b(i*.078,.236,3.087,.034,.008,.51,iron);
+  coffee.c(0,.252,3.731,.176,.139,.107,nickel);
+  coffee.c(0,.252,3.654,.035,.033,.079,iron);
+  turned(coffee,0,.255,3.095,[[0,0],[.11,0],[.15,.24],[.136,.24],[.095,.042],[0,.042]],china);
+  coffee.mesh(new THREE.TorusGeometry(.077,.017,8,20),china,.153,.255,3.217);
+  coffee.c(0,.255,3.287,.126,.124,.006,walnut);
   // Flush induction hob above a built-in oven.
   const cook=frame(186,925,pi/2);
   rounded(cook,0,0,2.951,2.281,.044,1.514,smoked,.019);
@@ -1525,16 +1552,48 @@ export function furnish({
   // Refrigeration tower and the matching floor-to-ceiling pantry return.
   const fridge=frame(185,806,pi/2);
   fridge.block(0,0,2.68,1.88);
-  fridge.b(0,0,.016,2.68,8.437,1.86,walnut);
-  for(const x of [-.667,.667]){
-    rounded(fridge,x,.964,2.206,1.31,4.381,.112,nickel,.036);
-    rounded(fridge,x,.967,6.62,1.31,1.816,.091,lacquer,.012);
-    const edge=Math.sign(x)*.137;
-    for(const y of [2.725,4.921]) fridge.l(edge,1.02,y,edge,1.132,y,.026,iron);
-    fridge.l(edge,1.132,2.645,edge,1.132,5.001,.034,iron);
+  // Freestanding champagne-steel French doors with black seals and bottom freezer.
+  const satin=new THREE.MeshStandardMaterial({color:0xc0b6a8,metalness:.68,roughness:.32,envMapIntensity:1.53});
+  // Fine machining lines break up broad highlights without colouring the steel.
+  const grain=new Uint8Array(512);
+  const grainRandom=makeSeeded(370);
+  for(let i=0;i<grain.length;i++) grain[i]=183+grainRandom()*70;
+  const grainMap=new THREE.DataTexture(grain,1,512,THREE.RedFormat);
+  grainMap.minFilter=grainMap.magFilter=THREE.LinearFilter;
+  grainMap.needsUpdate=true;
+  satin.bumpMap=grainMap;
+  satin.bumpScale=.0022;
+  const frost=new THREE.MeshStandardMaterial({color:0xbee7fb,emissive:0x86d1f9,emissiveIntensity:1.3});
+  rounded(fridge,0,0,.04,2.665,6.541,1.835,iron,.083);
+  fridge.b(0,0,6.615,2.688,1.829,1.856,walnut);
+  for(const sign of [-1,1]){
+    const x=sign*.669;
+    rounded(fridge,x,.998,2.235,1.301,4.311,.227,satin,.061);
+    rounded(fridge,x,.966,6.647,1.307,1.764,.091,lacquer,.012);
+    const edge=sign*.145;
+    for(const y of [2.715,5.594]) fridge.l(edge,1.11,y,edge,1.257,y,.041,bronze);
+    fridge.l(edge,1.257,2.612,edge,1.257,5.697,.037,nickel);
   }
-  rounded(fridge,0,.964,.227,2.646,1.948,.112,nickel,.038);
-  fridge.b(0,1.025,2.02,2.43,.061,.052,iron);
+  rounded(fridge,0,1,.224,2.631,1.955,.233,satin,.059);
+  for(const x of [-1,1]) fridge.l(x,1.11,1.94,x,1.26,1.94,.039,bronze);
+  fridge.l(-1.113,1.26,1.94,1.113,1.26,1.94,.038,nickel);
+  for(let i=0;i<3;i++) fridge.b(0,.927,.073+.045*i,2.372,.013,.029,lampBlack);
+  rounded(fridge,-.755,1.12,3.109,.871,1.854,.069,smoked,.034);
+  rounded(fridge,-.755,1.158,3.213,.76,1.157,.02,lampBlack,.009);
+  for(const sign of [-1,1]) fridge.b(-.755+sign*.387,1.196,3.175,.037,1.214,.113,iron);
+  fridge.b(-.755,1.234,3.159,.811,.057,.238,nickel,0,.021);
+  fridge.b(-.755,1.219,4.34,.811,.072,.18,iron);
+  fridge.c(-.755,1.241,4.248,.045,.067,.102,nickel);
+  fridge.b(-.755,1.252,4.316,.368,.015,.025,frost);
+  const readout=document.createElement("canvas");
+  readout.width=384; readout.height=96;
+  const dial=readout.getContext("2d");
+  dial.fillStyle="#11161b"; dial.fillRect(0,0,384,96);
+  dial.fillStyle="#bceaff"; dial.font="48px sans-serif"; dial.textAlign="center";
+  dial.fillText("3°C    −18°C",192,65);
+  const display=new THREE.CanvasTexture(readout);
+  display.colorSpace=THREE.SRGBColorSpace;
+  fridge.mesh(new THREE.PlaneGeometry(.716,.179),new THREE.MeshBasicMaterial({map:display}),-.755,1.157,4.682);
   fridge.block(-2.174,0,1.639,1.86);
   fridge.b(-2.174,0,.02,1.639,8.435,1.86,walnut);
   for(const [y,h] of [[.211,6.376],[6.617,1.823]])
@@ -1691,6 +1750,7 @@ export function furnish({
     light(...f.p(0, 0.3), 5.0, 9, "#ffe3bd");
     rounded(f, 0, -0.68, 3.39, w * 0.88, 2.62, 0.11, brass, 0.05);
     rounded(f, 0, -0.611, 3.46, w * 0.88 - 0.13, 2.48, 0.04, mirror, 0.019);
+    f.mesh(new THREE.PlaneGeometry(w*.88-.17,2.436),mirror,0,-.586,4.7).userData.mirrorFace=true;
     f.block(0, 0, w, 1.38);
   }
   const showerGlass = mat("#b9d6cf", "glass");
@@ -1795,8 +1855,41 @@ export function furnish({
   const paper = frame(544, 835);
   art(paper, 0, 0, 4.14, 1.77, 2.21, 1);
   wc(frame(883, 395, pi / 2));
-  vanity(frame(974, 481, -pi / 2), 2.22, oak);
-  shower(frame(941, 312), 3.64, 2.84, stone, -1);
+  const bath=frame(974,481,-pi/2);
+  bath.block(0,0,2.22,1.38);
+  slab(bath,0,-.775,.066,2.967,8.62,.092,quartz);
+  rounded(bath,0,0,.652,2.22,1.642,1.348,walnut,.084);
+  for(const y of [.7,1.481]){
+    rounded(bath,0,.681,y,2.151,.748,.068,timber,.024);
+    bath.b(0,.731,y+.61,1.132,.023,.043,bronze);
+  }
+  slab(bath,0,0,2.297,2.304,.14,1.481,travertine,true);
+  bath.b(0,.21,.631,1.925,.025,.077,warmStrip);
+  const vessel=turned(bath,0,.062,2.437,[[0,0],[.324,0],[.521,.084],[.604,.248],[.618,.363],[.591,.383],[.567,.366],[.535,.225],[.443,.108],[.23,.059],[0,.059]],china,56);
+  vessel.scale.x=1.339;
+  bath.c(0,.062,2.498,.073,.083,.018,brass);
+  bath.l(0,-.744,3.205,0,.074,3.205,.036,brass);
+  bath.c(0,.074,3.098,.044,.044,.118,brass);
+  for(const x of [-.37,.37]) bath.l(x,-.735,3.205,x,-.563,3.205,.074,brass);
+  const oval=new THREE.CircleGeometry(1,72).scale(1.038,1.506,1);
+  bath.mesh(oval,mirror,0,-.562,5.13).userData.mirrorFace=true;
+  for(const [r,metal,z] of [[1.055,brass,-.565],[1.115,warmStrip,-.652]])
+    bath.mesh(new THREE.TorusGeometry(r,.024,8,72).scale(1,1.44,1),metal,0,z,5.13);
+  light(...bath.p(0,.3),5,9,"#ffe3bd");
+  shower(frame(941,312),3.64,2.84,travertine,-1,brass);
+  const rain=frame(941,312);
+  rain.c(0,-.284,6.677,.479,.479,.046,brass);
+  for(let i=0;i<24;i++){
+    const a=i*2.4,r=.421*Math.sqrt(i/24);
+    rain.c(r*Math.sin(a),-.284+r*Math.cos(a),6.659,.014,.014,.018,iron);
+  }
+  const rail=frame(909,515,pi);
+  rail.l(-1.23,.269,4.031,1.23,.269,4.031,.036,brass);
+  for(const side of [-1,1]){
+    rail.l(side*1.128,0,4.031,side*1.128,.269,4.031,.034,brass);
+    rounded(rail,side*.551,.302,2.12,.935,1.957,.126,ivory,.055);
+    for(const y of [2.238,2.314]) rail.b(side*.551,.367,y,.91,.028,.012,cord);
+  }
   wc(frame(556, 730, -pi / 2));
   vanity(frame(568, 653, -pi / 2), 1.98, ash);
   shower(frame(485, 788, pi), 2.78, 2.7, darkStone, -1);
@@ -1859,7 +1952,7 @@ export function furnish({
     F.b(mu, 0.012, 2.0, 3.2, 5.6, 0.002, addMat(0.6));
     F.mesh(rr(1.9, 4.6, 0.46, 0.03), glowLine, mu, 0.04, 5.35);
     F.mesh(rr(1.76, 4.46, 0.42, 0.03), brass, mu, 0.06, 5.35);
-    F.mesh(rr(1.7, 4.4, 0.4, 0.03), glassMir, mu, 0.075, 5.35);
+    F.mesh(rr(1.7, 4.4, 0.4, 0.03), glassMir, mu, 0.075, 5.35).userData.mirrorFace=true;
 
     // --- floating dresser with underglow ---
     const dep = 1.05, dy = 2.05;
@@ -2012,7 +2105,7 @@ export function furnish({
     };
     S.mesh(rr(1.72, 2.7, 0.34, 0.03), glowLine, mu, 0.04, 4.95);
     S.mesh(rr(1.54, 2.54, 0.3, 0.03), brass, mu, 0.06, 4.95);
-    S.mesh(rr(1.46, 2.46, 0.27, 0.03), mirrorBox, mu, 0.075, 4.95);
+    S.mesh(rr(1.46, 2.46, 0.27, 0.03), mirrorBox, mu, 0.075, 4.95).userData.mirrorFace=true;
     S.b(mu, 0.02, 3.2, 3.0, 3.6, 0.002, addMat("255,185,100", 0.5));
     // --- two walnut shelves above the toilet ---
     const sc = 0.35;

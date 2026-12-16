@@ -484,13 +484,16 @@ function enter(r) {
     closeDirectory();
     return;
   }
-  const [x, z] = safePoint(r);
+  // Look back along the appliance wall from the open part of the aisle.
+  const viewRoom = r.id==="kitchen" ? {...r,view:[299,925],target:[192,836]} : r;
+  const [x, z] = safePoint(viewRoom);
   camera.position.set(x / 24, eyeHeight(), z / 24);
   trail = [[x, z]];
-  yaw = Math.atan2(x - r.target[0], z - r.target[1]);
+  yaw = Math.atan2(x - viewRoom.target[0], z - viewRoom.target[1]);
   pitch =
     {
-      masterBath: -0.48,
+      kitchen: -0.24,
+      masterBath: -0.31,
       commonBath: -0.54,
       guestBath: -0.53,
       powder: -0.71,

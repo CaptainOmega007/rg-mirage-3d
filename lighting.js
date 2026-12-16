@@ -407,15 +407,15 @@ export function curtains({ THREE, group, mat, beam }) {
       [panelWidth, 0.082, linen, 0],
       [panelWidth * 0.64, 0.045, gauze, panelWidth * 0.8],
     ]) {
-      const steps = 32,
-        rows = 5;
+      const steps = 48,
+        rows = 18;
       const vertices = [],
         indices = [];
       for (let row = 0; row <= rows; row++) {
         const t = row / rows;
         for (let col = 0; col <= steps; col++) {
           const u = col / steps;
-          const wave = Math.sin(u * 8 * Math.PI + 0.12 * t);
+          const wave = Math.sin(u * 8 * Math.PI + .26*t + .095*Math.sin(9*t+u*4));
           const v = (u - 0.5) * width * (0.87 + 0.13 * t);
           const w = wave * depth + t * t * 0.04;
           vertices.push(
@@ -443,6 +443,17 @@ export function curtains({ THREE, group, mat, beam }) {
       geo.computeVertexNormals();
       const cloth = textile.clone();
       cloth.side = THREE.DoubleSide;
+      if (inset) {
+        cloth.transparent=true;
+        cloth.opacity=.52;
+        cloth.depthWrite=false;
+        cloth.forceSinglePass=true;
+      }
+      for (const key of ["map","normalMap"]) if(cloth[key]) {
+        cloth[key]=cloth[key].clone();
+        cloth[key].repeat.set(width*.68,4.5);
+        cloth[key].needsUpdate=true;
+      }
       for (const sign of [-1, 1]) {
         const [px, pz] = coordinate(
           sign * (span / 2 - width / 2 - inset),
