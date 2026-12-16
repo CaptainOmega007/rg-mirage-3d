@@ -917,7 +917,7 @@ export function furnish({
     rounded(f, 0, 0, 0.48, w + 0.13, 0.56, d + 0.1, accent, 0.22);
     rounded(f, 0, 0, 0.98, w, 0.63, d - 0.05, cream, 0.28);
     wovenCover(f, w, d, accent, headType);
-    for (const side of [-1, 1]) {
+    if (headType===2) for (const side of [-1, 1]) {
       cushion(
         f,
         side * w * 0.235,
@@ -947,33 +947,41 @@ export function furnish({
     const back = head - { 0: 0.43, 1: 0.55, 2: 0.29 }[headType];
     const full = w + 2.92;
     if (headType === 1) {
-      const chalk = mat("#aab39e");
-      f.b(0, back, 0.06, full, 5.57, 0.095, chalk);
-      f.b(0, back + 0.045, 5.6, full, 0.12, 0.17, ash);
-      for (const side of [-1, 1]) {
-        f.b(
-          side * (full * 0.5 - 0.1),
-          back + 0.069,
-          0.11,
-          0.09,
-          5.4,
-          0.09,
-          ash,
-        );
-        art(f, side * 1.02, back + 0.09, 4.06, 1.75, 1.36, side > 0 ? 1 : 0);
+      // Limewash alcove with a layered sunrise relief and a low oak rail.
+      const eucalyptus=mat("#82927c","plaster");
+      f.b(0,back,.055,full,8.97,.09,eucalyptus);
+      const disc=(x,y,z,r,finish)=>f.mesh(new THREE.CircleGeometry(r,80),finish,x,z,y);
+      disc(0,5.12,back+.052,2.28,ash);
+      disc(0,5.12,back+.059,2.24,mat("#eadcc5","plaster"));
+      disc(-.64,6.07,back+.071,.436,mat("#c47c50","ceramic"));
+      // Each ridge is clipped to the circular timber frame.
+      for(const [layer,tone] of ["#c8bea0","#9baa8c","#677c64","#465f54"].entries()){
+        const shape=new THREE.Shape();
+        const bottom=[];
+        for(let i=0;i<=96;i++){
+          const x=(i/48-1)*2.228;
+          const edge=Math.sqrt(2.23**2-x*x);
+          const ridge=.31-layer*.392+.28*Math.cos(2*x+2.5*layer)+.074*Math.sin(4*x+layer);
+          const y=THREE.MathUtils.clamp(ridge,-edge,edge);
+          if(i===0)shape.moveTo(x,y);else shape.lineTo(x,y);
+          bottom.push([x,-edge]);
+        }
+        for(const p of bottom.reverse())shape.lineTo(...p);
+        shape.closePath();
+        f.mesh(new THREE.ShapeGeometry(shape),mat(tone,"plaster"),0,back+.087+layer*.013,5.12);
       }
-      for (let i = -2; i <= 2; i++)
-        rounded(
-          f,
-          (i * w) / 5,
-          head + 0.015,
-          1.63,
-          w / 5 - 0.045,
-          2.2,
-          0.19,
-          accent,
-          0.085,
-        );
+      for(const sign of [-1,1]){
+        for(let i=0;i<9;i++)
+          rounded(f,sign*(2.677+.157*i),back+.102,.11,.102,8.84,.102,ash,.03);
+        f.b(sign*2.545,back+.082,.11,.022,8.84,.038,glowWarm);
+      }
+      rounded(f,0,head-.125,1.19,5.89,2.51,.278,ash,.115);
+      for(const side of [-1,1]){
+        rounded(f,side*1.365,head+.013,1.37,2.706,2.162,.267,velvet,.129);
+        scatter(f,side*1.151,head+.526,2.304,2.14,1.223,.65,cream,side*.076,-.244);
+      }
+      scatter(f,.077,head+1.664,2.061,1.623,.603,.434,moss,-.075,-.157);
+      contact(f,0,.11,.05,w+1.27,d+.61);
     } else if (headType === 2) {
       // Full-width walnut surround, split stone panels and a channelled headboard.
       f.b(0,back,.064,full,8.94,.083,walnut);
@@ -1046,10 +1054,19 @@ export function furnish({
         );
     }
     if (headType === 0) {
-      cushion(f, 0, head + 1.62, 1.88, w * 0.3, 0.42, 0.34, mat("#9a4a2e", "linen"), 0.02, 0.18);
-      const seam = mat("#1d2a3f", "linen");
-      for (let i = 0; i < 3; i++)
-        for (const k of [-0.5, 0.5]) f.b((i - 1) * (w / 3) + k * (w / 3) * 0.44, head + 0.135, 1.76, 0.014, 2.0, 0.01, seam);
+      // Padded navy panels, contrast welts and folded linen.
+      for(let i=-1;i<=1;i++){
+        const x=i*w/3;
+        rounded(f,x,head+.146,1.617,w/3-.027,2.276,.165,accent,.081);
+        for(const side of [-1,1])
+          piping(f,[[x+side*.734,1.76,head+.231],[x+side*.734,3.746,head+.231]],.009,cord);
+      }
+      for(const side of [-1,1]){
+        scatter(f,side*1.163,head+.67,2.375,2.184,1.364,.688,cream,side*.055,-.257);
+        scatter(f,side*1.062,head+1.219,2.168,1.267,1.019,.533,accent,-side*.1,-.18);
+      }
+      scatter(f,0,head+1.721,2.1,1.487,.658,.412,saddle,.034,-.12);
+      contact(f,0,.1,.052,w+1.22,d+.62);
     }
     f.block(0, 0, w + 0.1, d + 0.1);
     for (const side of [-1, 1])

@@ -2,7 +2,6 @@
 export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
   const plaster = mat("#eeeae1");
   const alabaster = mat("#f7f3e9");
-  const sage = mat("#a9bba7");
   const oak = mat("#b59873", "oak");
   const walnut = mat("#876954", "walnut");
   const bronze = mat("#86735e", "metal");
@@ -253,26 +252,18 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
     downlight(x, z);
   splitAC(748, 513, Math.PI);
 
-  // Sage bedroom: one sculpted, layered POP. Concentric drum tiers step up to a
-  // glowing slot, with a brass inlay ring and a ring of recessed spots around it.
-  cyl(424, 382, 9.38, 3.95, 3.95, 0.12, plaster);
-  cyl(424, 382, 9.33, 3.8, 3.8, 0.06, warm);
-  cyl(424, 382, 9.2, 3.55, 3.55, 0.14, sage);
-  hoop(424, 382, 9.37, 3.97, 0.02, gold, Math.PI / 2);
-  hoop(424, 382, 9.2, 2.55, 0.018, gold, Math.PI / 2);
-  cyl(424, 382, 9.14, 2.4, 2.4, 0.08, alabaster);
-  cyl(424, 382, 9.1, 2.25, 2.25, 0.03, warm);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + 0.2;
-    downlight(424 + Math.cos(a) * 24 * 3.05, 382 + Math.sin(a) * 24 * 3.05, 9.18);
+  // Flattened silk lantern with a bentwood spine and fine bamboo ribs.
+  cable(424,382,8.325);
+  cyl(424,382,8.223,.119,.177,.142,oak);
+  const shadeProfile=[[0,0],[.338,0]];
+  for(let i=1;i<33;i++){
+    const t=i/33,r=.35+.963*Math.sin(Math.PI*t)**.67;
+    shadeProfile.push([r,t*.968]);
+    if(i%2===0) hoop(424,382,7.276+t*.968,r+.002,.009,oak,Math.PI/2);
   }
-  // A single slim brass ring floats over the foot of the bed.
-  hoop(424, 382, 8.2, 1.15, 0.03, gold, Math.PI / 2);
-  hoop(424, 382, 8.2, 1.15, 0.012, orb, Math.PI / 2);
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2;
-    beam(424 + Math.cos(a) * 24 * 1.15, 382 + Math.sin(a) * 24 * 1.15, 9.2, 424 + Math.cos(a) * 24 * 1.15, 382 + Math.sin(a) * 24 * 1.15, 8.2, 0.008, gold);
-  }
+  shadeProfile.push([.343,.968],[0,.968]);
+  turned(shadeProfile,calcite,424,382,7.276);
+  cyl(424,382,7.249,.355,.351,.036,brushed);
   light(424, 382, 7.8, 18, "#ffe3b8");
   for (const z of [303, 463]) {
     cable(306, z, 6.36);
