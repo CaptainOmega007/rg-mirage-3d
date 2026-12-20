@@ -656,6 +656,14 @@ footer span {
   opacity: 0;
   pointer-events: none;
 }
+#loader .design-credit {
+  position: absolute;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  right: 18px;
+  font: italic 10px/1.2 Georgia, serif;
+  letter-spacing: 0.045em;
+  color: rgb(54 52 42 / 28%);
+}
 .loader-card {
   display: grid;
   justify-items: center;
