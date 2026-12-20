@@ -187,7 +187,10 @@ function placePill(instant = false) {
     pill.animate(
       [
         { scale: "1 1" },
-        { scale: 1 + 0.16 * (0.5 + far) + " " + (1 - 0.1 * (0.5 + far)), offset: 0.38 },
+        {
+          scale: 1 + 0.16 * (0.5 + far) + " " + (1 - 0.1 * (0.5 + far)),
+          offset: 0.38,
+        },
         { scale: "1.02 0.99", offset: 0.72 },
         { scale: "1 1" },
       ],
@@ -595,13 +598,22 @@ function enter(r) {
     closeDirectory();
     return;
   }
-  // Look back along the appliance wall from the open part of the aisle.
+  const arrivals = {
+    master: { view: [593, 482], target: [779, 366] },
+    guest: { view: [813, 583], target: [946, 749] },
+    sage: { view: [522, 486], target: [346, 389] },
+    sageBal: { view: [506, 209], target: [458, 134] },
+    masterBal: { view: [579, 161], target: [645, 106] },
+    guestBal: { view: [1037, 496], target: [1108, 448] },
+  };
   const viewRoom =
     r.id === "kitchen"
       ? { ...r, view: [299, 925], target: [192, 836] }
       : r.id === "foyer"
         ? { ...r, target: [145, 440] }
-        : r;
+        : arrivals[r.id]
+          ? { ...r, ...arrivals[r.id] }
+          : r;
   if (r === front) {
     turn = 0;
     range = 1;
@@ -616,6 +628,12 @@ function enter(r) {
   pitch =
     {
       foyer: -0.08,
+      master: -0.045,
+      guest: -0.04,
+      sage: -0.052,
+      sageBal: -0.635,
+      masterBal: -0.601,
+      guestBal: -0.644,
       kitchen: -0.24,
       masterBath: -0.31,
       commonBath: -0.54,
@@ -764,8 +782,8 @@ prefs.addEventListener("click", (e) => {
 });
 const qualityNotes = {
   Performance: "Lowest resolution and shadows. Best for older phones.",
-  Balanced: "High definition. Steps its resolution down by itself if frames slow.",
-  Ultra: "Full-size shadows and live mirrors on supported phones. Needs a strong GPU.",
+  Balanced: "Live mirrors and adaptive resolution. Use Performance to disable reflections.",
+  Ultra: "Full-size shadows and sharper mirror reflections. Needs a strong GPU.",
 };
 let chosenQuality = ["Performance", "Balanced", "Ultra"].includes(saved.q) ? saved.q : "Balanced";
 function setQuality(q, persist = true) {
@@ -1108,11 +1126,19 @@ try {
   const startRoom =
     roomId === "front"
       ? front
-      : roomId === "entry" || roomId === "gallery"
-        ? rooms.find((r) => r.id === "living")
-        : rooms.find((r) => r.id === roomId);
+      : roomId === "sageVanity"
+        ? rooms.find((r) => r.id === "sage")
+        : roomId === "entry" || roomId === "gallery"
+          ? rooms.find((r) => r.id === "living")
+          : rooms.find((r) => r.id === roomId);
   if (startRoom) {
     enter(startRoom);
+    if (roomId === "sageVanity" && canStand(478, 453)) {
+      camera.position.set(478 / 24, eyeHeight(), 453 / 24);
+      trail = [[478, 453]];
+      yaw = Math.atan2(478 - 549, 453 - 365);
+      pitch = -0.201;
+    }
     if (roomId === "gallery" && canStand(184, 711)) {
       camera.position.set(184 / 24, eyeHeight(), 711 / 24);
       trail = [[184, 711]];

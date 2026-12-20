@@ -319,7 +319,7 @@ function floorMat(kind) {
   const m = new T.MeshStandardMaterial({
     map,
     bumpMap,
-    bumpScale: wood ? 0 : 0.035,
+    bumpScale: wood ? 0.022 : 0.035,
     roughness: wood ? 0.42 : kind === "green" ? 0.14 : 0.17,
     metalness: 0,
   });
@@ -380,7 +380,7 @@ function structure() {
               ? "green"
               : "ivory";
     let finish = r.outdoor ? f : floorMat(kind);
-    if (r.id === "living" || r.id === "livingBal")
+    if (["living", "livingBal", "sageBal", "masterBal", "guestBal"].includes(r.id))
       finish = salonFloor(finish, r.outdoor, mat("#ac815c", "plank"));
     if (r.id === "livingBal") {
       livingDeck = finish;
@@ -566,7 +566,7 @@ export async function setup(canvas, progress) {
   group = tall;
   installRuns(api());
   bakeDaylight();
-  collectMirrors(shell, scene);
+  collectMirrors(shell, scene, renderer.extensions.has("EXT_color_buffer_float"));
   batch(shell);
   batch(landing);
   landing.visible = false;
@@ -800,18 +800,17 @@ export function adapt(ms) {
 }
 // One render path for every frame, moving or still, so brightness and glow never change when you
 // stop or start walking.
-export function draw(w, h) {
+export function draw(w, h, exporting = false) {
   if (
     renderer.domElement.width !== Math.floor(w * renderer.getPixelRatio()) ||
     renderer.domElement.height !== Math.floor(h * renderer.getPixelRatio())
   )
     renderer.setSize(w, h, false);
+  const mobile = coarsePointer?.matches;
   selectMirror(
     camera,
-    walking &&
-      !landing.visible &&
-      (qualityName === "Ultra" || (qualityName === "Balanced" && !coarsePointer?.matches)) &&
-      renderer.extensions.has("EXT_color_buffer_float"),
+    walking && !landing.visible && qualityName !== "Performance",
+    exporting ? 2048 : qualityName === "Ultra" ? 1536 : mobile ? 896 : 1024,
   );
   renderer.render(scene, camera);
 }
@@ -827,7 +826,7 @@ export function capture4K() {
   try {
     renderer.setDrawingBufferSize(w, h, 1);
     if (gl.drawingBufferWidth !== w || gl.drawingBufferHeight !== h) return null;
-    draw(w, h);
+    draw(w, h, true);
     const data = renderer.domElement.toDataURL("image/png");
     return data === "data:," ? null : data;
   } finally {

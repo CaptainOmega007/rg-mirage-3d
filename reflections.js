@@ -1,5 +1,5 @@
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { Box3, Frustum, Matrix4, Vector3 } from "three";
+import { Box3, Frustum, Matrix4, Vector3, UnsignedByteType, ShapeGeometry } from "three";
 import { walls } from "./plan.js";
 
 // Keep the ordinary material as a fallback. Mirrors share a single active
@@ -11,10 +11,15 @@ const offset = new Vector3(),
   normal = new Vector3(),
   center = new Vector3();
 
-export function collectMirrors(group, scene) {
+export function collectMirrors(group, scene, hdr = true) {
   group.traverse((obj) => {
     if (!obj.userData.mirrorFace) return;
-    const mirror = new Reflector(obj.geometry.clone(), {
+    // Reflect only the polished face. Extrusion sidewalls are part of the frame.
+    const face =
+      obj.geometry.type === "ExtrudeGeometry"
+        ? new ShapeGeometry(obj.geometry.parameters.shapes, 24)
+        : obj.geometry.clone();
+    const mirror = new Reflector(face, {
       textureWidth: 512,
       textureHeight: 512,
       multisample: 0,
@@ -24,7 +29,9 @@ export function collectMirrors(group, scene) {
     obj.getWorldPosition(mirror.position);
     obj.getWorldQuaternion(mirror.quaternion);
     obj.getWorldScale(mirror.scale);
-    mirror.translateZ(0.006);
+    if (!hdr) mirror.getRenderTarget().texture.type = UnsignedByteType;
+    obj.geometry.computeBoundingBox();
+    mirror.translateZ(obj.geometry.boundingBox.max.z * mirror.scale.z + 0.006);
     mirror.visible = false;
     mirror.geometry.computeBoundingSphere();
     mirror.updateMatrixWorld();
@@ -54,8 +61,8 @@ function blocked(from, to) {
   return false;
 }
 
-export function selectMirror(camera, enabled) {
-  let closest = 8,
+export function selectMirror(camera, enabled, resolution = 1024) {
+  let closest = 14,
     selected;
   if (enabled) {
     camera.updateMatrixWorld();
@@ -76,9 +83,14 @@ export function selectMirror(camera, enabled) {
     }
   }
   for (const mirror of mirrors) {
-    const size = mirror === selected ? 1024 : 512;
+    const size = mirror === selected ? resolution : 512;
     const target = mirror.getRenderTarget();
-    if (target.width !== size) target.setSize(size, size);
+    // Reflection UVs are projected from the camera. Match its aspect ratio
+    // so a portrait screen gets more samples along the vertical axis.
+    const aspect = mirror === selected ? camera.aspect : 1;
+    const width = Math.max(1, Math.round(size * Math.min(1, aspect)));
+    const height = Math.max(1, Math.round(size / Math.max(1, aspect)));
+    if (target.width !== width || target.height !== height) target.setSize(width, height);
     mirror.visible = mirror === selected;
   }
 }
