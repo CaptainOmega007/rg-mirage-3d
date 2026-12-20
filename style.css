@@ -1551,3 +1551,17 @@ dialog > p {
     animation-duration: 0.01ms !important;
   }
 }
+
+#stepInside {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(94px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fffaf0ed;
+  color: #372c21;
+  padding: 12px 21px;
+  border-radius: 30px;
+  box-shadow: 0 3px 16px #26170430;
+  white-space: nowrap;
+}

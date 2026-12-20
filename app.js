@@ -89,7 +89,7 @@ const store = {
 const saved = store.get();
 
 const groups = [
-  ["Living spaces", ["living", "kitchen", "study", "foyer", "passage"]],
+  ["Living spaces", ["living", "kitchen", "study", "foyer", "front", "passage"]],
   ["Bedrooms", ["master", "sage", "guest"]],
   ["Bathrooms", ["masterBath", "commonBath", "powder", "guestBath"]],
   ["Balconies & utility", rooms.filter((r) => r.outdoor).map((r) => r.id)],
@@ -105,6 +105,12 @@ const colors = {
   passage: "#d9d2bf",
 };
 const shade = (r) => colors[r.id] || (r.outdoor ? "#a9b49b" : "#adbbb3");
+const front = { id: "front", name: "Front door", dim: "Exterior view" };
+let outside = false,
+  turn = 0,
+  range = 1;
+const foyerRoom = rooms.find((r) => r.id === "foyer");
+$("#stepInside").onclick = () => enter(foyerRoom);
 for (const [name, ids] of groups) {
   const d = document.createElement("details");
   d.open = name === "Living spaces" || name === "Bedrooms";
@@ -112,7 +118,7 @@ for (const [name, ids] of groups) {
   s.textContent = name;
   d.append(s);
   for (const id of ids) {
-    const r = rooms.find((r) => r.id === id),
+    const r = id === "front" ? front : rooms.find((r) => r.id === id),
       btn = document.createElement("button");
     btn.dataset.room = id;
     btn.innerHTML =
@@ -540,7 +546,9 @@ function roomInfo() {
       ? "Select a space to explore"
       : "Three bedrooms, a study and open-air terraces";
   const kick = walk
-    ? "INSIDE THE RESIDENCE"
+    ? outside
+      ? "RESIDENCE ENTRY"
+      : "INSIDE THE RESIDENCE"
     : view === "Plan"
       ? "ARCHITECTURAL PLAN"
       : "APARTMENT OVERVIEW";
@@ -553,7 +561,7 @@ function roomInfo() {
   all("[data-room]").forEach((b) =>
     b.classList.toggle("active", walk && b.dataset.room === room.id),
   );
-  if (walk) {
+  if (walk && !outside) {
     if (!miniSvg || !miniSvg.isConnected) buildMini();
     highlight(miniSvg);
     setMiniName(room.name);
@@ -593,6 +601,13 @@ function enter(r) {
       : r.id === "foyer"
         ? { ...r, target: [145, 440] }
         : r;
+  if (r === front) {
+    turn = 0;
+    range = 1;
+    camera.position.set(97.5 / 24, 4.45, 890 / 24 + 9);
+    setView("Walk", true);
+    return;
+  }
   const [x, z] = safePoint(viewRoom);
   camera.position.set(x / 24, eyeHeight(), z / 24);
   trail = [[x, z]];
@@ -638,6 +653,8 @@ function setView(v, positioned = false) {
     return;
   }
   view = v;
+  outside = v === "Walk" && room === front;
+  $("#stepInside").hidden = !outside;
   dirty = true;
   keys.clear();
   joyX = joyY = 0;
@@ -646,29 +663,31 @@ function setView(v, positioned = false) {
   document.body.classList.toggle("walk", v === "Walk");
   $("#map").style.display = v === "Plan" ? "block" : "none";
   canvas.style.visibility = v === "Plan" ? "hidden" : "visible";
-  $("#mini").hidden = v !== "Walk";
+  $("#mini").hidden = outside || v !== "Walk";
   $("#dirToggle").hidden = v !== "Walk";
   if (v !== "Walk") pinDir(false);
-  $("#joy").hidden = v !== "Walk" || !coarse;
+  $("#joy").hidden = outside || v !== "Walk" || !coarse;
   $("#compass").hidden = v === "Plan";
   $("#atmos").hidden = v === "Plan";
   if (v === "Plan") showPlan();
-  if (ready) mode(v === "Walk");
+  if (ready) mode(v === "Walk", outside);
   all("[data-mode]").forEach((b) => {
     b.classList.toggle("active", b.dataset.mode === v);
     b.setAttribute("aria-pressed", b.dataset.mode === v);
   });
   placePill();
   showHint(
-    v === "Walk"
-      ? coarse
-        ? "Walk pad to move · Drag to look"
-        : "WASD to walk · Shift to sprint · Drag to look"
-      : v === "Plan"
-        ? "Select a room on the plan"
-        : coarse
-          ? "Drag to orbit · Pinch to zoom"
-          : "Drag to orbit · Scroll to zoom",
+    outside
+      ? "Drag sideways to orbit · Drag up to zoom"
+      : v === "Walk"
+        ? coarse
+          ? "Walk pad to move · Drag to look"
+          : "WASD to walk · Shift to sprint · Drag to look"
+        : v === "Plan"
+          ? "Select a room on the plan"
+          : coarse
+            ? "Drag to orbit · Pinch to zoom"
+            : "Drag to orbit · Scroll to zoom",
     v === "Walk",
   );
   roomInfo();
@@ -866,9 +885,14 @@ canvas.onpointermove = (e) => {
     );
   } else if (view === "Walk") {
     const k = coarse ? 0.0052 : 0.004;
-    yaw -= dx * k;
-    locate();
-    pitch = T.MathUtils.clamp(pitch - dy * k, -1.28, 1.4);
+    if (outside) {
+      turn = T.MathUtils.clamp(turn - dx * k, -0.46, 0.46);
+      range = T.MathUtils.clamp(range + dy * 0.003, 0.47, 1.15);
+    } else {
+      yaw -= dx * k;
+      locate();
+      pitch = T.MathUtils.clamp(pitch - dy * k, -1.28, 1.4);
+    }
   } else {
     orbit -= dx * 0.007;
     angle = T.MathUtils.clamp(angle + dy * 0.005, 0.28, 1.52);
@@ -997,7 +1021,7 @@ function frame(now) {
       joyY +
       Number(keys.has("KeyS") || keys.has("ArrowDown")) -
       Number(keys.has("KeyW") || keys.has("ArrowUp"));
-  if (view === "Walk" && (x || z)) {
+  if (view === "Walk" && !outside && (x || z)) {
     const sprint =
         keys.has("ShiftLeft") || keys.has("ShiftRight")
           ? 1.9
@@ -1031,7 +1055,12 @@ function frame(now) {
   const w = stage.clientWidth,
     h = stage.clientHeight;
   camera.aspect = w / h;
-  if (view === "Walk") {
+  if (outside) {
+    const d = T.MathUtils.clamp(5.94 / camera.aspect, 7.8, 13) * range;
+    camera.fov = 69;
+    camera.position.set(97.5 / 24 + Math.sin(turn) * d, 4.42, 890 / 24 + Math.cos(turn) * d);
+    camera.lookAt(97.5 / 24, 3.91, 890 / 24);
+  } else if (view === "Walk") {
     camera.fov = Number($("#fov").value);
     camera.position.y = eyeHeight();
     camera.rotation.order = "YXZ";
@@ -1061,9 +1090,20 @@ try {
   ready = true;
   setQuality(chosenQuality, false);
   const [roomId, atmosphere] = location.hash.slice(1).split("/");
-  const startRoom = rooms.find((r) => r.id === roomId);
+  const startRoom =
+    roomId === "front"
+      ? front
+      : roomId === "entry"
+        ? rooms.find((r) => r.id === "living")
+        : rooms.find((r) => r.id === roomId);
   if (startRoom) {
     enter(startRoom);
+    if (roomId === "entry" && canStand(118, 684)) {
+      camera.position.set(118 / 24, eyeHeight(), 684 / 24);
+      trail = [[118, 684]];
+      yaw = Math.atan2(118 - 87, 684 - 890);
+      pitch = -0.172;
+    }
     setLight({ day: "Daylight", evening: "Golden hour", night: "Night" }[atmosphere] || "Daylight");
   } else setView("Dollhouse");
   requestAnimationFrame(frame);

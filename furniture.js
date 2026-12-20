@@ -8,7 +8,19 @@ import {
 } from "./comics.js";
 // Interior furnishings. Plan positions follow the source drawing, at 24 px/foot.
 // Local furniture frames use feet and a front-facing +z axis.
-export function furnish({ THREE, group, box, ell, cyl, beam, mat, obstacle, light, posters }) {
+export function furnish({
+  THREE,
+  group,
+  box,
+  ell,
+  cyl,
+  beam,
+  mat,
+  obstacle,
+  light,
+  posters,
+  landing,
+}) {
   const ft = 24,
     pi = Math.PI;
   const makeSeeded = (seed) => {
@@ -797,17 +809,24 @@ export function furnish({ THREE, group, box, ell, cyl, beam, mat, obstacle, ligh
   vase(dining, 0, 0, 2.67, 0.3, 0.68, clay);
   sprigs(dining, 0, 0, 3.23, 0.83);
   const foyer = frame(30, 744, pi / 2);
-  rounded(foyer, 1.08, 0.39, 0.18, 1.57, 2.17, 0.8, ash, 0.06);
-  rounded(foyer, -0.8, 0.39, 0.18, 2.19, 1.17, 0.8, oak, 0.06);
-  rounded(foyer, -0.8, 0.39, 1.37, 2.21, 0.2, 0.83, sage, 0.095);
-  foyer.b(-0.8, 0.805, 0.89, 1.96, 0.025, 0.027, walnut);
+  // Low floating shoe cabinet, with matching waterfall stone and shadow reveals.
+  rounded(foyer, 0, 0.37, 0.22, 3.74, 1.72, 0.76, walnut, 0.035);
+  for (const side of [-1, 1]) {
+    rounded(foyer, side * 0.93, 0.769, 0.26, 1.833, 1.63, 0.045, timber, 0.018);
+    for (let k = 0; k < 22; k++)
+      foyer.b(side * (0.07 + k * 0.082), 0.802, 0.28, 0.048, 1.59, 0.03, walnut);
+    foyer.b(side * 0.13, 0.84, 1.34, 0.038, 0.41, 0.065, brass);
+  }
+  slab(foyer, 0, 0.393, 1.94, 3.8, 0.135, 0.89, travertine, true);
+  contact(foyer, 0, 0.4, 0.025, 4.1, 1.36);
   foyer.block(0, 0.39, 3.76, 0.8);
   art(foyer, 0, 0, 3.52, 2.05, 2.79, 1);
-  vase(foyer, 1.1, 0.4, 2.35, 0.17, 0.4);
-  sprigs(foyer, 1.1, 0.4, 2.66, 0.5);
+  vase(foyer, 1.1, 0.4, 2.075, 0.17, 0.4);
+  sprigs(foyer, 1.1, 0.4, 2.385, 0.5);
 
   // Foyer joinery. The front face of the closed leaf looks towards -Z.
   {
+    const doorStart = group.children.length;
     const door = frame(97.5, 890);
     const espresso = mat("#593823", "walnut");
     door.b(0, 0, 0.018, 3.84, 7.316, 0.19, espresso);
@@ -820,18 +839,126 @@ export function furnish({ THREE, group, box, ell, cyl, beam, mat, obstacle, ligh
     door.b(0, -0.126, 7.335, 4.176, 0.155, 0.252, espresso);
     door.b(0, -0.225, 7.306, 3.735, 0.021, 0.022, bronze);
     door.b(0, -0.06, 0.016, 3.82, 0.026, 0.448, bronze);
-    // Oversize walnut veneer field and a narrow reeded pull stile.
-    rounded(door, -0.398, -0.121, 0.08, 2.842, 7.196, 0.066, timber, 0.012);
-    door.b(1.056, -0.154, 0.081, 0.026, 7.19, 0.021, brass);
-    for (let k = 0; k < 12; k++)
-      rounded(door, 1.113 + k * 0.061, -0.136, 0.084, 0.049, 7.19, 0.068, espresso, 0.021);
-    door.b(-0.398, -0.157, 0.092, 2.84, 0.104, 0.015, bronze);
-    for (const y of [2.26, 4.94]) door.l(1.406, -0.16, y, 1.406, -0.373, y, 0.041, bronze);
-    door.c(1.406, -0.37, 2.012, 0.046, 0.046, 3.18, brass);
-    rounded(door, 1.412, -0.192, 5.36, 0.315, 0.582, 0.059, smoked, 0.022);
-    door.e(1.412, -0.224, 5.523, 0.054, 0.011, 0.054, bronze);
-    door.e(0, -0.16, 5.148, 0.114, 0.034, 0.114, bronze);
-    door.e(0, -0.181, 5.148, 0.061, 0.018, 0.061, smoked);
+    // Continuous grain across the bevelled panels. Lock and viewer share one axis on both faces.
+    const veneer = mat("#825136", "walnut").clone();
+    veneer.roughness = 0.39;
+    const leather = mat("#ab6039", "linen").clone();
+    leather.roughness = 0.53;
+    const graphite = mat("#302922", "metal");
+    const jewel = mat("#ffdf99", "glow");
+    for (const side of [-1, 1]) {
+      const panel = (x, z, y, w, h, d, m, r = 0.008) =>
+        rounded(door, x, side * z, y, w, h, d, m, r);
+      const disk = (x, z, y, r, m) => door.l(x, side * z, y, x, side * (z + 0.018), y, r, m);
+      panel(0, 0.109, 0.054, 3.65, 7.13, 0.036, graphite);
+      for (const [x, w] of [
+        [-1.53, 0.53],
+        [-0.12, 2.19],
+        [1.412, 0.764],
+      ]) {
+        const leaf = slab(door, x, side * 0.15, 0.091, w, 7.055, 0.057, veneer);
+        const { position, uv } = leaf.geometry.attributes;
+        for (let k = 0; k < uv.count; k++)
+          uv.setXY(k, 0.5 + (x + position.getX(k)) / 4, 0.5 + position.getY(k) / 7.13);
+      }
+      for (let k = 0; k < 10; k++)
+        panel(-1.772 + k * 0.053, 0.195, 0.096, 0.036, 7.045, 0.041, espresso, 0.016);
+      for (const x of [-1.241, 1.003]) panel(x, 0.177, 0.09, 0.019, 7.055, 0.022, brass);
+      for (const y of [0.37, 6.86]) panel(-0.12, 0.18, y, 2.19, 0.014, 0.012, bronze);
+      panel(0, 0.185, 0.088, 3.61, 0.115, 0.024, bronze);
+      for (const [z, r, m] of [
+        [0.179, 0.087, bronze],
+        [0.198, 0.064, brass],
+        [0.217, 0.041, smoked],
+      ])
+        disk(0, z, 5.12, r, m);
+      panel(1.259, 0.207, 2.79, 0.296, 1.386, 0.07, bronze, 0.031);
+      panel(1.259, 0.251, 2.822, 0.265, 1.327, 0.032, smoked, 0.014);
+      disk(1.259, 0.269, 3.121, 0.091, brass);
+      if (side === 1) {
+        for (let row = 0; row < 4; row++)
+          for (let col = -1; col <= 1; col++)
+            disk(1.259 + col * 0.067, 0.267, 4.033 - row * 0.082, 0.012, steel);
+        disk(1.259, 0.272, 3.121, 0.062, graphite);
+        panel(1.259, 0.295, 3.098, 0.014, 0.051, 0.014, iron);
+        for (const y of [1.91, 5.5]) {
+          disk(1.602, 0.179, y, 0.09, bronze);
+          door.l(1.602, 0.196, y, 1.602, 0.47, y, 0.046, brass);
+        }
+        door.c(1.602, 0.47, 1.697, 0.056, 0.056, 4.019, bronze);
+        for (const y of [1.69, 2.061, 5.295, 5.705])
+          door.c(1.602, 0.47, y, 0.061, 0.061, 0.036, brass);
+        door.c(1.602, 0.47, 2.097, 0.058, 0.058, 3.198, timber);
+      } else {
+        panel(1.259, 0.317, 3.093, 0.148, 0.056, 0.063, bronze);
+        door.l(1.259, -0.264, 3.728, 1.259, -0.44, 3.728, 0.068, brass);
+        panel(1.019, 0.44, 3.676, 0.564, 0.104, 0.107, brass, 0.036);
+        panel(1.012, 0.497, 3.695, 0.429, 0.065, 0.015, espresso);
+        for (const y of [0.66, 3.58, 6.39]) {
+          door.c(-1.826, -0.197, y, 0.031, 0.031, 0.39, bronze);
+          for (const v of [0, 0.185, 0.37])
+            door.c(-1.826, -0.197, y + v, 0.034, 0.034, 0.019, brass);
+        }
+      }
+    }
+    // Outer jamb and bronze weather seal stay on the apartment in cutaway views.
+    for (const s of [-1, 1]) {
+      door.b(s * 1.944, 0.158, 0.014, 0.218, 7.378, 0.139, espresso);
+      door.b(s * 1.852, 0.232, 0.014, 0.027, 7.25, 0.029, brass);
+    }
+    door.b(0, 0.191, 7.202, 4.1, 0.218, 0.112, espresso);
+    door.b(0, 0.249, 7.206, 3.733, 0.027, 0.021, brass);
+    // A display surround only for the exterior camera, outside the plan.
+    // The kitchen projects beyond this wall. Reuse the actual closed leaf
+    // in isolation so its exterior camera can orbit clear of adjacent rooms.
+    const first = group.children.length;
+    for (const part of group.children.slice(doorStart)) landing.add(part.clone());
+    door.b(0, 0, 0, 4.21, 9.89, 0.04, espresso);
+    door.b(0, 6, 9.836, 32, 0.15, 12, plaster);
+    for (const z of [1.14, 1.34, 4.95]) {
+      door.b(0, z, 9.786, 32, 0.054, 0.096, bronze);
+      door.b(0, z, 9.776, 32, 0.012, 0.048, tubeGlow);
+    }
+    door.b(0, 6, -0.143, 32, 0.14, 12, basalt);
+    for (let i = -5; i <= 5; i++)
+      for (let j = 0; j < 4; j++)
+        slab(door, 3 * i, 1.5 + j * 3, -0.057, 2.991, 0.067, 2.991, travertine, true);
+    for (const side of [-1, 1]) {
+      door.b(side * 9, 0.24, 0, 13.9, 10, 0.055, espresso);
+      for (let k = 0; k < 6; k++)
+        slab(door, side * (3.254 + k * 2.4), 0.31, 0.014, 2.386, 9.85, 0.108, travertine);
+      door.b(side * 2.13, 0.39, 0.02, 0.151, 7.556, 0.135, bronze);
+      door.b(side * 2.226, 0.388, 0.02, 0.021, 7.54, 0.021, jewel);
+      door.b(side * 8.95, 0.397, 0.014, 13.5, 0.31, 0.085, basalt);
+      const x = side * 3.24;
+      rounded(door, x, 0.434, 4.19, 0.342, 2.14, 0.152, bronze, 0.04);
+      door.c(x, 0.573, 4.41, 0.119, 0.119, 1.709, tubeGlow);
+      for (const y of [4.303, 6.119]) door.c(x, 0.573, y, 0.132, 0.132, 0.108, brass);
+      for (let k = -2; k <= 2; k++)
+        door.c(
+          x + k * 0.044,
+          0.573 + Math.sqrt(0.119 ** 2 - (k * 0.044) ** 2),
+          4.41,
+          0.006,
+          0.006,
+          1.71,
+          bronze,
+        );
+    }
+    slab(door, 0, 0.311, 7.426, 4.091, 2.47, 0.104, travertine);
+    door.b(0, 0.391, 7.428, 4.36, 0.149, 0.128, bronze);
+    door.b(0, 0.448, 7.396, 4.076, 0.024, 0.035, jewel);
+    rounded(door, 2.546, 0.405, 3.838, 0.297, 0.786, 0.078, graphite, 0.035);
+    for (const [y, r, m] of [
+      [4.45, 0.079, smoked],
+      [4.064, 0.096, brass],
+      [4.064, 0.071, jewel],
+    ])
+      door.l(2.546, 0.444, y, 2.546, r === 0.071 ? 0.48 : 0.462, y, r, m);
+    door.b(0, 1.69, 0.012, 3.94, 0.033, 2.36, espresso);
+    door.b(0, 1.69, 0.045, 3.79, 0.012, 2.22, taupe);
+    for (let k = -17; k <= 17; k++) door.b(k * 0.104, 1.69, 0.057, 0.058, 0.009, 2.217, cord);
+    landing.add(...group.children.slice(first));
     door.block(0, 0, 3.95, 0.5);
     light(97, 826, 7.74, 19, "#ffe3bf");
     const runner = frame(97.5, 846);
@@ -894,13 +1021,18 @@ export function furnish({ THREE, group, box, ell, cyl, beam, mat, obstacle, ligh
     );
     vase(eastWall, 1.039, 0.511, 2.644, 0.262, 0.716, china);
     sprigs(eastWall, 1.039, 0.511, 3.289, 0.77);
+    for (const side of [-1, 1]) {
+      eastWall.b(side * 0.84, 0.951, 2.374, 0.488, 0.032, 0.068, brass);
+      for (let j = -8; j <= 8; j++)
+        eastWall.b(side * 0.84 + j * 0.088, 0.942, 2.136, 0.046, 0.208, 0.024, espresso);
+    }
     eastWall.block(0, 0.47, 3.5, 0.95);
 
     // Window-seat proportions, a padded back and an open shoe shelf.
     const bench = frame(26.5, 846, pi / 2);
     rounded(bench, 0, 0.079, 0.043, 3.226, 7.19, 0.135, espresso, 0.044);
     for (let i = -3; i <= 3; i++)
-      rounded(bench, i * 0.431, 0.186, 1.33, 0.428, 2.01, 0.213, moss, 0.104);
+      rounded(bench, i * 0.431, 0.186, 1.33, 0.423, 1.893, 0.213, leather, 0.104);
     for (const s of [-1, 1]) {
       rounded(bench, s * 1.408, 0.68, 0.044, 0.13, 1.152, 1.225, timber, 0.025);
       bench.c(s * 1.408, 1.18, 0.016, 0.071, 0.071, 0.072, bronze);
@@ -909,10 +1041,29 @@ export function furnish({ THREE, group, box, ell, cyl, beam, mat, obstacle, ligh
     for (let i = 0; i < 8; i++)
       bench.b(0, 0.261 + i * 0.121, 0.23, 2.76, 0.061, 0.088, oak, 0, 0.016);
     upholstered(bench, 0, 0.742, 1.488, 3.033, 0.43, 1.205, velvet);
-    scatter(bench, -0.833, 0.634, 2.066, 1.003, 0.911, 0.421, saddle, 0.16, -0.172);
-    landscape(frame(30.5, 846, pi / 2), 0, 3.636, 2.618, 2.047, 1);
-    bench.b(0, 0.382, 5.94, 1.787, 0.066, 0.174, bronze, 0, 0.02);
-    bench.b(0, 0.382, 5.929, 1.673, 0.014, 0.12, glowWarm);
+    scatter(bench, -0.833, 0.634, 2.066, 1.003, 0.911, 0.421, moss, 0.16, -0.172);
+    slab(bench, 0, 0.167, 3.3, 2.949, 3.89, 0.071, travertine);
+    for (const side of [-1, 1]) {
+      bench.b(side * 1.502, 0.17, 0.097, 0.026, 7.081, 0.041, brass);
+      bench.b(side * 1.338, 0.217, 3.503, 0.019, 3.458, 0.029, bronze);
+      bench.b(0, 0.216, 5.224 + side * 1.728, 2.694, 0.019, 0.029, bronze);
+    }
+    // Cast bronze sun with asymmetric concentric contours over honed stone.
+    bench.mesh(new THREE.CircleGeometry(0.439, 64), brass, 0.422, 0.228, 5.697);
+    for (let i = 0; i < 12; i++) {
+      const path = [];
+      for (let n = 0; n <= 32; n++) {
+        const u = n / 32;
+        path.push([
+          (u - 0.5) * 2.656,
+          3.73 + i * 0.094 + (0.43 + 0.019 * i) * Math.sin(u * 4.52 + i * 0.107) ** 2,
+          0.246,
+        ]);
+      }
+      piping(bench, path, 0.012, i % 3 ? bronze : brass);
+    }
+    bench.b(0, 0.298, 6.718, 1.787, 0.066, 0.174, bronze, 0, 0.02);
+    bench.b(0, 0.298, 6.707, 1.673, 0.014, 0.12, glowWarm);
     contact(bench, 0, 0.753, 0.024, 3.54, 1.83);
     bench.block(0, 0.66, 3.1, 1.3);
   }

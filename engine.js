@@ -280,9 +280,11 @@ function light(x, z, y, intensity, color) {
   lamps.push({ pos: new T.Vector3(x / S, y, z / S), intensity, color });
 }
 const posterPhotos = {};
+const landing = new T.Group();
 function api() {
   return {
     THREE: T,
+    landing,
     group,
     box,
     ell,
@@ -566,6 +568,9 @@ export async function setup(canvas, progress) {
   bakeDaylight();
   collectMirrors(shell, scene);
   batch(shell);
+  batch(landing);
+  landing.visible = false;
+  scene.add(landing);
   await step(84, "Preparing cutaway");
   batch(tall);
   batch(overhead);
@@ -705,6 +710,7 @@ function placeLights() {
       light: pool[i],
       room,
       tint,
+      home: lamp.pos.clone(),
       scale: Math.min(1.7, Math.max(0.55, (lamp.intensity || 14) / 14)),
     });
   });
@@ -733,6 +739,15 @@ export function updateLights(dt = 0) {
   }
   const base = phase === "Night" ? 42 : phase === "Golden hour" ? 36 : 28;
   for (const f of fixedLights) {
+    if (f.room === "foyer") {
+      if (landing.visible) {
+        f.light.position.set(3.1, 7.9, 39.95);
+        f.light.intensity = 48;
+        f.light.color.copy(f.tint);
+        continue;
+      }
+      f.light.position.copy(f.home);
+    }
     const lv = smooth(roomState.get(f.room)?.level || 0);
     f.light.intensity = base * f.scale * lv;
     // The dimmer the light, the warmer and deeper its colour: full level is the warm white, the tail
@@ -745,9 +760,11 @@ export function updateLights(dt = 0) {
 export function lightLevels() {
   return pool.map((p) => Math.round(p.intensity * 100) / 100);
 }
-export function mode(walk) {
+export function mode(walk, outside = false) {
+  landing.visible = outside;
   walking = walk;
-  tall.visible = overhead.visible = walk;
+  shell.visible = !outside;
+  tall.visible = overhead.visible = walk && !outside;
   lighting(phase);
 }
 const coarsePointer = globalThis.matchMedia?.("(pointer: coarse)");
@@ -792,6 +809,7 @@ export function draw(w, h) {
   selectMirror(
     camera,
     walking &&
+      !landing.visible &&
       (qualityName === "Ultra" || (qualityName === "Balanced" && !coarsePointer?.matches)) &&
       renderer.extensions.has("EXT_color_buffer_float"),
   );
