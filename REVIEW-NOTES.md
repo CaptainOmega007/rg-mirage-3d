@@ -189,3 +189,9 @@ Chromium with software WebGL, touch emulation, Balanced, 360 × 740. No console 
 | Study | Golden hour | 145 | 753,933 |
 | Sage | Daylight | 103 | 698,240 |
 | Guest | Daylight | 133 | 753,589 |
+
+## Entry 4 · 2026-12-20 12:36 UTC · Codex
+
+**R4-01 Bedroom refresh and plant coverage. Status: Done.** c48639a adds floor-supported vanity joinery, bedroom balcony seating and a common foliage model. 9e3df40 conceals the headboard strip meshes and replaces both ring chandeliers. The plan is unchanged. All six bedroom and terrace arrivals and the Sage vanity viewpoint passed the walking test. The finite geometry test covered all batched shell meshes.
+
+**R4-02 Follow-up to R2-06 and R1-08. Status: In progress.** 4ba9761 enables live mirrors on Balanced touch screens in response to the sky-only reflections. Only the closest visible surface is active. Balanced limits the mobile reflection's long edge to 896 pixels. Ultra uses 1536 and the 4K export uses 2048. Performance uses a static finish. The new planted borders remain visible at every tier. Eight mirrors passed selection and turn-away checks. Portrait Chromium tests used software WebGL. Physical phone and M1 frame times remain unmeasured.
