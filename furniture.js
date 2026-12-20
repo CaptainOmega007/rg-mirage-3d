@@ -820,10 +820,143 @@ export function furnish({
   slab(foyer, 0, 0.393, 1.94, 3.8, 0.135, 0.89, travertine, true);
   contact(foyer, 0, 0.4, 0.025, 4.1, 1.36);
   foyer.block(0, 0.39, 3.76, 0.8);
-  art(foyer, 0, 0, 3.52, 2.05, 2.79, 1);
-  vase(foyer, 1.1, 0.4, 2.075, 0.17, 0.4);
-  sprigs(foyer, 1.1, 0.4, 2.385, 0.5);
+  // West wall gallery. Preserve the museum scan's proportions.
+  {
+    const gallery = frame(25.7, 744, pi / 2);
+    const h = 3.15,
+      w = (h * 1476) / 1861,
+      cy = 4.88;
+    const canvas = new THREE.MeshStandardMaterial({
+      map: posters.cypresses,
+      roughness: 0.74,
+      bumpMap: posters.cypresses,
+      bumpScale: 0.005,
+      emissiveMap: posters.cypresses,
+      emissive: 0xffe7bc,
+      emissiveIntensity: 0.22,
+    });
+    gallery.b(0, 0.042, cy - h / 2 - 0.09, w + 0.18, h + 0.18, 0.095, walnut);
+    gallery.mesh(new THREE.PlaneGeometry(w, h), canvas, 0, 0.102, cy);
+    for (const side of [-1, 1]) {
+      gallery.b(
+        side * (w / 2 + 0.046),
+        0.1,
+        cy - h / 2 - 0.091,
+        0.094,
+        h + 0.182,
+        0.112,
+        walnut,
+        0,
+        0.012,
+      );
+      gallery.b(0, 0.1, cy + side * (h / 2 + 0.046) - 0.046, w, 0.092, 0.112, walnut, 0, 0.012);
+      gallery.b(side * (w / 2 - 0.009), 0.122, cy - h / 2, 0.022, h, 0.027, brass);
+      gallery.b(0, 0.122, cy + side * (h / 2 - 0.009) - 0.011, w, 0.022, 0.027, brass);
+      gallery.l(side * 0.54, 0.044, 6.79, side * 0.54, 0.42, 6.79, 0.024, bronze);
+    }
+    gallery.b(0, 0.041, 6.722, 1.235, 0.137, 0.081, bronze, 0, 0.018);
+    gallery.b(0, 0.427, 6.736, 1.88, 0.108, 0.151, bronze, 0, 0.041);
+    gallery.b(0, 0.407, 6.731, 1.781, 0.015, 0.089, tubeGlow);
 
+    // A small olive arrangement. All stems begin inside the vessel's neck.
+    const x = 1.18,
+      z = 0.413,
+      top = 2.075;
+    const glaze = mat("#47645c", "ceramic");
+    contact(foyer, x, z, top + 0.002, 0.63, 0.61);
+    vase(foyer, x, z, top, 0.275, 0.639, glaze);
+    foyer.c(x, z, top + 0.624, 0.129, 0.128, 0.018, brass);
+    foyer.c(x, z, top + 0.642, 0.096, 0.096, 0.002, soil);
+    const rng = makeSeeded(234);
+    const vein = document.createElement("canvas");
+    vein.width = 128;
+    vein.height = 256;
+    const ctx = vein.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 128, 0);
+    for (const [t, c] of [
+      [0, "#7d9143"],
+      [0.46, "#44632b"],
+      [0.5, "#b2bc69"],
+      [0.53, "#758f46"],
+      [1, "#9aa25b"],
+    ])
+      grad.addColorStop(t, c);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 256);
+    ctx.strokeStyle = "#e2d89a44";
+    for (let j = 0; j < 22; j++)
+      for (const s of [-1, 1]) {
+        const y = 12 * j + rng() * 5;
+        ctx.beginPath();
+        ctx.moveTo(64, y);
+        ctx.quadraticCurveTo(64 + s * 28, y - 5, 64 + s * 64, y - 32);
+        ctx.stroke();
+      }
+    const map = new THREE.CanvasTexture(vein);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+    const leaves = [0x96ae94, 0xc9cc9b, 0x779580].map(
+      (color) =>
+        new THREE.MeshStandardMaterial({
+          map,
+          color,
+          side: THREE.DoubleSide,
+          roughness: 0.46,
+          bumpMap: map,
+          bumpScale: 0.004,
+        }),
+    );
+    for (const [dx, dz, height] of [
+      [-0.59, 0.05, 0.69],
+      [-0.21, -0.13, 1.13],
+      [0.31, 0.12, 0.94],
+      [0.51, -0.11, 0.55],
+      [-0.13, 0.2, 0.51],
+    ]) {
+      const point = (t) => [x + dx * t * t, top + 0.641 + height * t, z + dz * t];
+      piping(foyer, [point(0), point(0.5), point(1)], 0.009, walnut);
+      for (let i = 0; i < 9; i++) {
+        const [px, py, pz] = point(0.23 + i * 0.095);
+        const a = i * 2.4 + dx * 4,
+          l = 0.188 + rng() * 0.154,
+          r = 0.032 + rng() * 0.024,
+          rise = 0.21 + rng() * 0.68;
+        surface(
+          foyer,
+          4,
+          10,
+          (u, t) => {
+            const s = u * 2 - 1,
+              b = Math.sin(t * pi) ** 0.78;
+            const cross = s * r * b,
+              along = t * l;
+            return [
+              px + along * Math.cos(a) - cross * Math.sin(a),
+              py + along * (rise + 0.32 - 0.51 * t) + b * (0.011 * Math.abs(s) + cross * 0.4),
+              pz + along * Math.sin(a) + cross * Math.cos(a),
+            ];
+          },
+          leaves[i % 3],
+        );
+      }
+    }
+    contact(foyer, -0.88, z, top + 0.002, 0.95, 0.72);
+    turned(
+      foyer,
+      -0.88,
+      z,
+      top,
+      [
+        [0, 0],
+        [0.21, 0],
+        [0.364, 0.092],
+        [0.36, 0.109],
+        [0.205, 0.032],
+        [0, 0.032],
+      ],
+      bronze,
+    );
+  }
   // Foyer joinery. The front face of the closed leaf looks towards -Z.
   {
     const doorStart = group.children.length;
@@ -3289,7 +3422,6 @@ export function furnish({
   readingLamp(44, 383, 5.16, true);
   readingLamp(40, 602, 5.54);
   readingLamp(430, 752, 5.54);
-  plant(frame(38, 748), 0, 0, 1.3);
   plant(frame(428, 636), 0, 0, 1.15);
   const ficus = frame(262, 377);
   ficus.block(0, 0, 0.88 * 1.1, 0.88 * 1.1);

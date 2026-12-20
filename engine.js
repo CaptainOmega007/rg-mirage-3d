@@ -56,8 +56,8 @@ async function loadFinishes(progress) {
   let count = 0;
   const done = () =>
     progress(
-      2 + Math.round((++count / 14) * 16),
-      "Loading local material library · " + count + " / 14",
+      2 + Math.round((++count / 15) * 16),
+      "Loading local material library · " + count + " / 15",
     );
   await Promise.all([
     ...Object.entries(urls).map(async ([name, id]) => {
@@ -75,7 +75,7 @@ async function loadFinishes(progress) {
       normals[name] = t;
       done();
     }),
-    ...["a", "b", "c", "d", "e"].map(async (k) => {
+    ...["a", "b", "c", "d", "e", "cypresses"].map(async (k) => {
       const t = await loader.loadAsync(base + "poster-" + k + ".jpg");
       t.colorSpace = T.SRGBColorSpace;
       t.anisotropy = 16;
@@ -814,6 +814,25 @@ export function draw(w, h) {
       renderer.extensions.has("EXT_color_buffer_float"),
   );
   renderer.render(scene, camera);
+}
+// Render a fresh full-resolution PNG without changing the interactive quality tier.
+export function capture4K() {
+  const size = renderer.getSize(new T.Vector2()),
+    ratio = renderer.getPixelRatio();
+  const scale = 3840 / Math.max(size.x, size.y);
+  const w = Math.round(size.x * scale),
+    h = Math.round(size.y * scale);
+  const gl = renderer.getContext();
+  if (gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) < 3840) return null;
+  try {
+    renderer.setDrawingBufferSize(w, h, 1);
+    if (gl.drawingBufferWidth !== w || gl.drawingBufferHeight !== h) return null;
+    draw(w, h);
+    const data = renderer.domElement.toDataURL("image/png");
+    return data === "data:," ? null : data;
+  } finally {
+    renderer.setDrawingBufferSize(size.x, size.y, ratio);
+  }
 }
 export function inside(x, z, poly) {
   let b = false;

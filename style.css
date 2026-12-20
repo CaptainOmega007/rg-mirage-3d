@@ -1565,3 +1565,4 @@ dialog > p {
   box-shadow: 0 3px 16px #26170430;
   white-space: nowrap;
 }
+#save4k { grid-column: 1 / -1; }

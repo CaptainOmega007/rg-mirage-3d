@@ -3,6 +3,7 @@ import { dimIndirect } from "./indirect.js";
 import { rooms, walls } from "./plan.js";
 import {
   setup,
+  capture4K,
   camera,
   draw,
   lighting,
@@ -661,6 +662,7 @@ function setView(v, positioned = false) {
   closeDirectory();
   closeBig(false);
   document.body.classList.toggle("walk", v === "Walk");
+  $("#save4k").hidden = v === "Plan";
   $("#map").style.display = v === "Plan" ? "block" : "none";
   canvas.style.visibility = v === "Plan" ? "hidden" : "visible";
   $("#mini").hidden = outside || v !== "Walk";
@@ -816,6 +818,19 @@ $("#photo").onclick = () => {
   photo(true);
 };
 $("#restore").onclick = () => photo(false);
+$("#save4k").onclick = () => {
+  prefs.close();
+  dirty = true;
+  const url = capture4K();
+  if (!url) {
+    showHint("4K unavailable on this device. Use Save view.", true);
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "rg-mirage-" + (view === "Walk" ? room.id : "dollhouse") + "-4k.png";
+  a.click();
+};
 $("#save").onclick = () => {
   prefs.close();
   const a = document.createElement("a");
@@ -1093,11 +1108,17 @@ try {
   const startRoom =
     roomId === "front"
       ? front
-      : roomId === "entry"
+      : roomId === "entry" || roomId === "gallery"
         ? rooms.find((r) => r.id === "living")
         : rooms.find((r) => r.id === roomId);
   if (startRoom) {
     enter(startRoom);
+    if (roomId === "gallery" && canStand(184, 711)) {
+      camera.position.set(184 / 24, eyeHeight(), 711 / 24);
+      trail = [[184, 711]];
+      yaw = Math.atan2(184 - 30, 711 - 744);
+      pitch = -0.244;
+    }
     if (roomId === "entry" && canStand(118, 684)) {
       camera.position.set(118 / 24, eyeHeight(), 684 / 24);
       trail = [[118, 684]];
