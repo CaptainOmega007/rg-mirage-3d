@@ -1808,56 +1808,78 @@ export function furnish({
   light(...comicWall.p(0, 1.3), 7.2, 10, "#ffcf9a");
   light(...comicWall.p(0.78, 0.63), top + 0.74, 3.8, "#ffe3bd");
   light(...comicWall.p(2.31, 0.45), top + 0.54, 5, "#ffe3bd");
-  // Mount on opposite finished faces of the shared 0.30 ft wall.
-  const partition = 565,
-    face = 0.15 * ft;
+  // The two screens share a partition. Keep all services and blocking on their own side.
   for (const side of [-1, 1]) {
-    const isSage = side === -1,
-      w = isSage ? 3.52 : 4.1;
-    const f = frame(partition + side * face, isSage ? 360 : 352, (side * pi) / 2);
+    const isSage = side < 0;
+    const f = frame(565 + side * 0.15 * ft, isSage ? 360 : 352, (side * pi) / 2);
     const grain = isSage ? ash : timber,
       trim = isSage ? oak : walnut;
-    const width = w * 0.62;
-    f.b(0, 0.047, 2.48, w - 0.04, 4.57, 0.1, trim);
-    slab(f, 0, 0.114, 2.89, w - 0.18, 4.07, 0.082, travertine);
-    for (const sign of [-1, 1]) {
-      const u = sign * (w / 2 - 0.182);
-      // Floor-bearing cheeks with brass shoes set forward of the skirting.
-      f.b(u, 0.536, 0.012, 0.166, 0.086, 0.887, bronze);
-      rounded(f, u, 0.536, 0.098, 0.149, 2.158, 0.866, grain, 0.022);
-      for (let k = -2; k <= 2; k++) f.b(u + k * 0.027, 0.97, 0.118, 0.013, 2.117, 0.019, trim);
-      f.b(sign * (w / 2 - 0.044), 0.103, 2.957, 0.024, 4.07, 0.028, brass);
-      const lamp = sign * (width / 2 + 0.246);
-      f.b(lamp, 0.192, 4.16, 0.143, 1.65, 0.102, bronze, 0, 0.018);
-      f.c(lamp, 0.284, 4.25, 0.066, 0.066, 1.47, tubeGlow);
-      for (const y of [4.18, 5.72]) f.c(lamp, 0.284, y, 0.075, 0.075, 0.073, brass);
+    const screen = (((isSage ? 50 : 55) / 12) * 16) / Math.hypot(16, 9);
+    const height = (screen * 9) / 16,
+      w = screen + 1.27,
+      cy = 4.04;
+    const finish = isSage ? mat("#879282", "plaster") : washedStone(true);
+    f.b(0, 0.059, 0.05, w, 7.15, 0.122, trim);
+    slab(f, 0, 0.163, 0.127, w - 1.02, 6.994, 0.095, finish);
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 5; i++)
+        rounded(f, s * (w / 2 - 0.053 - i * 0.094), 0.166, 0.13, 0.066, 6.99, 0.099, grain, 0.012);
+      f.b(s * (w / 2 - 0.495), 0.205, 0.13, 0.022, 6.99, 0.03, brass);
+      f.b(s * (w / 2 - 0.532), 0.212, 0.15, 0.012, 6.95, 0.014, glowWarm);
     }
-    rounded(f, 0, 0.512, 2.241, w, 0.488, 1.022, trim, 0.03);
-    for (const sign of [-1, 1]) {
-      rounded(f, sign * w * 0.243, 1.027, 2.28, w * 0.48, 0.407, 0.062, grain, 0.019);
-      f.b(sign * w * 0.243, 1.084, 2.532, 0.476, 0.033, 0.07, brass, 0, 0.009);
+    // VESA mount, satin metal chassis, recessed glass and standby eye.
+    f.b(0, 0.268, cy - 0.45, 1.59, 0.9, 0.123, lampBlack);
+    rounded(
+      f,
+      0,
+      0.356,
+      cy - height / 2 - 0.044,
+      screen + 0.077,
+      height + 0.082,
+      0.094,
+      lampBlack,
+      0.029,
+    );
+    rounded(
+      f,
+      0,
+      0.401,
+      cy - height / 2 - 0.025,
+      screen + 0.033,
+      height + 0.043,
+      0.025,
+      iron,
+      0.012,
+    );
+    const panel = f.mesh(new THREE.PlaneGeometry(screen, height), smoked, 0, 0.417, cy);
+    panel.userData.tvScreen = true;
+    f.e(screen * 0.45, 0.416, cy - height / 2 - 0.021, 0.029, 0.009, 0.008, tubeGlow);
+    // Recessed plinth, continuous stone top and two push-latch doors.
+    const width = w - 0.102;
+    rounded(f, 0, 0.579, 0.014, width - 0.29, 0.23, 0.665, trim, 0.026);
+    f.b(0, 0.905, 0.213, width - 0.32, 0.027, 0.022, glowWarm);
+    rounded(f, 0, 0.57, 0.238, width, 1.088, 0.81, trim, 0.022);
+    for (const s of [-1, 1]) {
+      const u = s * width * 0.246;
+      rounded(f, u, 0.998, 0.286, width * 0.484, 0.968, 0.064, grain, 0.018);
+      f.b(u, 1.032, 1.18, width * 0.45, 0.021, 0.018, bronze);
     }
-    slab(f, 0, 0.547, 2.729, w + 0.061, 0.106, 1.095, travertine, true);
-    f.b(0, 0.182, 3.107, width + 0.097, 3.471, 0.066, brass, 0, 0.028);
-    const glass = new THREE.MeshStandardMaterial({
-      color: 0xbec5bc,
-      metalness: 0.78,
-      roughness: 0.24,
-    });
-    f.mesh(new THREE.PlaneGeometry(width, 3.38), glass, 0, 0.224, 4.843).userData.mirrorFace = true;
-    f.c(-0.856, 0.618, 2.835, 0.306, 0.286, 0.042, bronze);
-    for (const [u, h] of [
-      [-0.962, 0.263],
-      [-0.73, 0.188],
-    ]) {
-      rounded(f, u, 0.598, 2.877, 0.179, h, 0.146, isSage ? sage : smoked, 0.022);
-      f.c(u, 0.598, 2.877 + h, 0.042, 0.042, 0.078, brass);
-      f.b(u, 0.675, 2.936, 0.099, 0.089, 0.008, cream);
-    }
-    vase(f, 1.14, 0.526, 2.835, 0.186, 0.433, china);
-    sprigs(f, 1.14, 0.526, 3.207, 0.556);
-    contact(f, 0, 0.514, 0.023, w + 0.32, 1.29);
-    f.block(0, 0.547, w + 0.061, 1.095);
+    slab(f, 0, 0.58, 1.327, width + 0.04, 0.103, 0.965, travertine, true);
+    // Acoustic grille and a low remote.
+    rounded(f, 0, 0.664, 1.43, 2.49, 0.214, 0.33, lampBlack, 0.063);
+    rounded(f, 0, 0.824, 1.453, 2.41, 0.159, 0.02, mat("#343336", "linen"), 0.009);
+    for (let i = 0; i < 3; i++)
+      f.e(0.97 + 0.043 * i, 0.836, 1.526, 0.013, 0.013, 0.005, i ? steel : tubeGlow);
+    rounded(f, 1.57, 0.637, 1.43, 0.167, 0.046, 0.508, black, 0.021);
+    f.c(1.57, 0.552, 1.476, 0.057, 0.057, 0.007, steel);
+    f.c(1.57, 0.552, 1.483, 0.041, 0.041, 0.005, lampBlack);
+    for (let j = 0; j < 3; j++)
+      for (const s of [-1, 1])
+        f.c(1.57 + s * 0.036, 0.66 + j * 0.051, 1.476, 0.013, 0.013, 0.006, steel);
+    vase(f, -1.777, 0.607, 1.43, 0.219, 0.49, china);
+    sprigs(f, -1.777, 0.607, 1.848, 0.59);
+    contact(f, 0, 0.59, 0.022, w + 0.26, 1.36);
+    f.block(0, 0.532, width + 0.04, 1.064);
   }
   // Kitchen frames retain the plan coordinates, including the return at the
   // utility door. Heights are referenced to the finished floor.
@@ -1964,6 +1986,25 @@ export function furnish({
   rounded(east, sx, 0, 2.294, 1.718, 0.04, 1.045, nickel, 0.016);
   east.c(sx, -0.13, 2.335, 0.121, 0.121, 0.011, iron);
   east.c(sx, -0.13, 2.346, 0.089, 0.089, 0.01, nickel);
+  for (let i = 0; i < 10; i++) {
+    const a = (i * pi) / 5;
+    east.c(
+      sx + 0.062 * Math.sin(a),
+      -0.13 + 0.062 * Math.cos(a),
+      2.356,
+      0.009,
+      0.009,
+      0.003,
+      lampBlack,
+    );
+  }
+  east.c(sx, -0.13, 2.356, 0.019, 0.021, 0.009, bronze);
+  for (const sign of [-1, 1]) {
+    east.b(sx + sign * 0.861, 0, 2.948, 0.021, 0.008, 1.07, nickel);
+    east.b(sx, sign * 0.524, 2.948, 1.728, 0.008, 0.022, nickel);
+  }
+  east.c(sx, -0.645, 2.95, 0.099, 0.103, 0.024, nickel);
+  east.c(sx, -0.003, 3.588, 0.039, 0.039, 0.01, iron);
   const spout = [
     [sx, 2.95, -0.645],
     [sx, 3.69, -0.645],
@@ -2363,36 +2404,236 @@ export function furnish({
   painting(frame(738, 631.5, 0), 0, 3.8, 2.1, 2.8, "racing");
 
   // Bathrooms each use a local wall frame, with fixture fronts facing into the room.
-  function wc(f) {
-    rounded(f, 0, -0.39, 0.12, 1.23, 1.53, 0.63, china, 0.22);
-    f.e(0, 0.16, 0.8, 1.47, 1.14, 2.0, china);
-    f.e(0, 0.2, 1.31, 1.44, 0.18, 1.82, china);
-    rounded(f, 0, -0.75, 1.34, 1.44, 1.54, 0.47, china, 0.13);
-    f.b(0, -0.75, 2.89, 0.26, 0.027, 0.1, steel);
-    f.block(0, 0, 1.42, 2.02);
+  // Profiles in feet sweep from the underside up and over the rim. A broader
+  // rear radius gives the sanitary ware a flat mounting face against the wall.
+  const bathGlaze = new THREE.MeshStandardMaterial({
+    color: 0xf7f6f0,
+    roughness: 0.205,
+    metalness: 0.018,
+  });
+  const gasket = mat("#413c36"),
+    champagne = mat("#b99664", "metal");
+  function ceramicShell(f, rows, finish, power = 0.8, rear = power) {
+    return surface(
+      f,
+      64,
+      rows.length - 1,
+      (u, v) => {
+        const [y, rx, rz, cz] = rows[Math.round(v * (rows.length - 1))];
+        const a = u * 2 * pi,
+          c = Math.cos(a),
+          p = c < 0 ? rear : power;
+        return [rx * shapeSign(Math.sin(a), p), y, cz + rz * shapeSign(c, p)];
+      },
+      finish,
+    );
   }
-  function vanity(f, w, finish, basin = china) {
-    rounded(f, 0, 0, 0.68, w, 1.66, 1.38, finish, 0.055);
-    f.b(0, 0.704, 1.52, w - 0.12, 0.035, 0.018, walnut);
-    rounded(f, 0, 0, 2.35, w + 0.055, 0.12, 1.45, stone, 0.055);
-    f.e(0, 0.03, 2.56, w * 0.7, 0.28, 1.0, basin);
-    f.e(0, 0.04, 2.695, w * 0.55, 0.025, 0.7, stone);
-    f.c(0, -0.43, 2.46, 0.051, 0.065, 0.64, steel);
-    f.l(0, -0.43, 3.07, 0, -0.05, 3.07, 0.044, steel);
+  function wc(f, back, finish, metal) {
+    // A service ledge encloses the carrier. The wall-hung pan meets its front.
+    const face = -0.787,
+      d = face - back,
+      mid = (face + back) / 2;
+    slab(f, 0, mid, 0.018, 1.88, 3.55, d, finish);
+    f.b(0, mid, 3.567, 1.89, 0.021, d, bronze);
+    slab(f, 0, mid + 0.014, 3.588, 1.935, 0.086, d + 0.04, travertine, true);
+    rounded(f, 0, face + 0.014, 2.59, 0.786, 0.447, 0.037, gasket, 0.018);
+    rounded(f, 0, face + 0.036, 2.606, 0.755, 0.415, 0.023, metal, 0.011);
+    for (const [x, r] of [
+      [-0.133, 0.137],
+      [0.156, 0.094],
+    ]) {
+      f.l(x, face + 0.045, 2.815, x, face + 0.053, 2.815, r, gasket);
+      f.l(x, face + 0.052, 2.815, x, face + 0.066, 2.815, r - 0.011, metal);
+    }
+    ceramicShell(
+      f,
+      [
+        [0.302, 0, 0, -0.17],
+        [0.302, 0.327, 0.524, -0.199],
+        [0.317, 0.378, 0.58, -0.178],
+        [0.37, 0.435, 0.644, -0.131],
+        [0.49, 0.47, 0.71, -0.076],
+        [0.685, 0.501, 0.773, -0.024],
+        [0.837, 0.537, 0.822, 0.025],
+        [0.94, 0.565, 0.87, 0.07],
+        [1.02, 0.597, 0.902, 0.106],
+        [1.105, 0.607, 0.915, 0.119],
+        [1.234, 0.61, 0.917, 0.12],
+        [1.267, 0.595, 0.902, 0.12],
+        [1.274, 0.56, 0.86, 0.12],
+        [1.274, 0, 0, 0.12],
+      ],
+      bathGlaze,
+      0.88,
+      0.37,
+    );
+    // Slim seat, shadow joints and an overlapping soft-close lid.
+    const layer = (y, rx, rz, h, mat) =>
+      ceramicShell(
+        f,
+        [
+          [y, 0, 0, 0.173],
+          [y, rx - 0.021, rz - 0.021, 0.173],
+          [y + 0.009, rx, rz, 0.173],
+          [y + h - 0.012, rx, rz, 0.173],
+          [y + h, rx - 0.017, rz - 0.017, 0.173],
+          [y + h + 0.005, rx * 0.9, rz * 0.9, 0.173],
+          [y + h + 0.012, 0, 0, 0.173],
+        ],
+        mat,
+        0.88,
+        0.45,
+      );
+    layer(1.275, 0.54, 0.798, 0.022, gasket);
+    layer(1.297, 0.58, 0.846, 0.073, bathGlaze);
+    layer(1.371, 0.556, 0.822, 0.023, gasket);
+    layer(1.395, 0.603, 0.864, 0.071, bathGlaze);
+    for (const s of [-1, 1]) {
+      f.c(s * 0.26, -0.701, 1.274, 0.048, 0.058, 0.065, metal);
+      f.l(s * 0.19, -0.701, 1.351, s * 0.33, -0.701, 1.351, 0.037, metal);
+    }
+    // Anchor the spray cradle, hose union and roll to the service ledge.
+    const hook = face - 0.17;
+    for (const [v, h] of [
+      [hook, 2.39],
+      [hook - 0.26, 1.67],
+    ]) {
+      f.l(0.93, v, h, 0.964, v, h, 0.086, metal);
+      f.l(0.964, v, h, 1.107, v, h, 0.035, metal);
+    }
+    f.c(1.107, hook, 2.147, 0.042, 0.035, 0.421, metal);
+    f.c(1.107, hook, 2.375, 0.061, 0.062, 0.036, bronze);
+    f.l(1.107, hook, 2.555, 1.107, hook + 0.122, 2.556, 0.053, metal);
+    f.l(1.107, hook + 0.123, 2.555, 1.107, hook + 0.128, 2.555, 0.041, gasket);
+    f.l(1.107, hook - 0.05, 2.538, 1.107, hook - 0.079, 2.408, 0.014, metal);
+    piping(
+      f,
+      [
+        [1.107, 2.157, hook],
+        [1.134, 1.53, hook + 0.057],
+        [1.15, 0.72, hook + 0.044],
+        [1.14, 0.55, hook - 0.124],
+        [1.121, 0.71, hook - 0.323],
+        [1.107, 1.67, hook - 0.26],
+      ],
+      0.016,
+      metal,
+    );
+    f.l(-0.921, hook, 2.181, -1.153, hook, 2.181, 0.028, metal);
+    f.l(-1.153, hook, 2.181, -1.153, hook - 0.394, 2.181, 0.046, metal);
+    f.l(-1.153, hook - 0.029, 2.181, -1.153, hook - 0.373, 2.181, 0.161, cream);
+    f.b(-1.31, hook - 0.197, 1.997, 0.009, 0.187, 0.333, cream);
+    contact(f, 0, 0.016, 0.023, 1.58, 2.13);
+    f.block(0, 0.011, 1.31, 2.1);
+    f.block(0, mid, 1.94, d);
+  }
+  function washstand(f, w, center, finish, metal, power) {
+    const bottom = 0.668,
+      top = 2.443,
+      front = center + 0.695;
+    rounded(f, 0, center, bottom, w, 1.63, 1.326, finish, 0.042);
+    for (const y of [0.719, 1.5]) {
+      rounded(f, 0, front - 0.015, y, w - 0.066, 0.745, 0.058, finish, 0.018);
+      const n = Math.floor(w / 0.071);
+      for (let i = 0; i < n; i++)
+        rounded(
+          f,
+          ((i - (n - 1) / 2) * (w - 0.127)) / n,
+          front + 0.018,
+          y + 0.029,
+          0.043,
+          0.679,
+          0.029,
+          finish,
+          0.012,
+        );
+      rounded(f, 0, front + 0.048, y + 0.565, w * 0.54, 0.029, 0.054, metal, 0.012);
+    }
+    f.b(0, center, 0.644, w - 0.21, 0.024, 1.18, warmStrip);
+    f.b(0, center, 2.298, w - 0.047, 0.026, 1.32, bronze);
+    slab(f, 0, center, 2.324, w + 0.069, 0.119, 1.456, travertine, true);
+    const z = center + 0.077,
+      r = w * 0.38;
+    // Hollow vessel with a rolled lip, a recessed outlet and a pop-up stopper.
+    const profile = [
+      [0, 0],
+      [0, 0.536],
+      [0.018, 0.612],
+      [0.052, 0.7],
+      [0.129, 0.829],
+      [0.257, 0.944],
+      [0.36, 0.994],
+      [0.397, 1],
+      [0.41, 0.985],
+      [0.408, 0.944],
+      [0.386, 0.93],
+      [0.291, 0.89],
+      [0.19, 0.808],
+      [0.115, 0.685],
+      [0.078, 0.537],
+      [0.06, 0.287],
+      [0.055, 0.14],
+      [0.038, 0],
+    ];
+    ceramicShell(
+      f,
+      profile.map(([y, k]) => [top + y, r * k, 0.563 * k, z]),
+      bathGlaze,
+      power,
+    );
+    f.c(0, z, top + 0.049, 0.098, 0.098, 0.012, gasket);
+    f.c(0, z, top + 0.061, 0.086, 0.09, 0.016, metal);
+    f.c(0, z, top + 0.077, 0.074, 0.086, 0.005, metal);
+    // Wall mixer with stepped escutcheons, lever and aerator.
+    const wall = center - 0.676,
+      y = 3.163;
+    slab(f, 0, wall - 0.013, 2.44, w + 0.014, 0.951, 0.099, quartz);
+    for (const x of [0, 0.328]) {
+      f.l(x, wall + 0.031, y, x, wall + 0.071, y, 0.111, metal);
+      f.l(x, wall + 0.07, y, x, wall + 0.08, y, 0.089, bronze);
+    }
+    piping(
+      f,
+      [
+        [0, y, wall + 0.072],
+        [0, y, z - 0.192],
+        [0, y - 0.007, z - 0.118],
+        [0, y - 0.034, z - 0.078],
+        [0, y - 0.091, z - 0.07],
+      ],
+      0.039,
+      metal,
+    );
+    f.c(0, z - 0.07, y - 0.127, 0.047, 0.045, 0.05, metal);
+    f.c(0, z - 0.07, y - 0.132, 0.034, 0.034, 0.006, gasket);
+    f.l(0.328, wall + 0.075, y, 0.328, wall + 0.214, y, 0.081, metal);
+    f.l(0.328, wall + 0.215, y, 0.328, wall + 0.223, y, 0.078, bronze);
+    f.l(0.328, wall + 0.223, y, 0.328, wall + 0.278, y, 0.082, metal);
+    f.l(0.328, wall + 0.246, y, 0.328, wall + 0.246, y + 0.197, 0.018, metal);
+    const x = -w * 0.397,
+      bz = center - 0.465;
+    f.c(x, bz, top, 0.109, 0.112, 0.318, mat("#64351d", "ceramic"));
+    f.c(x, bz, top + 0.318, 0.056, 0.105, 0.044, mat("#64351d", "ceramic"));
+    f.c(x, bz, top + 0.362, 0.052, 0.052, 0.065, metal);
+    f.c(x, bz, top + 0.427, 0.017, 0.017, 0.063, metal);
+    f.l(x, bz, top + 0.49, x + 0.113, bz + 0.04, top + 0.49, 0.018, metal);
+    f.b(x, bz + 0.106, top + 0.092, 0.126, 0.149, 0.009, cream);
+    contact(f, 0, center, 0.02, w + 0.18, 1.57);
+    f.block(0, center, w + 0.07, 1.46);
+  }
+  function vanity(f, w, finish, metal, center) {
+    washstand(f, w, center, finish, metal, 0.68);
     const halo = mat("#ffe0ae", "glow");
-    f.b(0, -0.715, 3.3, w * 0.88 + 0.34, 2.82, 0.02, halo);
-    f.b(0, 0.0, 0.62, w - 0.2, 0.03, 1.15, halo);
+    f.b(0, center - 0.715, 3.405, w * 0.91, 2.69, 0.065, halo, 0, 0.032);
     light(...f.p(0, 0.3), 5.0, 9, "#ffe3bd");
-    rounded(f, 0, -0.68, 3.39, w * 0.88, 2.62, 0.11, brass, 0.05);
-    rounded(f, 0, -0.611, 3.46, w * 0.88 - 0.13, 2.48, 0.04, mirror, 0.019);
+    rounded(f, 0, center - 0.656, 3.427, w * 0.91 - 0.04, 2.645, 0.088, metal, 0.04);
     f.mesh(
-      new THREE.PlaneGeometry(w * 0.88 - 0.17, 2.436),
+      new THREE.PlaneGeometry(w * 0.91 - 0.12, 2.565),
       mirror,
       0,
-      -0.586,
-      4.7,
+      center - 0.604,
+      4.75,
     ).userData.mirrorFace = true;
-    f.block(0, 0, w, 1.38);
   }
   const showerGlass = mat("#b9d6cf", "glass");
   function shower(f, w, d, finish, side = 1, metal = steel) {
@@ -2493,43 +2734,10 @@ export function furnish({
   tileWall(frame(586, 873, -pi / 2), 3.22, 4.43, pebble, 6, 3);
   const paper = frame(544, 835);
   painting(paper, 0, 4.14, 1.77, 2.21, "koi");
-  wc(frame(883, 395, pi / 2));
+  wc(frame(883, 395, pi / 2), -1.45, quartz, champagne);
   const bath = frame(974, 481, -pi / 2);
-  bath.block(0, 0, 2.22, 1.38);
   slab(bath, 0, -0.775, 0.066, 2.967, 8.62, 0.092, quartz);
-  rounded(bath, 0, 0, 0.652, 2.22, 1.642, 1.348, walnut, 0.084);
-  for (const y of [0.7, 1.481]) {
-    rounded(bath, 0, 0.681, y, 2.151, 0.748, 0.068, timber, 0.024);
-    bath.b(0, 0.731, y + 0.61, 1.132, 0.023, 0.043, bronze);
-  }
-  slab(bath, 0, 0, 2.297, 2.304, 0.14, 1.481, travertine, true);
-  bath.b(0, 0.21, 0.631, 1.925, 0.025, 0.077, warmStrip);
-  const vessel = turned(
-    bath,
-    0,
-    0.062,
-    2.437,
-    [
-      [0, 0],
-      [0.324, 0],
-      [0.521, 0.084],
-      [0.604, 0.248],
-      [0.618, 0.363],
-      [0.591, 0.383],
-      [0.567, 0.366],
-      [0.535, 0.225],
-      [0.443, 0.108],
-      [0.23, 0.059],
-      [0, 0.059],
-    ],
-    china,
-    56,
-  );
-  vessel.scale.x = 1.339;
-  bath.c(0, 0.062, 2.498, 0.073, 0.083, 0.018, brass);
-  bath.l(0, -0.744, 3.205, 0, 0.074, 3.205, 0.036, brass);
-  bath.c(0, 0.074, 3.098, 0.044, 0.044, 0.118, brass);
-  for (const x of [-0.37, 0.37]) bath.l(x, -0.735, 3.205, x, -0.563, 3.205, 0.074, brass);
+  washstand(bath, 2.22, 0, timber, champagne, 1);
   const oval = new THREE.CircleGeometry(1, 72).scale(1.038, 1.506, 1);
   bath.mesh(oval, mirror, 0, -0.562, 5.13).userData.mirrorFace = true;
   for (const [r, metal, z] of [
@@ -2553,15 +2761,14 @@ export function furnish({
     rounded(rail, side * 0.551, 0.302, 2.12, 0.935, 1.957, 0.126, ivory, 0.055);
     for (const y of [2.238, 2.314]) rail.b(side * 0.551, 0.367, y, 0.91, 0.028, 0.012, cord);
   }
-  wc(frame(556, 730, -pi / 2));
-  vanity(frame(568, 653, -pi / 2), 1.98, ash);
+  wc(frame(556, 730, -pi / 2), -1.36, limestone, steel);
+  vanity(frame(568, 653, -pi / 2), 1.98, ash, steel, -0.08);
   shower(frame(485, 788, pi), 2.78, 2.7, darkStone, -1);
-  wc(frame(548, 875, -pi / 2));
-  vanity(frame(467, 848), 1.52, mat("#798578"));
-  wc(frame(885, 904, pi));
+  wc(frame(548, 875, -pi / 2), -1.56, pebble, champagne);
+  vanity(frame(467, 848), 1.52, mat("#798578"), champagne, 0.113);
+  wc(frame(885, 904, pi), -1.42, greige, champagne);
   guestBath();
   balconyWall();
-  frame(885, 904, pi).b(0, -0.75, 2.92, 0.3, 0.03, 0.12, brass);
   shower(frame(949, 869.5, -pi / 2), 4.9, 2.79, mat("#b3a68f", "stone"), -1, brass);
   // Guest bedroom balcony-side wall: a lit rounded mirror over a floating walnut dresser with a pouf,
   // two short shelves, a water garden painting with a brass light, a long floating console and the split AC.
@@ -2803,45 +3010,8 @@ export function furnish({
     // --- vanity (world frame as before, pulled back to the tile) ---
     const v = frame(823, 918, pi);
     const w = 1.79;
-    rounded(v, 0, -0.2, 0.95, w, 1.4, 1.3, walnut, 0.05);
-    for (const y of [0.98, 1.68]) {
-      v.b(0, 0.455, y, w - 0.12, 0.02, 0.02, mat("#2c1a10", "walnut"));
-      v.b(0, 0.48, y + 0.5, w * 0.55, 0.035, 0.03, brass, 0, 0.012);
-    }
-    v.b(0, -0.2, 0.9, w - 0.1, 0.02, 1.2, glowLine);
+    washstand(v, w, -0.155, walnut, champagne, 0.89);
     v.b(0, -0.2, 0.04, w + 0.9, 0.002, 2.2, addMat("255,170,80", 0.65));
-    rounded(v, 0, -0.2, 2.35, w + 0.08, 0.13, 1.4, mat("#e9e0cf", "stone"), 0.05);
-    v.e(0, -0.1, 2.67, w * 0.62, 0.34, 1.0, china);
-    v.e(0, -0.1, 2.83, w * 0.5, 0.04, 0.78, mat("#d9d3c6", "ceramic"));
-    v.c(0, -0.62, 2.48, 0.04, 0.045, 0.78, brass);
-    v.l(0, -0.62, 3.26, 0, -0.34, 3.2, 0.032, brass);
-    // Items on the counter: blossom vase, an amber bottle on a small tray.
-    v.c(0.7, -0.55, 2.48, 0.02, 0.02, 0.02, brass);
-    v.c(0.74, -0.55, 2.48, 0.06, 0.07, 0.4, lampBlack);
-    for (let i = 0; i < 5; i++) {
-      const a = i * 1.3;
-      v.l(
-        0.74,
-        -0.55,
-        2.86,
-        0.74 + Math.cos(a) * 0.22,
-        -0.55 + Math.sin(a) * 0.1,
-        3.3 + (i % 3) * 0.14,
-        0.006,
-        mat("#3b2c20"),
-      );
-      v.e(
-        0.74 + Math.cos(a) * 0.22,
-        -0.55 + Math.sin(a) * 0.1,
-        3.32 + (i % 3) * 0.14,
-        0.08,
-        0.08,
-        0.08,
-        mat("#fff6ee", "linen"),
-      );
-    }
-    v.c(0.55, -0.3, 2.48, 0.06, 0.06, 0.26, amber);
-    v.c(0.55, -0.3, 2.74, 0.016, 0.016, 0.08, brass);
     // Woven mat on the green floor.
     rounded(v, 0, 0.9, 0.012, 2.1, 0.03, 1.1, mat("#cbbba2", "linen"), 0.02);
     // Rounded-rectangle mirror with a glowing rim.
@@ -2915,13 +3085,7 @@ export function furnish({
     S.c(1.1, 0.4, top2, 0.11, 0.1, 0.22, amber);
     S.e(1.1, 0.4, top2 + 0.11, 0.1, 0.12, 0.1, mat("#ffcf8f", "glow"));
     halo(S, 1.1, 0.4, top2 + 0.12, 1.2);
-    // Brass fittings by the toilet: health faucet and paper holder.
-    S.b(1.28, 0.06, 2.55, 0.08, 0.15, 0.08, brass, 0, 0.02);
-    S.l(1.28, 0.09, 2.52, 1.35, 0.1, 1.0, 0.012, brass);
-    S.b(-0.9, 0.08, 2.4, 0.04, 0.04, 0.22, brass);
-    S.c(-0.9, 0.16, 2.3, 0.07, 0.07, 0.3, mat("#f4efe4", "linen"));
     light(...S.p(0.4, 1.0), 6.0, 10, "#ffe0b0");
-    v.block(0, -0.1, w, 1.2);
   }
   // ---- Standing lamps and plants for the drawing and dining areas ----
   const shadeGlow = new THREE.MeshStandardMaterial({

@@ -13,7 +13,7 @@ const offset = new Vector3(),
 
 export function collectMirrors(group, scene, hdr = true) {
   group.traverse((obj) => {
-    if (!obj.userData.mirrorFace) return;
+    if (!obj.userData.mirrorFace && !obj.userData.tvScreen) return;
     // Reflect only the polished face. Extrusion sidewalls are part of the frame.
     const face =
       obj.geometry.type === "ExtrudeGeometry"
@@ -26,6 +26,14 @@ export function collectMirrors(group, scene, hdr = true) {
       clipBias: 0.002,
       color: 0x808080,
     });
+    // Smoked, powered-off displays reflect a small fraction of room light.
+    // Reuse the single visible planar pass, including its performance fallback.
+    if (obj.userData.tvScreen) {
+      mirror.material.fragmentShader = mirror.material.fragmentShader.replace(
+        "blendOverlay( base.rgb, color )",
+        "vec3(.006,.008,.012) + min(base.rgb,vec3(1.8)) * vec3(.046,.053,.063)",
+      );
+    }
     obj.getWorldPosition(mirror.position);
     obj.getWorldQuaternion(mirror.quaternion);
     obj.getWorldScale(mirror.scale);

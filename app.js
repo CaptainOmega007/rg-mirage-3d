@@ -1127,45 +1127,27 @@ try {
   ready = true;
   setQuality(chosenQuality, false);
   const [roomId, atmosphere] = location.hash.slice(1).split("/");
-  const startRoom =
-    roomId === "front"
-      ? front
-      : roomId === "sageVanity"
-        ? rooms.find((r) => r.id === "sage")
-        : roomId === "entry" || roomId === "gallery" || roomId === "dining"
-          ? rooms.find((r) => r.id === "living")
-          : rooms.find((r) => r.id === (roomId === "noir" ? "guest" : roomId));
+  // Each named view starts at a reachable point in its room, in plan units.
+  const views = {
+    sageTV: ["sage", 366, 482, 561, 360, -0.09],
+    primaryTV: ["master", 752, 474, 569, 352, -0.09],
+    basin: ["masterBath", 868, 463, 974, 481, -0.305],
+    fixtures: ["powder", 471, 891, 548, 875, -0.647],
+    noir: ["guest", 966, 608, 795, 707, 0.037],
+    dining: ["living", 179, 725, 312, 659, -0.085],
+    gallery: ["living", 184, 711, 30, 744, -0.244],
+    entry: ["living", 118, 684, 87, 890, -0.172],
+  };
+  const key = roomId === "sageVanity" ? "sageTV" : roomId;
+  const [id, x, z, tx, tz, tilt] = Object.hasOwn(views, key) ? views[key] : [key];
+  const startRoom = id === "front" ? front : rooms.find((r) => r.id === id);
   if (startRoom) {
     enter(startRoom);
-    if (roomId === "sageVanity" && canStand(478, 453)) {
-      camera.position.set(478 / 24, eyeHeight(), 453 / 24);
-      trail = [[478, 453]];
-      yaw = Math.atan2(478 - 549, 453 - 365);
-      pitch = -0.201;
-    }
-    if (roomId === "noir" && canStand(966, 608)) {
-      camera.position.set(966 / 24, eyeHeight(), 608 / 24);
-      trail = [[966, 608]];
-      yaw = Math.atan2(966 - 795, 608 - 707);
-      pitch = 0.037;
-    }
-    if (roomId === "dining" && canStand(179, 725)) {
-      camera.position.set(179 / 24, eyeHeight(), 725 / 24);
-      trail = [[179, 725]];
-      yaw = Math.atan2(179 - 312, 725 - 659);
-      pitch = -0.085;
-    }
-    if (roomId === "gallery" && canStand(184, 711)) {
-      camera.position.set(184 / 24, eyeHeight(), 711 / 24);
-      trail = [[184, 711]];
-      yaw = Math.atan2(184 - 30, 711 - 744);
-      pitch = -0.244;
-    }
-    if (roomId === "entry" && canStand(118, 684)) {
-      camera.position.set(118 / 24, eyeHeight(), 684 / 24);
-      trail = [[118, 684]];
-      yaw = Math.atan2(118 - 87, 684 - 890);
-      pitch = -0.172;
+    if (x != null && canStand(x, z)) {
+      camera.position.set(x / 24, eyeHeight(), z / 24);
+      trail = [[x, z]];
+      yaw = Math.atan2(x - tx, z - tz);
+      pitch = tilt;
     }
     setLight({ day: "Daylight", evening: "Golden hour", night: "Night" }[atmosphere] || "Daylight");
   } else setView("Dollhouse");
