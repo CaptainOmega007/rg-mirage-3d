@@ -1134,7 +1134,7 @@ try {
         ? rooms.find((r) => r.id === "sage")
         : roomId === "entry" || roomId === "gallery" || roomId === "dining"
           ? rooms.find((r) => r.id === "living")
-          : rooms.find((r) => r.id === roomId);
+          : rooms.find((r) => r.id === (roomId === "noir" ? "guest" : roomId));
   if (startRoom) {
     enter(startRoom);
     if (roomId === "sageVanity" && canStand(478, 453)) {
@@ -1142,6 +1142,12 @@ try {
       trail = [[478, 453]];
       yaw = Math.atan2(478 - 549, 453 - 365);
       pitch = -0.201;
+    }
+    if (roomId === "noir" && canStand(966, 608)) {
+      camera.position.set(966 / 24, eyeHeight(), 608 / 24);
+      trail = [[966, 608]];
+      yaw = Math.atan2(966 - 795, 608 - 707);
+      pitch = 0.037;
     }
     if (roomId === "dining" && canStand(179, 725)) {
       camera.position.set(179 / 24, eyeHeight(), 725 / 24);

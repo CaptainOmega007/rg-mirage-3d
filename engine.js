@@ -53,11 +53,17 @@ async function loadFinishes(progress) {
   }
   const loader = new T.TextureLoader(manager),
     base = import.meta.env.BASE_URL + "materials/";
+  const artwork =
+    "a b eagle clock racer moon herons horses cranes lilies wave paris coast peacock ivory racing koi venice tiger".split(
+      " ",
+    );
+  const normalKeys = ["linen", "plank"];
+  const total = Object.keys(urls).length + normalKeys.length + artwork.length + 1;
   let count = 0;
   const done = () =>
     progress(
-      2 + Math.round((++count / 15) * 16),
-      "Loading local material library · " + count + " / 15",
+      2 + Math.round((++count / total) * 16),
+      "Loading local material library · " + count + " / " + total,
     );
   await Promise.all([
     ...Object.entries(urls).map(async ([name, id]) => {
@@ -68,14 +74,14 @@ async function loadFinishes(progress) {
       photos[name] = t;
       done();
     }),
-    ...["linen", "plank"].map(async (name) => {
+    ...normalKeys.map(async (name) => {
       const t = await loader.loadAsync(base + urls[name] + "-nor_gl.jpg");
       t.wrapS = t.wrapT = T.RepeatWrapping;
       t.anisotropy = 16;
       normals[name] = t;
       done();
     }),
-    ...["a", "b", "c", "d", "e", "cypresses"].map(async (k) => {
+    ...artwork.map(async (k) => {
       const t = await loader.loadAsync(base + "poster-" + k + ".jpg");
       t.colorSpace = T.SRGBColorSpace;
       t.anisotropy = 16;

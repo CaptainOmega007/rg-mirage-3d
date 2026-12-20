@@ -1,12 +1,7 @@
+import { guestDisplay } from "./display.js";
 import { foliage } from "./botany.js";
 import { deckLanterns, borderPlanting, contactPainter, placeSettings } from "./details.js";
-import {
-  wingEmblemTexture,
-  moonTexture,
-  glowTexture,
-  motivationPoster,
-  globeTexture,
-} from "./comics.js";
+import { glowTexture, motivationPoster, globeTexture } from "./comics.js";
 // Interior furnishings. Plan positions follow the source drawing, at 24 px/foot.
 // Local furniture frames use feet and a front-facing +z axis.
 export function furnish({
@@ -291,65 +286,38 @@ export function furnish({
     f.e(0, 0, 0.073, w * 0.5, 0.024, d * 0.46, rugInk);
     f.e(0, 0, 0.085, w * 0.42, 0.024, d * 0.38, m);
   }
-  function art(f, u, v, y, w, h, style = 0) {
-    f.b(u, v, y, w, 0.999 * h, 0.085, oak);
-    f.b(u, v + 0.055, y + 0.055, w - 0.11, h - 0.11, 0.035, cream);
-    f.e(u - w * 0.13, v + 0.085, y + h * 0.6, w * 0.48, h * 0.44, 0.022, style ? sage : taupe);
-    f.e(u + w * 0.12, v + 0.105, y + h * 0.42, w * 0.36, h * 0.48, 0.02, style ? taupe : clay);
-    f.b(u + w * 0.21, v + 0.12, y + h * 0.22, w * 0.04, h * 0.5, 0.012, iron, -0.05);
-  }
-  // Original pigment landscapes, drawn at runtime so the gallery has no external assets.
-  function landscape(f, u, y, width, height, variant) {
-    const canvas = document.createElement("canvas");
-    canvas.width = 1536;
-    canvas.height = 1024;
-    const ctx = canvas.getContext("2d"),
-      W = 768,
-      H = 512;
-    ctx.scale(2, 2);
-    let seed = 2411 + variant * 257;
-    const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-    const tones = variant
-      ? ["#e5d7bf", "#dbb890", "#b5977e", "#a98d76", "#767d69", "#596553"]
-      : ["#dfd8c7", "#d9c2a2", "#bec0ab", "#9ca695", "#838b76", "#535e50"];
-    ctx.fillStyle = tones[0];
-    ctx.fillRect(0, 0, W, H);
-    const sunX = W * (variant ? 0.32 : 0.71),
-      sunY = H * 0.29;
-    ctx.fillStyle = variant ? "#d1a382" : "#e6c895";
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, variant ? 53 : 43, 0, 2 * pi);
-    ctx.fill();
-    for (let band = 1; band < tones.length; band++) {
-      ctx.beginPath();
-      ctx.moveTo(-5, H);
-      for (let x = -5; x <= W + 5; x += 3) {
-        const wave =
-          Math.sin(x / (100 + band * 20) + band * 1.55 + variant) * (0.047 + band * 0.009);
-        const ridge =
-          H * (0.3 + band * 0.091 + wave + 0.028 * Math.cos(x / 54 + band)) + random() * 1.8;
-        ctx.lineTo(x, ridge);
-      }
-      ctx.lineTo(W + 5, H);
-      ctx.fillStyle = tones[band];
-      ctx.fill();
+  function canvasFinish(key, aspect) {
+    const map = posters[key];
+    // Crop the long edge inside the mat without distorting the brushwork.
+    if (map) {
+      const ratio = (aspect * map.image.height) / map.image.width;
+      map.repeat.set(Math.min(1, ratio), Math.min(1, 1 / ratio));
+      map.offset.set((1 - map.repeat.x) / 2, (1 - map.repeat.y) / 2);
     }
-    for (let i = 0; i < 25000; i++) {
-      const shade = random() > 0.45 ? "255,249,229" : "56,59,47";
-      ctx.fillStyle = "rgba(" + shade + "," + (0.025 + random() * 0.09) + ")";
-      ctx.fillRect(random() * W, random() * H, 1 + random() * 7, 0.5 + random() * 1.4);
-    }
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 16;
-    const pigment = new THREE.MeshStandardMaterial({
-      map: texture,
-      roughness: 0.98,
+    return new THREE.MeshStandardMaterial({
+      map,
+      roughness: 0.83,
+      bumpMap: map,
+      bumpScale: 0.003,
+      emissiveMap: map,
+      emissive: 0xfff4df,
+      emissiveIntensity: 0.14,
     });
-    f.b(u, 0, y, width, height, 0.12, walnut);
-    f.b(u, 0.075, y + 0.055, width - 0.11, height - 0.11, 0.042, ivory);
-    // A box front has conventional upright UVs; its thin edges are concealed by the linen mat.
-    f.b(u, 0.101, y + 0.17, width - 0.34, height - 0.34, 0.018, pigment);
+  }
+  function painting(f, u, y, w, h, key) {
+    const margin = Math.min(0.13, w * 0.073),
+      width = w - margin * 2,
+      height = h - margin * 2;
+    f.b(u, 0, y, w, h, 0.12, walnut, 0, 0.011);
+    f.b(u, 0.07, y + margin * 0.33, w - margin * 0.66, h - margin * 0.66, 0.026, ivory);
+    f.b(u, 0.083, y + margin * 0.85, width + margin * 0.3, height + margin * 0.3, 0.016, brass);
+    f.mesh(
+      new THREE.PlaneGeometry(width, height),
+      canvasFinish(key, width / height),
+      u,
+      0.094,
+      y + h / 2,
+    );
   }
   function cushion(f, u, v, y, w, h, d, material, turn, lean) {
     const mesh = f.e(u, v, y, w, h, d, material, turn);
@@ -598,7 +566,7 @@ export function furnish({
     }
   sofa(frame(62, 497, pi / 2), 3, 7.04);
   sofa(frame(147, 397), 2, 5.03);
-  landscape(frame(27, 493, pi / 2), 0, 3.48, 5.56, 3.38, 0);
+  painting(frame(27, 493, pi / 2), 0, 3.48, 5.56, 3.38, "horses");
   // Seating-area lighting: a picture light over the art with a warm wall wash, and a soft pool of
   // light centred between the two sofas.
   {
@@ -621,8 +589,8 @@ export function furnish({
     );
   }
   const diningWall = frame(440, 691, -pi / 2);
-  landscape(diningWall, -1.02, 3.72, 1.86, 2.71, 1);
-  landscape(diningWall, 1.02, 3.72, 1.86, 2.71, 0);
+  painting(diningWall, -1.02, 3.72, 1.86, 2.71, "peacock");
+  painting(diningWall, 1.02, 3.72, 1.86, 2.71, "ivory");
   const lounge = frame(143, 495);
   // Reeded timber drums and a recessed brass reveal beneath honed stone.
   function drum(u, v, radius, top, finish, wood) {
@@ -833,21 +801,13 @@ export function furnish({
   slab(foyer, 0, 0.393, 1.94, 3.8, 0.135, 0.89, travertine, true);
   contact(foyer, 0, 0.4, 0.025, 4.1, 1.36);
   foyer.block(0, 0.39, 3.76, 0.8);
-  // West wall gallery. Preserve the museum scan's proportions.
+  // West wall gallery. A gilt inner edge around the tiger portrait.
   {
     const gallery = frame(25.7, 744, pi / 2);
     const h = 3.15,
-      w = (h * 1476) / 1861,
+      w = h * 0.665,
       cy = 4.88;
-    const canvas = new THREE.MeshStandardMaterial({
-      map: posters.cypresses,
-      roughness: 0.74,
-      bumpMap: posters.cypresses,
-      bumpScale: 0.005,
-      emissiveMap: posters.cypresses,
-      emissive: 0xffe7bc,
-      emissiveIntensity: 0.22,
-    });
+    const canvas = canvasFinish("tiger", w / h);
     gallery.b(0, 0.042, cy - h / 2 - 0.09, w + 0.18, h + 0.18, 0.095, walnut);
     gallery.mesh(new THREE.PlaneGeometry(w, h), canvas, 0, 0.102, cy);
     for (const side of [-1, 1]) {
@@ -1225,40 +1185,14 @@ export function furnish({
     const back = head - { 0: 0.43, 1: 0.55, 2: 0.29 }[headType];
     const full = w + 2.92;
     if (headType === 1) {
-      // Limewash alcove with a layered sunrise relief and a low oak rail.
+      // Limewash alcove with a circular heron mural and a low oak rail.
       const eucalyptus = mat("#82927c", "plaster");
       f.b(0, back, 0.055, full, 8.97, 0.09, eucalyptus);
       const disc = (x, y, z, r, finish) => f.mesh(new THREE.CircleGeometry(r, 80), finish, x, z, y);
       disc(0, 5.12, back + 0.052, 2.28, ash);
       disc(0, 5.12, back + 0.059, 2.24, mat("#eadcc5", "plaster"));
-      disc(-0.64, 6.07, back + 0.071, 0.436, mat("#c47c50", "ceramic"));
-      // Each ridge is clipped to the circular timber frame.
-      for (const [layer, tone] of ["#c8bea0", "#9baa8c", "#677c64", "#465f54"].entries()) {
-        const shape = new THREE.Shape();
-        const bottom = [];
-        for (let i = 0; i <= 96; i++) {
-          const x = (i / 48 - 1) * 2.228;
-          const edge = Math.sqrt(2.23 ** 2 - x * x);
-          const ridge =
-            0.31 -
-            layer * 0.392 +
-            0.28 * Math.cos(2 * x + 2.5 * layer) +
-            0.074 * Math.sin(4 * x + layer);
-          const y = THREE.MathUtils.clamp(ridge, -edge, edge);
-          if (i === 0) shape.moveTo(x, y);
-          else shape.lineTo(x, y);
-          bottom.push([x, -edge]);
-        }
-        for (const p of bottom.reverse()) shape.lineTo(...p);
-        shape.closePath();
-        f.mesh(
-          new THREE.ShapeGeometry(shape),
-          mat(tone, "plaster"),
-          0,
-          back + 0.087 + layer * 0.013,
-          5.12,
-        );
-      }
+      disc(0, 5.12, back + 0.065, 2.17, brass);
+      disc(0, 5.12, back + 0.073, 2.144, canvasFinish("herons", 1));
       for (const sign of [-1, 1]) {
         for (let i = 0; i < 9; i++)
           rounded(f, sign * (2.677 + 0.157 * i), back + 0.102, 0.11, 0.102, 8.84, 0.102, ash, 0.03);
@@ -1316,7 +1250,7 @@ export function furnish({
       }
       f.b(0, head - 0.099, 4.364, 5.835, 0.041, 0.142, bronze);
       f.b(0, head - 0.125, 4.407, 5.74, 0.022, 0.049, glowWarm);
-      landscape(frame(...f.p(0, back + 0.171), -pi / 2), 0, 5.32, 4.12, 2.517, 0);
+      painting(frame(...f.p(0, back + 0.171), -pi / 2), 0, 5.32, 4.12, 2.517, "cranes");
       for (const side of [-1, 1])
         scatter(
           f,
@@ -1370,7 +1304,7 @@ export function furnish({
       }
       f.b(0, back + 0.03, 9.2, full, 0.04, 0.05, glowLine);
       f.b(0, back + 0.07, 8.3, full, 1.4, 0.002, washAdd("255,170,90", 0.45));
-      landscape(frame(...f.p(0, back + 0.05), pi), 0, 4.72, 3.84, 2.28, 1);
+      painting(frame(...f.p(0, back + 0.05), pi), 0, 4.72, 3.84, 2.28, "wave");
       // Slim black picture light with its own warm glow on the painting.
       f.b(0, back + 0.12, 7.28, 0.14, 0.2, 0.05, lampBlack, 0, 0.01);
       f.b(0, back + 0.25, 7.36, 0.03, 0.03, 0.26, lampBlack);
@@ -1453,7 +1387,7 @@ export function furnish({
   bed(frame(981, 705, pi), 5.12, 6.34, mat("#33496a", "linen"), walnut, 0);
   wardrobe(frame(1132, 731, -pi / 2), 4.38, 8.45, walnut);
   // Guest bedroom feature wall: matte navy panel, warm LED cove strips, a large glowing wing emblem,
-  // five framed noir posters and a floating walnut shelf with a small collection. All art is original.
+  // five framed noir posters and a floating walnut shelf with a small collection.
   const comicWall = frame(794.6, 712, pi / 2);
   const wallNavy = mat("#172140", "linen");
   const comicGlow = mat("#ff9d3d", "glow");
@@ -1469,51 +1403,29 @@ export function furnish({
   comicWall.b(0, 0.05, 0.16, 6.3, 0.04, 0.02, comicGlow);
   comicWall.b(0, 0.046, 8.55, 6.3, 1.1, 0.002, warmCove);
   comicWall.b(0, 0.046, -0.15, 6.3, 1.0, 0.002, warmCove);
-  // The five framed prints are the straightened photos of the supplied reference.
+  // Keep the two supplied prints above the city triptych.
   const prints = [
     ["a", -2.2, 5.6, 1.6, 2.28],
     ["b", 2.28, 5.75, 1.6, 2.45],
-    ["c", -2.08, 3.04, 1.67, 2.22],
-    ["d", 0, 3.02, 1.72, 2.33],
-    ["e", 2.14, 3.0, 1.8, 2.4],
+    ["eagle", -2.08, 3.04, 1.67, 2.22],
+    ["clock", 0, 3.02, 1.72, 2.33],
+    ["racer", 2.14, 3.0, 1.8, 2.4],
   ];
   const frameBlack = mat("#0a0b0f", "metal");
   for (const [key, u, y, pw, ph] of prints) {
     const paper = new THREE.MeshStandardMaterial({
       map: posters[key],
+      emissiveMap: posters[key],
+      emissive: 0xffffff,
+      emissiveIntensity: 0.19,
       roughness: 0.55,
       metalness: 0,
     });
     comicWall.b(u, 0.07, y - 0.06, pw + 0.12, ph + 0.12, 0.07, frameBlack, 0, 0.012);
-    comicWall.b(u, 0.108, y, pw, ph, 0.012, paper);
+    const inset = y < 5 ? 0.052 : 0;
+    if (inset) comicWall.b(u, 0.11, y, pw, ph, 0.018, brass);
+    comicWall.mesh(new THREE.PlaneGeometry(pw - inset, ph - inset), paper, u, 0.122, y + ph / 2);
   }
-  // Glowing wing emblem between the two upper posters.
-  const emblemTex = wingEmblemTexture(THREE, 1200, 520);
-  const emblem = new THREE.MeshStandardMaterial({
-    map: emblemTex,
-    emissiveMap: emblemTex,
-    emissive: new THREE.Color(0xffffff),
-    emissiveIntensity: 1.5,
-    transparent: true,
-    alphaTest: 0.02,
-    roughness: 0.7,
-    metalness: 0,
-  });
-  comicWall.b(
-    0,
-    0.095,
-    6.35,
-    5.0,
-    2.4,
-    0.003,
-    new THREE.MeshBasicMaterial({
-      map: glowTexture(THREE, "255,150,60"),
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }),
-  );
-  comicWall.b(0, 0.12, 6.45, 2.5, 1.08, 0.01, emblem);
   // Floating walnut shelf: a thick, softly rounded slab with a warm LED strip glowing under it.
   const shelfY = 1.7,
     shelfT = 0.2,
@@ -1536,15 +1448,6 @@ export function furnish({
       depthWrite: false,
     }),
   );
-  // Shared small shapes. A mesh placed with frame.mesh keeps its centre at the given height, and
-  // local x runs along the wall, z out from it.
-  const place = (geo, m, u, v, y, rx = 0, ry = 0, rz = 0) => {
-    const o = comicWall.mesh(geo, m, u, v, y);
-    o.rotation.order = "YXZ";
-    o.rotation.set(rx, o.rotation.y + ry, rz);
-    return o;
-  };
-
   const wallPot = mat("#efe8d8", "ceramic");
   const potU = -2.5,
     potV = 0.34;
@@ -1635,139 +1538,7 @@ export function furnish({
     );
   });
   comicWall.c(stackU, 0.36, top + 0.19, 0.045, 0.06, 0.07, brass);
-  // Sports-car model: a smooth black wedge with a glass cabin, rimmed wheels and lit head and tail lamps.
-  const carU = 0.72,
-    carV = 0.38,
-    carBase = top + 0.035;
-  const carPaint = new THREE.MeshStandardMaterial({
-    color: "#0b0c10",
-    metalness: 0.9,
-    roughness: 0.2,
-  });
-  const carGlass = new THREE.MeshStandardMaterial({
-    color: "#10141c",
-    metalness: 0.5,
-    roughness: 0.08,
-  });
-  const plinth = mat("#14151a", "stone");
-  comicWall.b(carU, carV, top, 1.82, 0.035, 0.52, plinth, 0, 0.012);
-  const bodyPts = new THREE.SplineCurve(
-    [
-      [-0.78, 0.07],
-      [-0.79, 0.14],
-      [-0.7, 0.2],
-      [-0.45, 0.225],
-      [-0.05, 0.235],
-      [0.4, 0.21],
-      [0.66, 0.165],
-      [0.8, 0.12],
-      [0.82, 0.07],
-    ].map(([x, y]) => new THREE.Vector2(x, y)),
-  ).getPoints(60);
-  const bodyShape = new THREE.Shape(bodyPts);
-  const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
-    depth: 0.34,
-    bevelEnabled: true,
-    bevelThickness: 0.035,
-    bevelSize: 0.03,
-    bevelSegments: 4,
-    curveSegments: 1,
-  });
-  bodyGeo.translate(0, 0, -0.17);
-  place(bodyGeo, carPaint, carU, carV, carBase);
-  const cabPts = new THREE.SplineCurve(
-    [
-      [-0.42, 0.225],
-      [-0.28, 0.31],
-      [-0.06, 0.34],
-      [0.12, 0.325],
-      [0.34, 0.225],
-    ].map(([x, y]) => new THREE.Vector2(x, y)),
-  ).getPoints(30);
-  const cabGeo = new THREE.ExtrudeGeometry(new THREE.Shape(cabPts), {
-    depth: 0.27,
-    bevelEnabled: true,
-    bevelThickness: 0.025,
-    bevelSize: 0.02,
-    bevelSegments: 3,
-    curveSegments: 1,
-  });
-  cabGeo.translate(0, 0, -0.135);
-  place(cabGeo, carGlass, carU, carV, carBase);
-  const roofGeo = new THREE.ExtrudeGeometry(
-    new THREE.Shape(
-      new THREE.SplineCurve(
-        [
-          [-0.3, 0.3],
-          [-0.06, 0.348],
-          [0.12, 0.332],
-          [0.2, 0.3],
-        ].map(([x, y]) => new THREE.Vector2(x, y)),
-      ).getPoints(20),
-    ),
-    {
-      depth: 0.2,
-      bevelEnabled: true,
-      bevelThickness: 0.02,
-      bevelSize: 0.015,
-      bevelSegments: 2,
-      curveSegments: 1,
-    },
-  );
-  roofGeo.translate(0, 0, -0.1);
-  place(roofGeo, carPaint, carU, carV, carBase);
-  const tireGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.075, 24);
-  const rimGeo = new THREE.CylinderGeometry(0.062, 0.062, 0.082, 20);
-  const tire = mat("#08080a"),
-    rim = mat("#c9ccd3", "metal");
-  for (const du of [-0.5, 0.52])
-    for (const sv of [-1, 1]) {
-      place(tireGeo, tire, carU + du, carV + sv * 0.2, carBase + 0.06, Math.PI / 2);
-      place(rimGeo, rim, carU + du, carV + sv * 0.2, carBase + 0.06, Math.PI / 2);
-    }
-  const lamp = mat("#ffe2b0", "glow"),
-    tail = mat("#ff3b2a", "glow");
-  for (const sv of [-1, 1]) {
-    comicWall.b(carU + 0.84, carV + sv * 0.12, carBase + 0.09, 0.02, 0.025, 0.08, lamp);
-    comicWall.b(carU - 0.85, carV + sv * 0.11, carBase + 0.13, 0.02, 0.025, 0.1, tail);
-  }
-  // Moon lamp: a smooth glowing sphere resting in a slim black stand.
-  const moonMap = moonTexture(THREE, 512);
-  const moon = new THREE.MeshStandardMaterial({
-    map: moonMap,
-    emissiveMap: moonMap,
-    emissive: new THREE.Color(0xffc274),
-    emissiveIntensity: 0.62,
-    roughness: 0.85,
-  });
-  const moonU = 2.3,
-    moonR = 0.34,
-    standH = 0.1;
-  const stand = mat("#0b0c10", "metal");
-  comicWall.c(moonU, carV, top, 0.2, 0.22, 0.03, stand);
-  comicWall.c(moonU, carV, top + 0.03, 0.11, 0.17, standH, stand);
-  const sphere = place(
-    new THREE.SphereGeometry(moonR, 64, 40),
-    moon,
-    moonU,
-    carV,
-    top + standH + moonR * 0.92,
-  );
-  sphere.rotation.set(0.3, 0.8, 0);
-  comicWall.b(
-    moonU,
-    0.12,
-    top + standH + moonR * 0.92 - 0.9,
-    1.8,
-    1.8,
-    0.003,
-    new THREE.MeshBasicMaterial({
-      map: glowTexture(THREE, "255,200,120"),
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }),
-  );
+  guestDisplay(comicWall, top, posters.moon, brass);
   // ---- Guest bedroom entrance wall: floating shelves, four lit posters and a camera shelf. ----
   {
     const w = frame(743, 623.4, pi);
@@ -2035,7 +1806,8 @@ export function furnish({
     light(...w.p(0, 1.4), 5.4, 12, "#ffd2a0");
   }
   light(...comicWall.p(0, 1.3), 7.2, 10, "#ffcf9a");
-  light(...comicWall.p(1.4, 1.2), 5.8, 8, "#ffe3bd");
+  light(...comicWall.p(0.78, 0.63), top + 0.74, 3.8, "#ffe3bd");
+  light(...comicWall.p(2.31, 0.45), top + 0.54, 5, "#ffe3bd");
   // Mount on opposite finished faces of the shared 0.30 ft wall.
   const partition = 565,
     face = 0.15 * ft;
@@ -2580,15 +2352,15 @@ export function furnish({
   rug(frame(688, 790, -pi / 2), 6.4, 4.6, navy);
   // Quiet gallery on the west wall, clear of the doors.
   const studyWest = frame(595.6, 750, pi / 2);
-  landscape(studyWest, 1.55, 4.0, 2.9, 2.0, 1);
-  landscape(studyWest, -1.55, 4.0, 2.9, 2.0, 0);
+  painting(studyWest, 1.55, 4.0, 2.9, 2.0, "paris");
+  painting(studyWest, -1.55, 4.0, 2.9, 2.0, "coast");
   for (const u of [-3.45, 3.45]) {
     studyWest.b(u, 0.08, 5.0, 0.18, 0.4, 0.16, brass, 0, 0.05);
     studyWest.b(u, 0.2, 5.38, 0.14, 0.04, 0.2, glowStrip);
     light(...studyWest.p(u, 0.6), 5.3, 2, "#ffd9a0");
   }
   // North wall: a single framed piece beside the door.
-  art(frame(738, 631.5, 0), 0, 0, 3.8, 2.1, 2.8, 1);
+  painting(frame(738, 631.5, 0), 0, 3.8, 2.1, 2.8, "racing");
 
   // Bathrooms each use a local wall frame, with fixture fronts facing into the room.
   function wc(f) {
@@ -2720,7 +2492,7 @@ export function furnish({
   tileWall(frame(891, 939, pi), 7.78, 4.12, greige, 8, 4);
   tileWall(frame(586, 873, -pi / 2), 3.22, 4.43, pebble, 6, 3);
   const paper = frame(544, 835);
-  art(paper, 0, 0, 4.14, 1.77, 2.21, 1);
+  painting(paper, 0, 4.14, 1.77, 2.21, "koi");
   wc(frame(883, 395, pi / 2));
   const bath = frame(974, 481, -pi / 2);
   bath.block(0, 0, 2.22, 1.38);
@@ -2792,7 +2564,7 @@ export function furnish({
   frame(885, 904, pi).b(0, -0.75, 2.92, 0.3, 0.03, 0.12, brass);
   shower(frame(949, 869.5, -pi / 2), 4.9, 2.79, mat("#b3a68f", "stone"), -1, brass);
   // Guest bedroom balcony-side wall: a lit rounded mirror over a floating walnut dresser with a pouf,
-  // two short shelves, a mountain painting with a brass light, a long floating console and the split AC.
+  // two short shelves, a water garden painting with a brass light, a long floating console and the split AC.
   function balconyWall() {
     const F = frame(800, 530.7, 0); // u runs east along the wall, v runs out into the room
     const glowLine = mat("#ffb860", "glow");
@@ -2970,7 +2742,7 @@ export function furnish({
 
     // --- painting with a brass picture light ---
     const au = 8.0;
-    landscape(F, au, 3.95, 3.3, 2.15, 1);
+    painting(F, au, 3.95, 3.3, 2.15, "lilies");
     F.b(au, 0.045, 6.5, 2.0, 0.035, 0.035, brass, 0, 0.01);
     F.b(au, 0.07, 6.42, 0.3, 0.14, 0.14, brass, 0, 0.02);
     F.b(au, 0.012, 6.1, 3.6, 1.0, 0.002, addMat(0.45));
@@ -3118,7 +2890,7 @@ export function furnish({
       [px - 0.174, 0.928],
     ])
       vine(S, px, 0.4, top1 + 0.26, u, 0.775, top1 + 0.02, len);
-    // Reed diffuser, framed mountain print.
+    // Reed diffuser, framed Venice print.
     S.c(0.35, 0.4, top1, 0.05, 0.06, 0.24, lampBlack);
     for (let i = 0; i < 5; i++)
       S.l(
@@ -3131,7 +2903,7 @@ export function furnish({
         0.004,
         mat("#5a4a3a"),
       );
-    landscape(frame(...S.p(1.0, 0.18), pi), 0, top1, 0.62, 0.82, 1);
+    painting(frame(...S.p(1.0, 0.18), pi), 0, top1, 0.62, 0.82, "venice");
     // Lower shelf: folded towels, amber pump bottles, a candle lantern.
     for (let i = 0; i < 3; i++)
       S.b(-0.55, 0.38, top2 + i * 0.1, 0.62 - i * 0.02, 0.1, 0.4, towel, (i - 1) * 0.05, 0.03);

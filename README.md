@@ -21,6 +21,7 @@ An offline copy is a single file, [`docs/rg-mirage-3d.html`](docs/rg-mirage-3d.h
 - **View settings:** separate controls for main lights and warm indirect LEDs, field of view, room scale and graphics quality (Performance, Balanced, Ultra). *Photo mode* hides the interface for a clean shot, and *Save view* downloads an image. *Save 4K PNG* renders the current aspect ratio at 3840 pixels on the long edge. Balanced and Ultra show the nearest visible mirror in Walk mode. Performance uses a static finish.
 
 Your lighting, quality and map preferences are remembered in the browser.
+Open `#noir/day` or `#noir/night` to face the guest room collection. [View the 4K daylight render](public/previews/noir-4k.jpg).
 
 ## Run it locally
 
@@ -40,7 +41,7 @@ npm run build:html   # production build plus the single-file offline copy
 | File | Role |
 | --- | --- |
 | `plan.js` | Room geometry and layout, in plan units (24 per foot) |
-| `furniture.js`, `comics.js`, `floors.js` | Furniture models, artwork and floor finishes |
+| `furniture.js`, `display.js`, `comics.js`, `floors.js` | Furniture models, artwork and floor finishes |
 | `details.js` | Living floor finish, deck lanterns, contact shadows, planting and table settings |
 | `botany.js` | Curved leaves, vein textures, stems, vines and blossoms |
 | `daylight.js`, `reflections.js` | Baked skylight and local mirrors |
