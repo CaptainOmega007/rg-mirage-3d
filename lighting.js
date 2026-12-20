@@ -1,5 +1,7 @@
 // Plan positions use the supplied tracing in pixels. All heights and sizes are feet.
-export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
+export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light: register }) {
+  const light = (x, z, y, intensity, color, direct) =>
+    register(x, z, y, intensity, color, direct, true);
   const plaster = mat("#eeeae1");
   const alabaster = mat("#f7f3e9");
   const oak = mat("#b59873", "oak");
@@ -7,9 +9,9 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
   const bronze = mat("#86735e", "metal");
   const dark = mat("#433e35", "metal");
   const recess = mat("#64605a");
-  const warm = mat("#ffe6ba", "glow");
-  const pearl = mat("#fff3d7", "glow");
-  const neutral = mat("#fff5df", "glow");
+  const warm = mat("#ffe6ba", "glow").clone();
+  const pearl = mat("#fff3d7", "glow").clone();
+  const neutral = mat("#fff5df", "glow").clone();
 
   // Calcite bands wrap around the carved pieces. The same texture also modulates
   // their transmitted glow, so the veins remain visible when the room gets dark.
@@ -85,6 +87,8 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
     for (const b of [y - 0.028, y + h - 0.012]) cyl(x, z, b, r * 1.115, r * 1.115, 0.041, brushed);
   }
   function luxuryPendants() {
+    const bell = calcite.clone();
+    bell.emissiveIntensity = 0.84;
     // Three lathe-turned alabaster bells, each with a spun metal cap.
     box(312, 659, 9.4, 4.3, 0.095, 0.28, bronze, 0, 0.04);
     for (const i of [-1, 0, 1]) {
@@ -104,16 +108,16 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
           [0.16, 0.379],
           [0.01, 0.385],
         ],
-        calcite,
+        bell,
         x,
         659,
         y,
       );
       cyl(x, 659, y + 0.38, 0.101, 0.17, 0.069, brushed);
       cyl(x, 659, y + 0.046, 0.59, 0.59, 0.022, brushed);
-      ell(x, 659, y, 0.68, 0.142, 0.68, pearl);
+      ell(x, 659, y - 0.018, 1.036, 0.166, 1.036, pearl);
+      light(x, 659, y - 0.24, i === 0 ? 8 : 6, "#ffdfb6", i === 0 ? "dining" : false);
     }
-    light(312, 659, 5.47, 23, "#ffdfb6");
     // Primary: a tapered cascade of carved alabaster drops on a bronze canopy.
     cyl(694, 356, 9.095, 1.19, 1.15, 0.105, bronze);
     cyl(694, 356, 9.071, 1.11, 1.11, 0.025, brushed);
@@ -144,7 +148,7 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
       );
       hoop(x, z, base + 0.247, 0.26, 0.011, brushed, Math.PI / 2);
     }
-    light(694, 356, 6.87, 20, "#ffdfbf");
+    light(694, 356, 6.87, 20, "#ffdfbf", "primary");
     // Guest: a shallow pleated drum suspended on three rigid stays.
     cyl(937, 661, 9.19, 0.38, 0.38, 0.135, brushed);
     for (let i = 0; i < 3; i++) {
@@ -174,7 +178,7 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
     for (const y of [7.834, 8.441]) cyl(937, 661, y, 1.457, 1.457, 0.042, bronze);
     cyl(937, 661, 7.817, 1.369, 1.369, 0.027, calcite);
     cyl(937, 661, 7.771, 0.125, 0.091, 0.051, brushed);
-    light(937, 661, 7.56, 17, "#ffe3bb");
+    light(937, 661, 7.56, 17, "#ffe3bb", "guest");
     // Shallow stepped alabaster lantern leaves the door sightline clear.
     cyl(97, 828, 9.29, 0.44, 0.44, 0.207, bronze);
     cyl(97, 828, 8.66, 0.042, 0.042, 0.66, brushed);
@@ -197,10 +201,11 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
     cyl(97, 828, 8.417, 0.735, 0.735, 0.032, brushed);
     cyl(97, 828, 8.677, 0.141, 0.225, 0.118, bronze);
     ell(97, 828, 8.213, 0.78, 0.074, 0.78, pearl);
-    light(100, 828, 7.2, 12, "#ffe1b3");
+    light(97, 828, 7.74, 19, "#ffe1b3", "foyer");
   }
 
-  function downlight(x, z, y = 9.48, functional = false) {
+  function downlight(x, z, y = 9.5, functional = false, strength = 3) {
+    light(x, z, y - 0.48, strength, functional ? "#fff2df" : "#ffe3bc");
     cyl(x, z, y - 0.038, 0.18, 0.18, 0.04, bronze);
     cyl(x, z, y - 0.048, 0.135, 0.135, 0.02, functional ? neutral : pearl);
   }
@@ -241,7 +246,7 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
   }
 
   // A single stem carries a branching bronze chandelier under the existing soffit.
-  cyl(146, 492, 9.18, 0.39, 0.36, 0.123, bronze);
+  cyl(146, 492, 9.18, 0.39, 0.36, 0.32, bronze);
   cyl(146, 492, 7.97, 0.037, 0.037, 1.23, brushed);
   const opal = calcite.clone();
   opal.emissiveIntensity = 0.72;
@@ -263,7 +268,7 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
   }
   cyl(146, 492, 7.85, 0.111, 0.073, 0.37, bronze);
   ell(146, 492, 7.69, 0.622, 0.422, 0.622, opal);
-  light(146, 492, 7.4, 24, "#ffeacb");
+  light(146, 492, 7.4, 24, "#ffeacb", "salon");
   luxuryPendants();
 
   splitAC(33, 493, Math.PI / 2); // opposite the TV wall, above the sofa
@@ -312,7 +317,7 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
   shadeProfile.push([0.343, 0.968], [0, 0.968]);
   turned(shadeProfile, calcite, 424, 382, 7.276);
   cyl(424, 382, 7.249, 0.355, 0.351, 0.036, brushed);
-  light(424, 382, 7.8, 18, "#ffe3b8");
+  light(424, 382, 7.8, 18, "#ffe3b8", "sage");
   for (const z of [303, 463]) {
     cable(306, z, 6.36);
     cyl(306, z, 6.22, 0.078, 0.094, 0.14, oak);
@@ -378,31 +383,26 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
   // Slim task lighting keeps the kitchen, study and sanitary rooms clear at eye level.
   box(255, 915, 9.38, 0.23, 0.12, 7.7, bronze, 0, 0.04);
   box(255, 915, 9.365, 0.13, 0.03, 7.54, neutral);
-  light(253, 923, 8.82, 21, "#fff1de");
+  light(253, 923, 8.82, 21, "#fff1de", "kitchen");
   for (const [x, z] of [
     [324, 817],
     [206, 1022],
     [629, 666],
     [631, 808],
   ])
-    downlight(x, z, 9.48, true);
+    downlight(x, z, 9.5, true);
   // Study: linear brass pendant over the desk.
-  box(718, 836, 7.1, 0.16, 0.09, 4.2, brushed);
-  box(718, 836, 7.04, 0.09, 0.022, 4.0, neutral);
-  for (const dz of [-40, 40]) beam(718, 836 + dz, 9.42, 718, 836 + dz, 7.2, 0.01, dark);
-  light(718, 836, 6.8, 24, "#ffe6c4");
-  for (const [x, z] of [
-    [490, 573],
-    [655, 573],
-    [773, 573],
-  ])
-    downlight(x, z);
-  light(628, 574, 8.82, 16, "#ffe9ca");
+  box(751, 836, 7.1, 0.16, 0.09, 4.2, brushed);
+  box(751, 836, 7.08, 0.09, 0.022, 4.0, neutral);
+  for (const dz of [-40, 40]) beam(751, 836 + dz, 9.5, 751, 836 + dz, 7.18, 0.01, dark);
+  light(751, 836, 6.8, 24, "#ffe6c4", "study");
+  for (const x of [490, 655]) downlight(x, 573, 9.5, false, 10);
+  downlight(773, 573);
   // Offset half-moon entry sconce beside the foyer artwork, grazing the stone disc.
   ell(28, 795, 5.61, 0.105, 0.94, 0.94, bronze);
   ell(30, 795, 5.61, 0.14, 0.84, 0.84, calcite);
   ell(32, 790, 5.48, 0.1, 0.67, 0.67, brushed);
-  light(104, 808, 8.48, 13, "#ffe8c3");
+  light(36, 795, 5.55, 4, "#ffe8c3");
 
   for (const [x, z, strength] of [
     [915, 390, 16],
@@ -410,29 +410,31 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
     [502, 870, 8],
     [894, 875, 15],
   ]) {
-    downlight(x, z, 9.48, true);
-    light(x, z, 8.7, strength, "#fff2df");
+    downlight(x, z, 9.5, true, strength);
   }
   for (const [x, z] of [
     [946, 466],
     [479, 772],
     [827, 888],
   ])
-    downlight(x, z, 9.48, true);
+    downlight(x, z, 9.5, true);
+  // Study utility has glazing on the north edge. Mount on the solid east return.
+  box(699.7, 895, 6.19, 0.15, 0.64, 0.34, dark, 0, 0.04);
+  box(697.3, 895, 6.28, 0.085, 0.43, 0.22, warm, 0, 0.035);
+  light(693, 895, 6.4, 6, "#ffdfb5");
   // Weather-rated surface lanterns on the masonry beside the balcony openings.
   // The rear utility ledges use compact opal bulkhead lamps.
   for (const [x, wallZ, outward] of [
-    [67, 355, -1],
-    [414, 235, -1],
-    [590, 185, -1],
-    [1028, 522, -1],
+    [67, 360, -1],
+    [414, 238, -1],
+    [590, 189, -1],
+    [1028, 527, -1],
     [406, 919, 1],
-    [471, 920, 1],
-    [634, 872, 1],
+    [522, 919, 1],
   ]) {
-    const z = wallZ + outward * 2.6;
+    const z = wallZ + outward * 5.35;
     box(x, z, 6.19, 0.34, 0.64, 0.15, dark, 0, 0.045);
-    const diffuserZ = z + outward * 2;
+    const diffuserZ = z + outward * 2.6;
     box(x, diffuserZ, 6.28, 0.22, 0.43, 0.085, warm, 0, 0.035);
     light(x, diffuserZ + outward * 4, 6.4, 6, "#ffdfb5");
   }

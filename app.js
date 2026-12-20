@@ -7,6 +7,7 @@ import {
   camera,
   draw,
   lighting,
+  dimFixtures,
   updateLights,
   lightLevels,
   mode,
@@ -801,6 +802,7 @@ function syncRange(el, out, fmt) {
   if (out) $(out).textContent = fmt(el.value);
 }
 const ranges = [
+  ["#fixtures", "#fixturePercent", (v) => v + "%", "fixtures"],
   ["#leds", "#ledPercent", (v) => v + "%", "leds"],
   ["#fov", "#fovOut", (v) => v + "°", "fov"],
   ["#scale", "#scaleOut", (v) => v + "%", "scale"],
@@ -812,10 +814,12 @@ for (const [sel, out, fmt, key] of ranges) {
   el.addEventListener("input", () => {
     syncRange(el, out, fmt);
     store.set({ [key]: Number(el.value) });
+    if (key === "fixtures") dimFixtures(el.value / 100);
     if (key === "leds") dimIndirect(el.value / 100);
     dirty = true;
   });
 }
+if (saved.fixtures != null) dimFixtures($("#fixtures").value / 100);
 if (saved.leds != null) dimIndirect(saved.leds / 100);
 $("#full").onclick = async () => {
   try {
@@ -1128,7 +1132,7 @@ try {
       ? front
       : roomId === "sageVanity"
         ? rooms.find((r) => r.id === "sage")
-        : roomId === "entry" || roomId === "gallery"
+        : roomId === "entry" || roomId === "gallery" || roomId === "dining"
           ? rooms.find((r) => r.id === "living")
           : rooms.find((r) => r.id === roomId);
   if (startRoom) {
@@ -1138,6 +1142,12 @@ try {
       trail = [[478, 453]];
       yaw = Math.atan2(478 - 549, 453 - 365);
       pitch = -0.201;
+    }
+    if (roomId === "dining" && canStand(179, 725)) {
+      camera.position.set(179 / 24, eyeHeight(), 725 / 24);
+      trail = [[179, 725]];
+      yaw = Math.atan2(179 - 312, 725 - 659);
+      pitch = -0.085;
     }
     if (roomId === "gallery" && canStand(184, 711)) {
       camera.position.set(184 / 24, eyeHeight(), 711 / 24);

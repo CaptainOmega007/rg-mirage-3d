@@ -619,7 +619,6 @@ export function furnish({
         depthWrite: false,
       }),
     );
-    light(...frame(120, 470, 0).p(0, 0), 6.4, 44, "#ffd7a0");
   }
   const diningWall = frame(440, 691, -pi / 2);
   landscape(diningWall, -1.02, 3.72, 1.86, 2.71, 1);
@@ -1035,7 +1034,6 @@ export function furnish({
     for (let k = -17; k <= 17; k++) door.b(k * 0.104, 1.69, 0.057, 0.058, 0.009, 2.217, cord);
     landing.add(...group.children.slice(first));
     door.block(0, 0, 3.95, 0.5);
-    light(97, 826, 7.74, 19, "#ffe3bf");
     const runner = frame(97.5, 846);
     rounded(runner, 0, 0, 0.013, 3.03, 0.026, 3.03, taupe, 0.012);
     rounded(runner, 0, 0, 0.039, 2.91, 0.007, 2.91, cord, 0.003);

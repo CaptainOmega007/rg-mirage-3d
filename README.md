@@ -18,7 +18,7 @@ An offline copy is a single file, [`docs/rg-mirage-3d.html`](docs/rg-mirage-3d.h
 - **Phone and tablet:** use the walk pad and drag to look. Swipe the room list down to close it.
 - **Minimap:** shown while walking. Tap it for the full plan, and use the rotate button to keep it facing the way you look.
 - **Lighting:** daylight, golden hour and night. Room lights are warm and bright, with sleek standing lamps around the seating area. They come on at full strength the moment you step into a room, stay on while you are there, and fade out gently (turning a deeper amber as they dim) once you have moved well away.
-- **View settings:** warm LED level, field of view, room scale and graphics quality (Performance, Balanced, Ultra). *Photo mode* hides the interface for a clean shot, and *Save view* downloads an image. *Save 4K PNG* renders the current aspect ratio at 3840 pixels on the long edge. Balanced and Ultra show the nearest visible mirror in Walk mode. Performance uses a static finish.
+- **View settings:** separate controls for main lights and warm indirect LEDs, field of view, room scale and graphics quality (Performance, Balanced, Ultra). *Photo mode* hides the interface for a clean shot, and *Save view* downloads an image. *Save 4K PNG* renders the current aspect ratio at 3840 pixels on the long edge. Balanced and Ultra show the nearest visible mirror in Walk mode. Performance uses a static finish.
 
 Your lighting, quality and map preferences are remembered in the browser.
 

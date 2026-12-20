@@ -3,7 +3,7 @@ import { bakeDaylight } from "./daylight.js";
 import { collectMirrors, selectMirror } from "./reflections.js";
 import { salonFloor, lanternWash } from "./details.js";
 import { marbleFloor, parquetFloor } from "./floors.js";
-import { installRuns, receiveIndirect, indirectMood } from "./indirect.js";
+import { installRuns, receiveIndirect, indirectMood, dimFixturesField } from "./indirect.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
@@ -276,8 +276,8 @@ function beam(x1, z1, y1, x2, z2, y2, r, m) {
 function obstacle(x, z, w, d) {
   obstacles.push([x - (w * S) / 2, z - (d * S) / 2, x + (w * S) / 2, z + (d * S) / 2]);
 }
-function light(x, z, y, intensity, color) {
-  lamps.push({ pos: new T.Vector3(x / S, y, z / S), intensity, color });
+function light(x, z, y, intensity, color, direct = false, switched = false) {
+  lamps.push({ pos: new T.Vector3(x / S, y, z / S), intensity, color, direct, switched });
 }
 const posterPhotos = {};
 const landing = new T.Group();
@@ -562,9 +562,14 @@ export async function setup(canvas, progress) {
   await step(60, "Installing architectural lighting");
   group = overhead;
   fixtures(api());
+  overhead.traverse(({ material }) => {
+    if (material?.emissive?.getHex() && !fixtureMaterials.has(material))
+      fixtureMaterials.set(material, material.emissiveIntensity);
+  });
+  dimFixtures(fixtureLevel);
   await step(74, "Preparing surfaces");
   group = tall;
-  installRuns(api());
+  installRuns({ ...api(), lamps, inside });
   bakeDaylight();
   collectMirrors(shell, scene, renderer.extensions.has("EXT_color_buffer_float"));
   batch(shell);
@@ -601,7 +606,7 @@ export async function setup(canvas, progress) {
   ground.position.y = -0.39;
   ground.receiveShadow = true;
   grounds.add(ground);
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < MAX_LIGHTS; i++) {
     const p = new T.PointLight(0xffdfbe, 0, 26, 1.7);
     pool.push(p);
     scene.add(p);
@@ -667,41 +672,23 @@ function edgeDistance(x, z, poly) {
   }
   return best;
 }
-const area = (poly) =>
-  Math.abs(
-    poly.reduce(
-      (s, [x, z], i) => s + x * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * z,
-      0,
-    ),
-  ) / 2;
 const smooth = (t) => t * t * (3 - 2 * t);
-// Choose the lamps that get a real light: the biggest indoor rooms first, one lamp each, and a
-// second, far-apart lamp in the largest rooms. Runs once, before the first frame.
+const fixtureMaterials = new Map();
+let fixtureLevel = 1;
+export function dimFixtures(amount) {
+  fixtureLevel = T.MathUtils.clamp(amount, 0, 1);
+  for (const [material, full] of fixtureMaterials) material.emissiveIntensity = full * fixtureLevel;
+  dimFixturesField(fixtureLevel);
+  if (pool.length) updateLights();
+}
+// Reserve one slot per principal fixture. Living and dining share a room polygon,
+// but each has its own light. Secondary fixtures use the irradiance volume.
 function placeLights() {
-  const byRoom = rooms
-    .filter((r) => !r.outdoor)
-    .map((r) => ({
-      r,
-      a: area(r.poly),
-      lamps: lamps.filter((l) => inside(l.pos.x * S, l.pos.z * S, r.poly)),
-    }))
-    .filter((e) => e.lamps.length)
-    .sort((x, y) => y.a - x.a);
-  const picks = [];
-  for (const { r, a, lamps: ls } of byRoom) {
-    const first = ls.slice().sort((p, q) => (q.intensity || 0) - (p.intensity || 0))[0];
-    picks.push([r.id, first]);
-    if (a > 150000 && ls.length > 1) {
-      const far = ls
-        .slice()
-        .sort((p, q) => q.pos.distanceTo(first.pos) - p.pos.distanceTo(first.pos))[0];
-      if (far !== first) picks.push([r.id, far]);
-    }
-  }
-  // The entrance always gets its own light, even though it is a small room.
-  const entry = picks.findIndex(([room]) => room === "foyer");
-  if (entry >= MAX_LIGHTS) picks.splice(MAX_LIGHTS - 1, 1, picks[entry]);
-  picks.slice(0, Math.min(MAX_LIGHTS, pool.length)).forEach(([room, lamp], i) => {
+  const sources = lamps.filter((l) => l.direct);
+  if (sources.length > pool.length) throw new Error("Too many principal fixtures");
+  sources.forEach((lamp, i) => {
+    const room = rooms.find((r) => inside(lamp.pos.x * S, lamp.pos.z * S, r.poly)).id;
+    if (lamp.direct === "dining") pool[i].distance = 8;
     pool[i].position.copy(lamp.pos);
     // Every room light is a warm white (about 2700K). It leans further toward amber as it dims.
     const tint = new T.Color(lamp.color || 0xffdfb8).lerp(new T.Color(0xffc890), 0.45);
@@ -749,7 +736,7 @@ export function updateLights(dt = 0) {
       f.light.position.copy(f.home);
     }
     const lv = smooth(roomState.get(f.room)?.level || 0);
-    f.light.intensity = base * f.scale * lv;
+    f.light.intensity = base * f.scale * lv * fixtureLevel;
     // The dimmer the light, the warmer and deeper its colour: full level is the warm white, the tail
     // of a fade slides to amber instead of going grey.
     f.light.color.copy(f.tint).lerp(AMBER, (1 - lv) * 0.85);

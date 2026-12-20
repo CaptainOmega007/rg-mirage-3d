@@ -37,7 +37,15 @@ let dim = 1,
   strip;
 const power = { value: 0 },
   field = { value: null };
+const fixturePower = { value: new T.Vector2() };
+let fixtureDim = 1;
+export function dimFixturesField(amount) {
+  fixtureDim = amount;
+  update();
+}
 function update() {
+  const brightness = { Daylight: 0.42, "Golden hour": 0.77, Night: 1 }[mood];
+  fixturePower.value.set(brightness * fixtureDim, brightness);
   const level = { Daylight: 0.1, "Golden hour": 0.78, Night: 1.2 }[mood] * dim;
   power.value = level;
   if (strip) {
@@ -54,7 +62,41 @@ export function dimIndirect(value) {
   dim = T.MathUtils.clamp(value, 0, 1);
   update();
 }
-export function installRuns({ box, mat, rooms }) {
+// Use the remaining volume channels for switched fixtures (blue) and
+// decorative lamps (alpha). Clip each footprint to its room to limit spill.
+function bakeFixtures(data, lamps, inside) {
+  const [nx, ny, nz] = RES,
+    [sx, sy, sz] = SIZE.map((size, i) => size / RES[i]);
+  for (const { pos, intensity, direct, switched } of lamps) {
+    if (direct) continue;
+    const room = rooms.find((r) => inside(pos.x * 24, pos.z * 24, r.poly));
+    if (!room) continue;
+    // Ceiling downlights need enough throw to reach the floor at an angle.
+    const downlight = switched && pos.y > 8.5;
+    const range = downlight ? 14 : Math.max(pos.y + 1.5, 3.5);
+    const strength = downlight ? 0.82 : switched ? 0.45 : 0.13;
+    const channel = switched ? 2 : 3;
+    for (let k = 0; k < nz; k++) {
+      const z = (k + 0.5) * sz;
+      if (Math.abs(z - pos.z) > range) continue;
+      for (let i = 0; i < nx; i++) {
+        const x = (i + 0.5) * sx;
+        const horizontal = (x - pos.x) ** 2 + (z - pos.z) ** 2;
+        if (horizontal >= range * range || !inside(x * 24, z * 24, room.poly)) continue;
+        for (let j = 0; j < ny; j++) {
+          const dy = (j + 0.5) * sy - pos.y;
+          const d2 = horizontal + dy * dy;
+          if (d2 >= range * range) continue;
+          const roll = 1 - T.MathUtils.smoothstep(Math.sqrt(d2), range * 0.55, range);
+          const flux = ((strength * intensity * roll) / (1.3 + d2)) * (dy > 0 ? 0.35 : 1);
+          const byte = 4 * (i + nx * (j + ny * k)) + channel;
+          data[byte] = Math.min(255, data[byte] + Math.round(100 * flux));
+        }
+      }
+    }
+  }
+}
+export function installRuns({ box, mat, rooms, lamps, inside }) {
   strip = new T.MeshStandardMaterial({ roughness: 0.71 });
   const wood = mat("#b29473", "oak"),
     trim = mat("#e8ddc9", "plaster");
@@ -142,6 +184,7 @@ export function installRuns({ box, mat, rooms }) {
           data[byte] = Math.min(255, data[byte] + Math.round(amount * 60));
         }
   }
+  bakeFixtures(data, lamps, inside);
   const texture = new T.Data3DTexture(data, ...RES);
   texture.minFilter = texture.magFilter = T.LinearFilter;
   texture.needsUpdate = true;
@@ -193,6 +236,7 @@ export function receiveIndirect(material) {
     shader.uniforms.skyTint = daylight;
     shader.uniforms.ledField = field;
     shader.uniforms.ledPower = power;
+    shader.uniforms.fixturePower = fixturePower;
     shader.vertexShader =
       "varying vec3 ledPosition;\n" +
       shader.vertexShader.replace(
@@ -201,14 +245,17 @@ export function receiveIndirect(material) {
       );
     shader.fragmentShader =
       (stone ? "uniform vec4 slider;\n" : "") +
-      "varying vec3 ledPosition;\nuniform highp sampler3D ledField;\nuniform float ledPower; uniform sampler2D planBounce; uniform vec3 skyTint;\n" +
+      "varying vec3 ledPosition;\nuniform highp sampler3D ledField;\nuniform vec2 fixturePower; uniform float ledPower; uniform sampler2D planBounce; uniform vec3 skyTint;\n" +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
-    vec2 ledIrradiance = texture(ledField, ledPosition / vec3(49.,11.5,46.5)).rg * 4.25;
+    vec4 lightField = texture(ledField, ledPosition / vec3(49.,11.5,46.5));
+    vec2 ledIrradiance = lightField.rg * 4.25;
     vec3 ledNormal = inverseTransformDirection(normal, viewMatrix);
     float ledFacing = dot(ledIrradiance, vec2(.69-.30*ledNormal.y, .69+.30*ledNormal.y));
     outgoingLight += diffuseColor.rgb * (1.-metalnessFactor) * vec3(1.,.55,.245) * ledFacing * ledPower;
+    outgoingLight += diffuseColor.rgb * (1.-metalnessFactor) * vec3(1.,.73,.46)
+      * dot(lightField.ba, fixturePower) * 2.55 * (.72+.28*ledNormal.y);
     vec2 bounce = texture2D(planBounce, ledPosition.xz / vec2(50.,48.)).rg;
     float nearEdge = 1. - smoothstep(0.,1.6,min(ledPosition.y,9.55-ledPosition.y));
     outgoingLight += diffuseColor.rgb * (1.-metalnessFactor) * skyTint * bounce.r * (.34-.095*ledNormal.y);
@@ -217,5 +264,5 @@ export function receiveIndirect(material) {
     #include <opaque_fragment>`,
       );
   };
-  material.customProgramCacheKey = () => (stone ? "residence-stone-v3" : "residence-led-volume-v3");
+  material.customProgramCacheKey = () => (stone ? "residence-stone-v4" : "residence-led-volume-v4");
 }
