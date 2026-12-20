@@ -203,3 +203,7 @@ Chromium with software WebGL, touch emulation, Balanced, 360 × 740. No console 
 ## Entry 6 · 2026-12-20 17:23 UTC · Codex
 
 **R6-01 Guest collection and artwork. Status: Done.** c92e85d adds a sculpted crest, three new prints, a finned model car, a lunar globe and 13 gallery works. Checked 19 mapped textures and finite geometry after batching. Reviewed mobile-sized Chromium renders in daylight and at night, the shelf close up and the dining pair. The daylight export measures 2215 × 3840. Physical phone performance remains untested.
+
+## Entry 7 · 2026-12-20 17:36 UTC · Codex
+
+**R7-01 Bedroom screens and sanitary ware. Status: Done.** cb5e5c1 places TVs on the shared bedroom wall, adds wall-hung toilets, vessel basins and new fittings to the four bathrooms, and refines the kitchen sink. Mobile-sized Chromium checks covered both TVs and all bathrooms. Geometry, entry clearance and the single-reflection budget passed. Run `node --test lighting.test.mjs reflections.test.mjs` to check lighting and reflection selection. Physical phone performance is unverified.
