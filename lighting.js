@@ -13,7 +13,7 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
 
   // Calcite bands wrap around the carved pieces. The same texture also modulates
   // their transmitted glow, so the veins remain visible when the room gets dark.
-  const size = 128,
+  const size = 512,
     grains = new Uint8Array(size * size * 4);
   for (let row = 0; row < size; row++) {
     for (let col = 0; col < size; col++) {
@@ -67,59 +67,22 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
     return ring;
   }
 
-  // Rich, luxurious statement lighting: polished brass with blown-glass globes.
-  const gold = new THREE.MeshStandardMaterial({ color: 0xe0b765, metalness: 1, roughness: 0.2 });
-  const goldDark = new THREE.MeshStandardMaterial({
-    color: 0xb98f43,
-    metalness: 1,
-    roughness: 0.3,
-  });
-  const orb = new THREE.MeshStandardMaterial({
-    color: 0xfff3dc,
-    emissive: 0xffcf8a,
-    emissiveIntensity: 1.5,
-    roughness: 0.12,
-  });
-  const orbSoft = new THREE.MeshStandardMaterial({
-    color: 0xfff0d6,
-    emissive: 0xffc27a,
-    emissiveIntensity: 0.9,
-    roughness: 0.2,
-  });
-  const orbGeo = new THREE.SphereGeometry(0.5, 14, 10);
-  function globe(x, z, y, r, material = orb) {
-    const m = piece(orbGeo, material, x, z, y);
-    m.scale.setScalar(2 * r);
-    return m;
-  }
-  function ringChandelier(x, z, top, tiers) {
-    cyl(x, z, top - 0.07, 0.3, 0.3, 0.07, goldDark);
-    tiers.forEach(([y, radius, count, tube]) => {
-      hoop(x, z, y, radius, tube, gold, Math.PI / 2);
-      for (let i = 0; i < count; i++) {
-        const a = (i / count) * Math.PI * 2 + y,
-          px = x + Math.cos(a) * radius * 24,
-          pz = z + Math.sin(a) * radius * 24;
-        globe(px, pz, y + 0.04, 0.095, orb);
-        if (i % 3 === 0)
-          beam(
-            x + Math.cos(a) * 0.5 * 24,
-            z + Math.sin(a) * 0.5 * 24,
-            top - 0.07,
-            px,
-            pz,
-            y,
-            0.008,
-            gold,
-          );
-        // Slender glass tears hang beneath the lowest ring.
-        if (y === tiers[tiers.length - 1][0]) {
-          const tear = piece(orbGeo, orbSoft, px, pz, y - 0.34);
-          tear.scale.set(0.08, 0.34, 0.08);
-          beam(px, pz, y - 0.06, px, pz, y - 0.2, 0.005, gold);
-        }
-      }
-    });
+  // Turned brass collars and ribbed translucent shades share the calcite grain.
+  function flute(x, z, y, r, h, count) {
+    cyl(x, z, y, r, r, h, calcite);
+    for (let i = 0; i < count; i++) {
+      const a = (i * 2 * Math.PI) / count;
+      cyl(
+        x + 24 * r * Math.cos(a),
+        z + 24 * r * Math.sin(a),
+        y,
+        (r * 2.3) / count,
+        (r * 2.3) / count,
+        h,
+        calcite,
+      );
+    }
+    for (const b of [y - 0.028, y + h - 0.012]) cyl(x, z, b, r * 1.115, r * 1.115, 0.041, brushed);
   }
   function luxuryPendants() {
     // Three lathe-turned alabaster bells, each with a spun metal cap.
@@ -151,19 +114,67 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
       ell(x, 659, y, 0.68, 0.142, 0.68, pearl);
     }
     light(312, 659, 5.47, 23, "#ffdfb6");
-    // Primary bedroom: three-tier ring chandelier above the foot of the bed.
-    ringChandelier(694, 356, 9.4, [
-      [8.15, 1.95, 14, 0.028],
-      [7.65, 1.38, 10, 0.026],
-      [7.2, 0.82, 6, 0.024],
-    ]);
-    light(694, 356, 7.0, 20, "#ffe2b6");
-    // Guest bedroom: smaller two-tier ring.
-    ringChandelier(937, 661, 9.4, [
-      [8.2, 1.5, 12, 0.026],
-      [7.6, 0.9, 7, 0.024],
-    ]);
-    light(937, 661, 7.2, 16, "#ffe3bb");
+    // Primary: a tapered cascade of carved alabaster drops on a bronze canopy.
+    cyl(694, 356, 9.095, 1.19, 1.15, 0.105, bronze);
+    cyl(694, 356, 9.071, 1.11, 1.11, 0.025, brushed);
+    for (let i = 0; i < 8; i++) {
+      const a = (i * 2 * Math.PI) / 7,
+        r = i === 7 ? 0 : 21.5;
+      const x = 694 + r * Math.cos(a),
+        z = 356 + r * Math.sin(a),
+        y = 7.62 + 0.39 * Math.cos(a * 2 + 0.28);
+      const base = i === 7 ? 6.97 : y;
+      beam(x, z, 9.09, x, z, base + 0.79, 0.013, dark);
+      cyl(x, z, base + 0.681, 0.08, 0.117, 0.134, brushed);
+      turned(
+        [
+          [0, 0],
+          [0.11, 0.019],
+          [0.217, 0.115],
+          [0.258, 0.25],
+          [0.222, 0.418],
+          [0.128, 0.61],
+          [0.087, 0.7],
+          [0, 0.7],
+        ],
+        calcite,
+        x,
+        z,
+        base,
+      );
+      hoop(x, z, base + 0.247, 0.26, 0.011, brushed, Math.PI / 2);
+    }
+    light(694, 356, 6.87, 20, "#ffdfbf");
+    // Guest: a shallow pleated drum suspended on three rigid stays.
+    cyl(937, 661, 9.19, 0.38, 0.38, 0.135, brushed);
+    for (let i = 0; i < 3; i++) {
+      const a = (i * Math.PI * 2) / 3;
+      beam(
+        937 + 7 * Math.cos(a),
+        661 + 7 * Math.sin(a),
+        9.21,
+        937 + 33.6 * Math.cos(a),
+        661 + 33.6 * Math.sin(a),
+        8.462,
+        0.019,
+        bronze,
+      );
+    }
+    const pleat = mat("#fff1d3", "linen").clone();
+    pleat.emissive.set(0xffce90);
+    pleat.emissiveIntensity = 0.41;
+    const shade = new THREE.CylinderGeometry(1.4, 1.4, 0.61, 160, 1, true),
+      pos = shade.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const k = (i % 161) % 2 ? 1.034 : 1;
+      pos.setXYZ(i, pos.getX(i) * k, pos.getY(i), pos.getZ(i) * k);
+    }
+    shade.computeVertexNormals();
+    piece(shade, pleat, 937, 661, 8.16);
+    for (const y of [7.834, 8.441]) cyl(937, 661, y, 1.457, 1.457, 0.042, bronze);
+    cyl(937, 661, 7.817, 1.369, 1.369, 0.027, calcite);
+    cyl(937, 661, 7.771, 0.125, 0.091, 0.051, brushed);
+    light(937, 661, 7.56, 17, "#ffe3bb");
     // Shallow stepped alabaster lantern leaves the door sightline clear.
     cyl(97, 828, 9.29, 0.44, 0.44, 0.207, bronze);
     cyl(97, 828, 8.66, 0.042, 0.042, 0.66, brushed);
@@ -194,7 +205,7 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
     cyl(x, z, y - 0.048, 0.135, 0.135, 0.02, functional ? neutral : pearl);
   }
 
-  function cable(x, z, y, mountY = 9.47) {
+  function cable(x, z, y, mountY = 9.5) {
     cyl(x, z, mountY - 0.05, 0.14, 0.14, 0.05, bronze);
     beam(x, z, mountY, x, z, y, 0.012, dark);
   }
@@ -266,34 +277,16 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
   ])
     downlight(x, z);
 
-  // Master suite: layered plaster disc with a fine bronze-line reveal and a timber fan.
+  // Primary suite ceiling medallion.
   cyl(694, 356, 9.36, 4.03, 4.03, 0.14, plaster);
   cyl(694, 356, 9.31, 3.88, 3.88, 0.06, warm);
   cyl(694, 356, 9.19, 3.82, 3.82, 0.13, alabaster);
 
   for (const z of [254, 422]) {
-    cable(828, z, 6.51);
-    cyl(828, z, 6.27, 0.095, 0.102, 0.24, brushed);
-    turned(
-      [
-        [0, 0],
-        [0.12, 0.025],
-        [0.263, 0.14],
-        [0.324, 0.3],
-        [0.316, 0.46],
-        [0.24, 0.6],
-        [0.135, 0.71],
-        [0.09, 0.79],
-        [0.09, 0.82],
-        [0, 0.82],
-      ],
-      calcite,
-      828,
-      z,
-      5.46,
-    );
-    hoop(828, z, 5.79, 0.323, 0.013, brushed, Math.PI / 2);
-    light(828, z, 5.25, 9, "#ffdeaf");
+    cable(822, z, 6.12, 9.5);
+    cyl(822, z, 5.91, 0.082, 0.082, 0.225, bronze);
+    flute(822, z, 4.58, 0.212, 1.345, 20);
+    light(822, z, 4.47, 9, "#ffdeaf");
   }
   for (const [x, z] of [
     [620, 241],
@@ -353,12 +346,26 @@ export function fixtures({ THREE, group, box, cyl, ell, beam, mat, light }) {
   box(1008, 685, 9.35, 0.09, 0.025, 5.48, warm);
 
   for (const x of [901, 1061]) {
-    cable(x, 775, 6.42);
-    cyl(x, 775, 6.16, 0.067, 0.067, 0.26, bronze);
-    hoop(x, 775, 5.8, 0.38, 0.043, brushed, 0, 0.28);
-    cyl(x, 775, 5.87, 0.048, 0.06, 0.29, brushed);
-    ell(x, 775, 5.68, 0.43, 0.46, 0.43, pearl);
-    light(x, 775, 5.24, 8, "#ffe6c5");
+    cable(x, 772, 5.69, 9.5);
+    cyl(x, 772, 5.462, 0.078, 0.078, 0.238, brushed);
+    turned(
+      [
+        [0, 0],
+        [0.45, 0],
+        [0.469, 0.039],
+        [0.392, 0.156],
+        [0.184, 0.41],
+        [0.11, 0.461],
+        [0, 0.461],
+      ],
+      bronze,
+      x,
+      772,
+      5.01,
+    );
+    hoop(x, 772, 5.027, 0.465, 0.018, brushed, Math.PI / 2);
+    ell(x, 772, 4.994, 0.631, 0.51, 0.631, calcite);
+    light(x, 772, 4.61, 8, "#ffe6c5");
   }
   for (const [x, z] of [
     [850, 562],

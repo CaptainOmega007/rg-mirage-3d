@@ -16,10 +16,10 @@ const runs = [
   [267, 395, 267, 515, 0.67, -1, 2.2, 1.65, "living"],
   [437, 644, 437, 745, 8.99, 1, 3.5, 2.4, "living", true],
   [32, 779, 32, 853, 8.98, 1, 3.1, 2, "foyer", true],
-  [838, 240, 838, 435, 7.04, 1, 3.4, 2.65, "master"],
+  [836, 269, 836, 407, 4.41, 1, 3.4, 2.65, "master", "headboard"],
   [700, 280, 700, 394, 0.45, -1, 1.65, 0.78, "master"],
-  [291, 288, 291, 477, 5.77, 1, 3.4, 2.35, "sage"],
-  [889, 789, 1074, 789, 4.25, 1, 3.45, 2.5, "guest"],
+  [300, 314, 300, 452, 3.64, 1, 3.4, 2.35, "sage", "headboard"],
+  [889, 789, 1074, 789, 4.25, 1, 3.45, 2.5, "guest", "headboard"],
   [600, 621, 675, 621, 8.96, 1, 3, 1.5, "passage", true],
   [178, 984, 178, 1045, 5.23, -1, 2.4, 1.85, "kitchen"],
   [325, 787, 325, 896, 5.23, -1, 3, 2.35, "kitchen"],
@@ -101,11 +101,12 @@ export function installRuns({ box, mat, rooms }) {
       rot = x !== u ? 0 : Math.PI / 2;
     if (cove === "tray") {
       box(cx, cz, y - 0.15, len + 0.1, 0.15, 0.12, trim, rot);
-    } else if (cove) {
+    } else if (cove === true) {
       box(cx, cz, y - 0.23, len + 0.12, 0.22, 0.52, trim, rot, 0.035);
       box(cx, cz, y - 0.025, len, 0.06, 0.38, wood, rot, 0.012);
     }
-    box(cx, cz, y - 0.01, len, 0.024, cove ? 0.095 : 0.053, strip, rot);
+    // These LEDs are concealed in the joinery. Only their bounced light is visible.
+    if (cove !== "headboard") box(cx, cz, y - 0.01, len, 0.024, cove ? 0.095 : 0.053, strip, rot);
     const poly = rooms.find((r) => r.id === room).poly,
       rx = poly.map((p) => p[0] / 24),
       rz = poly.map((p) => p[1] / 24);
