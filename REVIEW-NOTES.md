@@ -199,3 +199,7 @@ Chromium with software WebGL, touch emulation, Balanced, 360 × 740. No console 
 ## Entry 5 · 2026-12-20 12:46 UTC · Codex
 
 **R5-01 Dining pendants and apartment lighting. Status: Done.** 872caca reserves separate living and dining lights within the existing eight point lights. Secondary fixtures use the two spare lighting texture channels. The central utility lamp now sits on masonry clear of the doorway. Run `node --test lighting.test.mjs` to check all 19 spaces, downlight reach at floor level and independent controls in each mood. Compared the dining and common bathroom views with main lights on and off in software Chromium at phone width. Physical phone performance remains untested.
+
+## Entry 6 · 2026-12-20 17:23 UTC · Codex
+
+**R6-01 Guest collection and artwork. Status: Done.** c92e85d adds a sculpted crest, three new prints, a finned model car, a lunar globe and 13 gallery works. Checked 19 mapped textures and finite geometry after batching. Reviewed mobile-sized Chromium renders in daylight and at night, the shelf close up and the dining pair. The daylight export measures 2215 × 3840. Physical phone performance remains untested.
