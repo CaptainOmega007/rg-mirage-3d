@@ -71,11 +71,7 @@ export function contactPainter() {
 
 // Folded lanceolate leaves. Each blade arches out from a crown, with a
 // raised midrib and a small twist toward the tip. Batched by finish.
-export function borderPlanting(f, length, random) {
-  const greens = [0x253e23, 0x506530, 0x768643, 0x344f2a].map(
-    (color) => new T.MeshStandardMaterial({ color, side: T.DoubleSide, roughness: 0.49 }),
-  );
-  for (const m of greens) m.userData.extraDetail = true;
+export function borderPlanting(f, length, random, greens) {
   for (let i = 0; i < 15; i++) {
     const x = (i / 14 - 0.5) * (length - 0.48);
     const height = 0.66 + random() * 0.88;
@@ -83,12 +79,13 @@ export function borderPlanting(f, length, random) {
       const a = j * 2.4 + random() * 0.5;
       const reach = 0.16 + (0.39 * j) / 7;
       const h = height * (1.08 - 0.048 * j) * (0.86 + random() * 0.28);
-      const blade = new T.PlaneGeometry(1, 1, 2, 5);
+      const blade = new T.PlaneGeometry(1, 1, 4, 8);
       const pos = blade.attributes.position;
       for (let k = 0; k < pos.count; k++) {
         const t = 0.5 - pos.getY(k),
           s = pos.getX(k) * 2;
-        const width = 0.108 * Math.sin(Math.PI * t) ** 0.7;
+        blade.attributes.uv.setY(k, t);
+        const width = (j % 3 ? 0.104 : 0.15) * Math.sin(Math.PI * t) ** 0.7;
         const bend = reach * t ** 1.4;
         const turn = a + 0.24 * t;
         pos.setXYZ(

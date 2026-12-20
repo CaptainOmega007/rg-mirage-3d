@@ -154,7 +154,7 @@ export function parquetFloor(THREE, kind) {
     oak: ["#a98458", "#9b7650", "#b48e62", "#a07d55"],
   }[kind];
   const rnd = makeRandom(kind === "oak" ? 5 : 9),
-    ft = 220,
+    ft = 342,
     sq = Math.round(1.5 * ft),
     pw = sq / 3,
     S = sq * 4;
@@ -174,7 +174,7 @@ export function parquetFloor(THREE, kind) {
     ctx.rect(x, y, w, h);
     ctx.clip();
     const off = rnd() * 40;
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 68; i++) {
       const k = rnd(),
         shade = k > 0.5 ? 255 : 0,
         pos = (horizontal ? h : w) * rnd();
@@ -208,5 +208,7 @@ export function parquetFloor(THREE, kind) {
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 16;
-  return { map, bumpMap: null, period: 6 };
+  const bumpMap=map.clone();
+  bumpMap.colorSpace=THREE.NoColorSpace;
+  return { map, bumpMap, period: 6 };
 }

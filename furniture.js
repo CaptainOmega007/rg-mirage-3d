@@ -1,3 +1,4 @@
+import { foliage } from "./botany.js";
 import { deckLanterns, borderPlanting, contactPainter, placeSettings } from "./details.js";
 import {
   wingEmblemTexture,
@@ -62,9 +63,7 @@ export function furnish({
   const china = mat("#f7f3e9", "ceramic"),
     stone = mat("#ded0b8", "stone"),
     darkStone = mat("#8c8173", "stone");
-  const leaf = mat("#64794c"),
-    leafLight = mat("#859063"),
-    soil = mat("#584836");
+  const soil = mat("#493524", "stone");
   const glass = mat("#c6d5cd", "glass"),
     mirror = mat("#c5d1cd", "metal"),
     black = mat("#202424");
@@ -167,7 +166,12 @@ export function furnish({
         z,
       ];
     }
-    surface(f, 36, 35, point, ivory, true);
+    // Keep the thread scale consistent where the fabric falls over the sides.
+    const weave = (mesh, across, along) => {
+      const uv = mesh.geometry.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * across, uv.getY(i) * along);
+    };
+    weave(surface(f, 56, 48, point, ivory, true), 3.5, 3.2);
     // A folded runner has a raised selvage and an irregular fall at either side.
     const runner = (u, v) => {
       const depthT = 0.57 + 0.29 * v + 0.026 * Math.sin(u * pi * 2 + variation);
@@ -176,7 +180,16 @@ export function furnish({
         0.08 + 0.035 * Math.sin(u * 29 + v * 1.5) + 0.048 * Math.exp(-Math.pow((v - 0.13) * 9, 2));
       return p;
     };
-    surface(f, 40, 10, runner, accent, true);
+    weave(surface(f, 48, 14, runner, accent, true), 3.5, 1);
+    for (const v of [0.078, 0.922]) {
+      const seam = [];
+      for (let i = 0; i <= 36; i++) {
+        const p = runner(i / 36, v);
+        p[1] += 0.004;
+        seam.push(p);
+      }
+      piping(f, seam, 0.006, cord);
+    }
     for (const t of [0.035, 0.965]) {
       const edge = [];
       for (let i = 0; i <= 24; i++) edge.push(runner(i / 24, t));
@@ -189,23 +202,51 @@ export function furnish({
     };
     surface(f, 32, 6, folded, cream, true);
   }
+  const { tree, crown, vine, sprigs, greens, blossom } = foliage({
+    surface,
+    piping,
+    makeSeeded,
+    mat,
+  });
   function pot(f, u, v, y, r, h, m) {
-    f.c(u, v, y, r, r * 0.7, h, m);
-    f.c(u, v, y + h - 0.025, r * 0.84, r * 0.84, 0.03, soil);
-  }
-  function plant(f, u, v, scale = 1, y = 0) {
-    if (y === 0) f.block(u, v, 0.88 * scale, 0.88 * scale);
-    pot(f, u, v, y, 0.47 * scale, 0.8 * scale, stone);
-    const base = y + 0.73 * scale;
-    for (let i = 0; i < 8; i++) {
+    turned(
+      f,
+      u,
+      v,
+      y,
+      [
+        [0, 0],
+        [r * 0.68, 0],
+        [r * 0.75, h * 0.041],
+        [r * 0.83, h * 0.33],
+        [r, h * 0.91],
+        [r, h],
+        [r * 0.91, h],
+        [r * 0.9, h * 0.86],
+      ],
+      m,
+    );
+    f.c(u, v, y + h * 0.862, r * 0.904, r * 0.904, 0.019, soil);
+    for (let i = 0; i < 16; i++) {
       const a = i * 2.4,
-        range = (0.32 + 0.055 * (i % 4)) * scale;
-      const U = u + Math.cos(a) * range,
-        V = v + Math.sin(a) * range,
-        H = base + (1 + 0.13 * (i % 5)) * scale;
-      f.l(u, v, base, U, V, H, 0.023 * scale, leaf);
-      f.e(U, V, H, 0.36 * scale, 0.53 * scale, 0.17 * scale, i % 2 ? leaf : leafLight, a);
+        R = r * (0.26 + (0.5 * ((i * 7) % 13)) / 13);
+      f.e(
+        u + R * Math.cos(a),
+        v + R * Math.sin(a),
+        y + h * 0.862 + 0.02,
+        0.118 * r,
+        0.057 * r,
+        0.087 * r,
+        i % 3 ? walnut : taupe,
+        a,
+      );
     }
+  }
+  function plant(f, u, v, scale = 1) {
+    f.block(u, v, 0.88 * scale, 0.88 * scale);
+    pot(f, u, v, 0.014, 0.47 * scale, 0.8 * scale, stone);
+    tree(f, u, v, 0.014 + 0.69 * scale, scale);
+    contact(f, u, v, 0.024, 1.34 * scale, 1.34 * scale);
   }
   function vase(f, u, v, y, rad = 0.23, h = 0.56, m = china) {
     const clayProfile = [
@@ -235,34 +276,7 @@ export function furnish({
     );
     f.c(u, v, y + h * 0.82, rad * 0.34, rad * 0.33, h * 0.015, slate);
   }
-  function sprigs(f, u, v, y, scale = 1) {
-    for (let stem = 0; stem < 3; stem++) {
-      const reach = (stem - 1) * 0.58,
-        dir = ((stem % 2) - 0.5) * 0.35;
-      const base = [u, y, v],
-        mid = [u + reach * 0.28 * scale, y + 0.44 * scale, v + dir * 0.4 * scale];
-      const tip = [u + reach * scale, y + (1.0 + 0.11 * (stem % 2)) * scale, v + dir * scale];
-      piping(f, [base, mid, tip], 0.014 * scale, walnut);
-      for (let i = 2; i < 8; i++) {
-        const t = i / 8,
-          side = i % 2 ? 1 : -1;
-        const x = u + reach * scale * t * t,
-          z = v + dir * t * scale,
-          h = y + (tip[1] - y) * t;
-        const leafMesh = f.e(
-          x + 0.08 * scale * side,
-          z,
-          h + 0.035 * scale,
-          0.245 * scale,
-          0.034 * scale,
-          0.092 * scale,
-          i % 3 ? leaf : leafLight,
-          side * 0.36,
-        );
-        leafMesh.rotateZ(side * 0.49);
-      }
-    }
-  }
+
   function bookStack(f, u, v, y) {
     f.b(u, v, y, 0.91, 0.075, 0.64, books[1], 0.07, 0.012);
     f.b(u + 0.03, v - 0.02, y + 0.08, 0.84, 0.07, 0.57, books[3], -0.09, 0.012);
@@ -867,79 +881,7 @@ export function furnish({
     vase(foyer, x, z, top, 0.275, 0.639, glaze);
     foyer.c(x, z, top + 0.624, 0.129, 0.128, 0.018, brass);
     foyer.c(x, z, top + 0.642, 0.096, 0.096, 0.002, soil);
-    const rng = makeSeeded(234);
-    const vein = document.createElement("canvas");
-    vein.width = 128;
-    vein.height = 256;
-    const ctx = vein.getContext("2d");
-    const grad = ctx.createLinearGradient(0, 0, 128, 0);
-    for (const [t, c] of [
-      [0, "#7d9143"],
-      [0.46, "#44632b"],
-      [0.5, "#b2bc69"],
-      [0.53, "#758f46"],
-      [1, "#9aa25b"],
-    ])
-      grad.addColorStop(t, c);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 128, 256);
-    ctx.strokeStyle = "#e2d89a44";
-    for (let j = 0; j < 22; j++)
-      for (const s of [-1, 1]) {
-        const y = 12 * j + rng() * 5;
-        ctx.beginPath();
-        ctx.moveTo(64, y);
-        ctx.quadraticCurveTo(64 + s * 28, y - 5, 64 + s * 64, y - 32);
-        ctx.stroke();
-      }
-    const map = new THREE.CanvasTexture(vein);
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 8;
-    const leaves = [0x96ae94, 0xc9cc9b, 0x779580].map(
-      (color) =>
-        new THREE.MeshStandardMaterial({
-          map,
-          color,
-          side: THREE.DoubleSide,
-          roughness: 0.46,
-          bumpMap: map,
-          bumpScale: 0.004,
-        }),
-    );
-    for (const [dx, dz, height] of [
-      [-0.59, 0.05, 0.69],
-      [-0.21, -0.13, 1.13],
-      [0.31, 0.12, 0.94],
-      [0.51, -0.11, 0.55],
-      [-0.13, 0.2, 0.51],
-    ]) {
-      const point = (t) => [x + dx * t * t, top + 0.641 + height * t, z + dz * t];
-      piping(foyer, [point(0), point(0.5), point(1)], 0.009, walnut);
-      for (let i = 0; i < 9; i++) {
-        const [px, py, pz] = point(0.23 + i * 0.095);
-        const a = i * 2.4 + dx * 4,
-          l = 0.188 + rng() * 0.154,
-          r = 0.032 + rng() * 0.024,
-          rise = 0.21 + rng() * 0.68;
-        surface(
-          foyer,
-          4,
-          10,
-          (u, t) => {
-            const s = u * 2 - 1,
-              b = Math.sin(t * pi) ** 0.78;
-            const cross = s * r * b,
-              along = t * l;
-            return [
-              px + along * Math.cos(a) - cross * Math.sin(a),
-              py + along * (rise + 0.32 - 0.51 * t) + b * (0.011 * Math.abs(s) + cross * 0.4),
-              pz + along * Math.sin(a) + cross * Math.cos(a),
-            ];
-          },
-          leaves[i % 3],
-        );
-      }
-    }
+    sprigs(foyer, x, z, top + 0.641, 0.93);
     contact(foyer, -0.88, z, top + 0.002, 0.95, 0.72);
     turned(
       foyer,
@@ -1213,47 +1155,14 @@ export function furnish({
     f.c(u, v, 0.1, 0.5, 0.5, 1.5, walnut);
     f.c(u, v, 1.6, 0.56, 0.56, 0.1, mat("#efe6d4", "stone"));
     const top = 1.7;
-    const lg = new THREE.SphereGeometry(0.5, 10, 6);
-    const lf = (x, y, z, len, rx, ry, rz, m) => {
-      const o = f.mesh(lg, m, x, z, y);
-      o.rotation.order = "YXZ";
-      o.rotation.set(rx, o.rotation.y + ry, rz);
-      o.scale.set(len, len * 0.1, len * 0.72);
-    };
+
     if (side < 0) {
       const t = (i) => ((i * 7919) % 100) / 100;
       f.b(u, v + 0.05, top, 0.62, 0.07, 0.46, mat("#d9cfb9", "linen"), 0.1, 0.01);
       f.b(u, v + 0.05, top + 0.07, 0.56, 0.06, 0.42, mat("#2a3f63", "linen"), -0.08, 0.01);
       const py = top + 0.13;
       f.c(u - 0.02, v + 0.03, py, 0.14, 0.11, 0.24, mat("#efe8d8", "ceramic"));
-      for (let i = 0; i < 22; i++) {
-        const a = t(i) * 6.28,
-          r = 0.03 + t(i + 5) * 0.14;
-        lf(
-          u - 0.02 + Math.cos(a) * r,
-          py + 0.26 + t(i + 9) * 0.26,
-          v + 0.03 + Math.sin(a) * r,
-          0.16 + t(i + 3) * 0.1,
-          (t(i) - 0.5) * 1.2,
-          t(i + 1) * 6.28,
-          t(i + 2) - 0.5,
-          i % 2 ? leaf : leafLight,
-        );
-      }
-      for (const dx of [-0.2, -0.28]) {
-        f.l(u - 0.1, v + 0.1, py + 0.22, u + dx, v + 0.34, py - 0.06, 0.008, leafDark2);
-        for (let k = 0; k < 4; k++)
-          lf(
-            u + dx - 0.02,
-            py - 0.04 - k * 0.0,
-            v + 0.34 + k * 0.0,
-            0.12,
-            1.2,
-            k,
-            0.4 * k,
-            leafDark2,
-          );
-      }
+      crown(f, u - 0.02, v + 0.03, py + 0.24, 0.76);
     } else {
       f.b(u + 0.05, v - 0.05, top, 0.5, 0.05, 0.36, mat("#16161a", "linen"), -0.2, 0.01);
       f.c(u + 0.18, v + 0.16, top, 0.075, 0.075, 0.1, lampBlack);
@@ -1269,24 +1178,20 @@ export function furnish({
           hz = v - 0.02 + rz,
           hy = top + 0.95 + (i % 3) * 0.2;
         f.l(u - 0.1, v - 0.02, top + 0.47, hx, hz, hy, 0.006, mat("#3b2c20"));
-        for (let k = 0; k < 4; k++)
-          f.e(
-            hx - rx * 0.12 * k,
-            hz - rz * 0.12 * k,
-            hy - 0.09 * k,
-            0.07,
-            0.07,
-            0.07,
-            mat(k % 2 ? "#f7e9e4" : "#fff6ee", "linen"),
-          );
-        f.e(hx, hz, hy + 0.005, 0.03, 0.03, 0.03, mat("#e2a24a", "paint"));
+        blossom(f, hx, hz, hy, 0.076);
       }
     }
   }
-  const leafDark2 = mat("#2f6a3a");
+
   function bed(f, w, d, accent, wood, headType) {
     const head = -d / 2;
     f.b(0, 0.1, 0.012, w + 1.31, 0.034, d + 0.67, ivory, 0, 0.015);
+    rounded(f, 0, 0, 0.046, w - 0.58, 0.144, d - 0.55, walnut, 0.034);
+    contact(f, 0, 0.04, 0.05, w + 0.63, d + 0.42);
+    for (const sign of [-1, 1]) {
+      for (const inset of [0.123, 0.173])
+        f.b(0, 0.1 + sign * (d / 2 + 0.331 - inset), 0.046, w + 1.06, 0.004, 0.018, taupe);
+    }
     rounded(f, 0, 0, 0.18, w - 0.33, 0.38, d - 0.3, wood);
     rounded(f, 0, 0, 0.48, w + 0.13, 0.56, d + 0.1, accent, 0.22);
     rounded(f, 0, 0, 0.98, w, 0.63, d - 0.05, cream, 0.28);
@@ -1530,12 +1435,17 @@ export function furnish({
   function wardrobe(f, w, h, finish) {
     const d = 1.92,
       n = Math.ceil(w / 1.75);
+    f.b(0, 0, 0.012, w - 0.135, 0.134, d - 0.095, walnut);
     f.b(0, 0, 0.06, w, h, d, finish);
     f.block(0, 0, w, d);
     for (let i = 0; i < n; i++) {
       const u = (i - (n - 1) / 2) * (w / n);
       f.b(u, d * 0.5, 0.17, w / n - 0.045, h - 0.24, 0.09, finish, 0, 0.034);
-      f.b(u + (w / n) * 0.27, d * 0.5 + 0.072, 3.2, 0.032, 1.72, 0.045, brass);
+      const pull = u + (w / n) * (i % 2 ? -0.32 : 0.32);
+      f.b(pull, d * 0.5 + 0.055, 3.04, 0.119, 2.013, 0.023, walnut);
+      for (const h of [3.23, 4.83])
+        f.l(pull, d * 0.5 + 0.066, h, pull, d * 0.5 + 0.164, h, 0.025, bronze);
+      f.c(pull, d * 0.5 + 0.164, 3.116, 0.023, 0.023, 1.83, brass);
     }
   }
   bed(frame(380, 383, pi / 2), 5.12, 6.48, sage, ash, 1);
@@ -1636,65 +1546,25 @@ export function furnish({
     o.rotation.set(rx, o.rotation.y + ry, rz);
     return o;
   };
-  const leafGeo = new THREE.SphereGeometry(0.5, 12, 8);
-  const leafMats = [mat("#2f6a3a"), mat("#3f8147"), mat("#58a05a"), mat("#7fb36a")];
-  const leafDark = leafMats[0];
-  let seed = 11;
-  const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const addLeaf = (u, v, y, len, rx, ry, rz) => {
-    const o = place(leafGeo, leafMats[Math.floor(rnd() * 4)], u, v, y, rx, ry, rz);
-    o.scale.set(len, len * 0.1, len * 0.72);
-    // Pointed tip: narrow the far end by squeezing the leaf after tilting.
-    return o;
-  };
-  // Pothos: a white ribbed pot, a dense crown of leaves and three long vines draping over the front.
+
   const wallPot = mat("#efe8d8", "ceramic");
   const potU = -2.5,
     potV = 0.34;
   comicWall.c(potU, potV, top, 0.2, 0.15, 0.3, wallPot);
   comicWall.c(potU, potV, top + 0.28, 0.225, 0.2, 0.05, wallPot);
   comicWall.c(potU, potV, top + 0.31, 0.19, 0.19, 0.02, soil);
-  for (let i = 0; i < 34; i++) {
-    const a = rnd() * Math.PI * 2,
-      r = 0.05 + rnd() * 0.2,
-      h = 0.18 + rnd() * 0.36;
-    addLeaf(
-      potU + Math.cos(a) * r,
-      potV + Math.sin(a) * r * 0.8,
-      top + 0.34 + h,
-      0.2 + rnd() * 0.13,
-      (rnd() - 0.5) * 1.2,
-      rnd() * 6.28,
-      (rnd() - 0.5) * 1.1,
+  crown(comicWall, potU, potV, top + 0.334);
+  for (const sign of [-1, 1])
+    vine(
+      comicWall,
+      potU,
+      potV,
+      top + 0.334,
+      potU + sign * 0.105,
+      0.825,
+      top + 0.05,
+      sign > 0 ? 0.91 : 1.37,
     );
-  }
-  const vines = [
-    // [start u, v at the shelf lip, length, sway]
-    [potU - 0.1, 0.8, 1.15, -0.05],
-    [potU + 0.12, 0.82, 0.8, 0.06],
-  ];
-  for (const [vu, vv, len, sway] of vines) {
-    // Stem from the pot rim over the shelf lip, then down the front.
-    comicWall.l(
-      potU + (vu - potU) * 0.4,
-      potV + 0.1,
-      top + 0.36,
-      vu,
-      vv,
-      top + 0.02,
-      0.011,
-      leafDark,
-    );
-    comicWall.l(vu, vv, top + 0.02, vu + sway, vv + 0.04, top - 0.2 - len, 0.011, leafDark);
-    const n = Math.round(len / 0.13) + 2;
-    for (let k = 0; k < n; k++) {
-      const t = k / n,
-        yy = top - 0.04 - t * (len + 0.2),
-        uu = vu + sway * t + (k % 2 ? 0.07 : -0.07),
-        vz = vv + 0.04 + (k % 2 ? 0.03 : -0.01);
-      addLeaf(uu, vz, yy, 0.17 + rnd() * 0.08, 1.2 + rnd() * 0.3, rnd() * 6.28, k % 2 ? 0.7 : -0.7);
-    }
-  }
   // Books: a row of varied spines with gold bands and small title labels, then a flat stack.
   const bookCols = [
     "#1b2748",
@@ -1914,18 +1784,14 @@ export function furnish({
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
-    const rngE = makeSeeded(77);
+
     const put = (geo, m, u, v, y, rx = 0, ry = 0, rz = 0) => {
       const o = w.mesh(geo, m, u, v, y);
       o.rotation.order = "YXZ";
       o.rotation.set(rx, o.rotation.y + ry, rz);
       return o;
     };
-    const leafG = new THREE.SphereGeometry(0.5, 12, 8);
-    const leaf2 = (u, v, y, len, rx, ry, rz) => {
-      const o = put(leafG, leafMats[Math.floor(rngE() * 4)], u, v, y, rx, ry, rz);
-      o.scale.set(len, len * 0.1, len * 0.72);
-    };
+
     // A shelf with its LED line and the wall wash beneath it.
     const shelf = (y, width) => {
       w.b(0, 0.37, y, width, 0.13, 0.74, walnut, 0, 0.03);
@@ -2007,40 +1873,13 @@ export function furnish({
     const potU = -1.3;
     w.c(potU, 0.36, tA, 0.17, 0.13, 0.26, mat("#efe8d8", "ceramic"));
     w.c(potU, 0.36, tA + 0.24, 0.19, 0.17, 0.04, mat("#efe8d8", "ceramic"));
-    for (let i = 0; i < 30; i++) {
-      const a = rngE() * 6.28,
-        r = 0.04 + rngE() * 0.17;
-      leaf2(
-        potU + Math.cos(a) * r,
-        0.36 + Math.sin(a) * r * 0.8,
-        tA + 0.3 + rngE() * 0.34,
-        0.18 + rngE() * 0.12,
-        (rngE() - 0.5) * 1.2,
-        rngE() * 6.28,
-        (rngE() - 0.5) * 1.1,
-      );
-    }
-    for (const [vu, vv, len] of [
-      [-1.74, 0.5, 2.7],
-      [-1.55, 0.62, 1.8],
-      [-1.78, 0.3, 1.2],
-    ]) {
-      w.l(potU - 0.1, 0.36, tA + 0.3, vu, vv, tA - 0.05, 0.01, leafMats[0]);
-      w.l(vu, vv, tA - 0.05, vu - 0.04, vv, tA - 0.05 - len, 0.01, leafMats[0]);
-      const n = Math.round(len / 0.14);
-      for (let k = 0; k < n; k++) {
-        const t = k / n;
-        leaf2(
-          vu - 0.04 * t + (k % 2 ? 0.07 : -0.07),
-          vv + (k % 2 ? 0.03 : -0.02),
-          tA - 0.12 - t * len,
-          0.17 + rngE() * 0.08,
-          1.2 + rngE() * 0.3,
-          rngE() * 6.28,
-          k % 2 ? 0.7 : -0.7,
-        );
-      }
-    }
+    crown(w, potU, 0.36, tA + 0.28);
+    for (const [x, z, len] of [
+      [-1.74, 0.52, 2.7],
+      [-1.58, 0.82, 1.8],
+      [-1.77, 0.27, 1.2],
+    ])
+      vine(w, potU, 0.36, tA + 0.28, x, z, tA + 0.024, len);
     // Books and a flat stack, then the black and gold globe.
     const endBooks = books(-0.9, 0.4, tA, 7, 5);
     w.b(endBooks + 0.14, 0.4, tA, 0.09, 0.78, 0.4, mat("#7a3a22", "linen"), 0, 0.01).rotation.z =
@@ -2193,40 +2032,62 @@ export function furnish({
     // Small round plant.
     const pU = 1.2;
     w.c(pU, 0.38, tC, 0.13, 0.1, 0.2, mat("#efe8d8", "ceramic"));
-    for (let i = 0; i < 20; i++) {
-      const a = rngE() * 6.28,
-        r = 0.02 + rngE() * 0.12;
-      leaf2(
-        pU + Math.cos(a) * r,
-        0.38 + Math.sin(a) * r,
-        tC + 0.22 + rngE() * 0.22,
-        0.17 + rngE() * 0.1,
-        (rngE() - 0.5) * 1.2,
-        rngE() * 6.28,
-        (rngE() - 0.5) * 1.1,
-      );
-    }
+    crown(w, pU, 0.38, tC + 0.2, 0.68);
     w.block(0, 0.37, 3.6, 0.75);
     light(...w.p(0, 1.4), 5.4, 12, "#ffd2a0");
   }
   light(...comicWall.p(0, 1.3), 7.2, 10, "#ffcf9a");
   light(...comicWall.p(1.4, 1.2), 5.8, 8, "#ffe3bd");
-  // Narrow wall-mounted dressing consoles keep the bedside paths open.
-  for (const [x, z, a, w] of [
-    [542, 360, -pi / 2, 3.52],
-    [568, 352, pi / 2, 4.1],
-  ]) {
-    const f = frame(x, z, a);
-    rounded(f, 0, 0.22, 2.45, w, 0.5, 0.66, oak, 0.07);
-    f.b(0, 0.04, 3.12, w * 0.56, 2.67, 0.08, brass, 0, 0.04);
-    f.b(0, 0.094, 3.18, w * 0.56 - 0.1, 2.55, 0.03, mirror, 0, 0.014);
-    f.mesh(
-      new THREE.PlaneGeometry(w * 0.56 - 0.13, 2.52),
-      mirror,
-      0,
-      0.11,
-      4.455,
-    ).userData.mirrorFace = true;
+  // Mount on opposite finished faces of the shared 0.30 ft wall.
+  const partition = 565,
+    face = 0.15 * ft;
+  for (const side of [-1, 1]) {
+    const isSage = side === -1,
+      w = isSage ? 3.52 : 4.1;
+    const f = frame(partition + side * face, isSage ? 360 : 352, (side * pi) / 2);
+    const grain = isSage ? ash : timber,
+      trim = isSage ? oak : walnut;
+    const width = w * 0.62;
+    f.b(0, 0.047, 2.48, w - 0.04, 4.57, 0.1, trim);
+    slab(f, 0, 0.114, 2.89, w - 0.18, 4.07, 0.082, travertine);
+    for (const sign of [-1, 1]) {
+      const u = sign * (w / 2 - 0.182);
+      // Floor-bearing cheeks with brass shoes set forward of the skirting.
+      f.b(u, 0.536, 0.012, 0.166, 0.086, 0.887, bronze);
+      rounded(f, u, 0.536, 0.098, 0.149, 2.158, 0.866, grain, 0.022);
+      for (let k = -2; k <= 2; k++) f.b(u + k * 0.027, 0.97, 0.118, 0.013, 2.117, 0.019, trim);
+      f.b(sign * (w / 2 - 0.044), 0.103, 2.957, 0.024, 4.07, 0.028, brass);
+      const lamp = sign * (width / 2 + 0.246);
+      f.b(lamp, 0.192, 4.16, 0.143, 1.65, 0.102, bronze, 0, 0.018);
+      f.c(lamp, 0.284, 4.25, 0.066, 0.066, 1.47, tubeGlow);
+      for (const y of [4.18, 5.72]) f.c(lamp, 0.284, y, 0.075, 0.075, 0.073, brass);
+    }
+    rounded(f, 0, 0.512, 2.241, w, 0.488, 1.022, trim, 0.03);
+    for (const sign of [-1, 1]) {
+      rounded(f, sign * w * 0.243, 1.027, 2.28, w * 0.48, 0.407, 0.062, grain, 0.019);
+      f.b(sign * w * 0.243, 1.084, 2.532, 0.476, 0.033, 0.07, brass, 0, 0.009);
+    }
+    slab(f, 0, 0.547, 2.729, w + 0.061, 0.106, 1.095, travertine, true);
+    f.b(0, 0.182, 3.107, width + 0.097, 3.471, 0.066, brass, 0, 0.028);
+    const glass = new THREE.MeshStandardMaterial({
+      color: 0xbec5bc,
+      metalness: 0.78,
+      roughness: 0.24,
+    });
+    f.mesh(new THREE.PlaneGeometry(width, 3.38), glass, 0, 0.224, 4.843).userData.mirrorFace = true;
+    f.c(-0.856, 0.618, 2.835, 0.306, 0.286, 0.042, bronze);
+    for (const [u, h] of [
+      [-0.962, 0.263],
+      [-0.73, 0.188],
+    ]) {
+      rounded(f, u, 0.598, 2.877, 0.179, h, 0.146, isSage ? sage : smoked, 0.022);
+      f.c(u, 0.598, 2.877 + h, 0.042, 0.042, 0.078, brass);
+      f.b(u, 0.675, 2.936, 0.099, 0.089, 0.008, cream);
+    }
+    vase(f, 1.14, 0.526, 2.835, 0.186, 0.433, china);
+    sprigs(f, 1.14, 0.526, 3.207, 0.556);
+    contact(f, 0, 0.514, 0.023, w + 0.32, 1.29);
+    f.block(0, 0.547, w + 0.061, 1.095);
   }
   // Kitchen frames retain the plan coordinates, including the return at the
   // utility door. Heights are referenced to the finished floor.
@@ -2961,8 +2822,7 @@ export function furnish({
       transparent: true,
       opacity: 0.4,
     });
-    const bloom = mat("#fff6ee", "linen"),
-      twig = mat("#4a3a2a");
+    const twig = mat("#4a3a2a");
     const lamp = new THREE.MeshStandardMaterial({
       color: 0xfff0d6,
       emissive: 0xffcf8f,
@@ -2992,44 +2852,7 @@ export function furnish({
       sh.quadraticCurveTo(x, y, x + r, y);
       return new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 16 });
     };
-    const lg = new THREE.SphereGeometry(0.5, 12, 8);
-    const lf = (u, v, y, len, rx, ry, rz, m) => {
-      const o = F.mesh(lg, m, u, v, y);
-      o.rotation.order = "YXZ";
-      o.rotation.set(rx, o.rotation.y + ry, rz);
-      o.scale.set(len, len * 0.1, len * 0.72);
-    };
-    const r2 = (i) => ((i * 9301 + 49297) % 233280) / 233280;
-    const bush = (u, v, y, n, spread, h) => {
-      for (let i = 0; i < n; i++) {
-        const a = r2(i + u * 7) * 6.28,
-          r = 0.02 + r2(i + 3) * spread;
-        lf(
-          u + Math.cos(a) * r,
-          v + Math.sin(a) * r * 0.8,
-          y + r2(i + 7) * h,
-          0.2 + r2(i + 11) * 0.12,
-          (r2(i + 2) - 0.5) * 1.2,
-          r2(i + 5) * 6.28,
-          r2(i + 9) - 0.5,
-          i % 2 ? leaf : leafLight,
-        );
-      }
-    };
-    const vine = (u, v, yTop, len) => {
-      F.l(u, v, yTop, u, v, yTop - len, 0.01, leaf);
-      for (let k = 0; k < Math.round(len / 0.16); k++)
-        lf(
-          u + (k % 2 ? 0.08 : -0.08),
-          v + 0.02,
-          yTop - 0.1 - k * 0.16,
-          0.2,
-          1.2,
-          k,
-          k % 2 ? 0.7 : -0.7,
-          k % 2 ? leaf : leafLight,
-        );
-    };
+
     // Cove light at the ceiling and a soft wash down the cream wall.
     F.b(5.1, 0.04, 9.3, 10.2, 0.03, 0.04, glowLine);
     F.b(5.1, 0.02, 7.6, 10.4, 1.8, 0.002, addMat(0.5));
@@ -3041,12 +2864,17 @@ export function furnish({
     F.mesh(rr(1.76, 4.46, 0.42, 0.03), brass, mu, 0.06, 5.35);
     F.mesh(rr(1.7, 4.4, 0.4, 0.03), glassMir, mu, 0.075, 5.35).userData.mirrorFace = true;
 
-    // --- floating dresser with underglow ---
+    // --- supported dresser with underglow ---
     const dep = 1.05,
       dy = 2.05;
     rounded(F, mu, 0.03 + dep / 2, dy, 3.0, 0.66, dep, wood, 0.1);
-    F.b(mu, 0.03 + dep + 0.002, dy + 0.06, 1.42, 0.5, 0.02, woodDark);
-    F.b(mu - 1.5 + 0.12 + 0.74, 0.03 + dep + 0.002, dy + 0.06, 1.42, 0.5, 0.02, woodDark);
+    for (const sign of [-1, 1]) {
+      F.b(mu + sign * 0.73, 1.091, dy + 0.063, 1.429, 0.506, 0.046, woodDark, 0, 0.013);
+      F.b(mu + sign * 0.73, 1.133, dy + 0.4, 0.49, 0.029, 0.058, brass);
+      F.b(mu + sign * 1.32, 0.533, 0.012, 0.094, 2.038, 0.85, wood);
+      F.b(mu + sign * 1.32, 0.533, 0.012, 0.101, 0.096, 0.863, bronze);
+    }
+
     F.b(mu, 0.03 + dep / 2, dy - 0.03, 2.8, 0.02, dep - 0.2, glowLine);
     F.b(mu, 0.012, 0.85, 4.0, 1.15, 0.002, addMat(0.75));
     const dTop = dy + 0.66;
@@ -3066,7 +2894,7 @@ export function furnish({
         tv = 0.5 + Math.sin(a) * 0.1;
       const ty = dTop + 1.0 + (i % 3) * 0.2;
       F.l(mu - 1.15, 0.5, dTop + 0.35, tu, tv, ty, 0.006, twig);
-      F.e(tu, tv, ty, 0.09, 0.09, 0.09, bloom);
+      blossom(F, tu, tv, ty, 0.084);
     }
     F.c(mu + 1.0, 0.5, dTop, 0.1, 0.1, 0.04, brass);
     F.c(mu + 1.0, 0.5, dTop + 0.04, 0.035, 0.035, 0.36, brass);
@@ -3096,11 +2924,16 @@ export function furnish({
     pouf.scale.set(0.86, 0.98, 0.86);
     F.block(pu, pv, 1.45, 1.45);
     F.block(mu, 0.55, 3.0, 1.1);
-    // Pothos trailing down the wall edge.
-    vine(0.18, 0.1, 9.4, 4.4);
-    vine(0.38, 0.1, 9.4, 2.4);
-    vine(0.1, 0.1, 9.4, 3.2);
-
+    // A wall bracket supports the trailing planter above the mirror.
+    F.b(0.371, 0.235, 8.456, 0.658, 0.072, 0.465, wood);
+    pot(F, 0.371, 0.235, 8.528, 0.209, 0.317, china);
+    crown(F, 0.371, 0.235, 8.82, 0.85);
+    for (const [x, len] of [
+      [0.174, 3.48],
+      [0.37, 2.1],
+      [0.551, 2.82],
+    ])
+      vine(F, 0.371, 0.235, 8.823, x, 0.526, 8.565, len);
     // --- two short lit shelves ---
     const su = 4.95;
     for (const y of [5.75, 4.35]) {
@@ -3111,13 +2944,13 @@ export function furnish({
     const t1 = 5.85,
       t2 = 4.45;
     F.c(su - 0.85, 0.31, t1, 0.17, 0.13, 0.28, clay);
-    bush(su - 0.85, 0.31, t1 + 0.3, 30, 0.2, 0.36);
+    crown(F, su - 0.85, 0.31, t1 + 0.28, 0.83);
     for (let k = 0; k < 6; k++)
       F.b(su - 0.15 + k * 0.1, 0.3, t1, 0.085, 0.5 + 0.06 * (k % 3), 0.34, books[k % 5]);
     F.c(su + 0.75, 0.3, t1, 0.12, 0.11, 0.3, amber);
     F.e(su + 0.75, 0.3, t1 + 0.14, 0.1, 0.12, 0.1, mat("#ffcf8f", "glow"));
     halo(F, su + 0.75, 0.3, t1 + 0.16, 1.1);
-    vine(su - 1.0, 0.45, t1 - 0.02, 1.5);
+    vine(F, su - 0.85, 0.31, t1 + 0.28, su - 1.05, 0.702, t1 + 0.031, 1.5);
     for (let k = 0; k < 5; k++)
       F.b(su - 0.85 + k * 0.1, 0.3, t2, 0.085, 0.45 + 0.07 * (k % 3), 0.34, books[(k + 2) % 5]);
     // Globe on a stand and a chess knight.
@@ -3165,14 +2998,7 @@ export function furnish({
     const cT = cy + 1.2;
     F.c(cu + 1.2, 0.5, cT, 0.1, 0.08, 0.3, china);
     F.c(cu + 1.2, 0.5, cT + 0.3, 0.05, 0.08, 0.16, china);
-    for (let i = 0; i < 4; i++) {
-      const a = i * 1.7,
-        tu = cu + 1.2 + Math.cos(a) * 0.2,
-        tv = 0.5 + Math.sin(a) * 0.1;
-      F.l(cu + 1.2, 0.5, cT + 0.46, tu, tv, cT + 0.95 + (i % 2) * 0.2, 0.005, twig);
-      lf(tu, tv, cT + 0.95 + (i % 2) * 0.2, 0.16, 0.2, a, 0.4, i % 2 ? leaf : leafLight);
-    }
-    bush(cu + 1.2, 0.5, cT + 0.5, 14, 0.14, 0.4);
+    sprigs(F, cu + 1.2, 0.5, cT + 0.46, 0.606);
     F.c(cu + 0.55, 0.5, cT, 0.1, 0.09, 0.2, amber);
     F.e(cu + 0.55, 0.5, cT + 0.1, 0.07, 0.1, 0.07, mat("#ffcf8f", "glow"));
     halo(F, cu + 0.55, 0.5, cT + 0.12, 0.9);
@@ -3288,46 +3114,12 @@ export function furnish({
     // Pothos with a vine trailing down the shelf end.
     const px = -0.55;
     S.c(px, 0.4, top1, 0.17, 0.13, 0.26, china);
-    const lg = new THREE.SphereGeometry(0.5, 10, 6);
-    const lf2 = (u, vv, y, len, rx, ry, rz, m) => {
-      const o = S.mesh(lg, m, u, vv, y);
-      o.rotation.order = "YXZ";
-      o.rotation.set(rx, o.rotation.y + ry, rz);
-      o.scale.set(len, len * 0.1, len * 0.72);
-    };
-    const r2 = (i) => ((i * 9301 + 49297) % 233280) / 233280;
-    for (let i = 0; i < 26; i++) {
-      const a = r2(i) * 6.28,
-        r = 0.03 + r2(i + 3) * 0.18;
-      lf2(
-        px + Math.cos(a) * r,
-        0.4 + Math.sin(a) * r * 0.8,
-        top1 + 0.3 + r2(i + 7) * 0.32,
-        0.2 + r2(i + 11) * 0.12,
-        (r2(i + 2) - 0.5) * 1.2,
-        r2(i + 5) * 6.28,
-        r2(i + 9) - 0.5,
-        i % 2 ? leaf : leafLight,
-      );
-    }
-    for (const [vu, vv, len] of [
-      [px - 0.35, 0.55, 1.5],
-      [px - 0.2, 0.65, 0.9],
-    ]) {
-      S.l(px, 0.4, top1 + 0.3, vu, vv, top1 - 0.03, 0.009, leaf);
-      S.l(vu, vv, top1 - 0.03, vu, vv, top1 - 0.03 - len, 0.009, leaf);
-      for (let k = 0; k < Math.round(len / 0.14); k++)
-        lf2(
-          vu + (k % 2 ? 0.07 : -0.07),
-          vv + 0.02,
-          top1 - 0.1 - k * 0.14,
-          0.17,
-          1.2,
-          k,
-          k % 2 ? 0.7 : -0.7,
-          k % 2 ? leaf : leafLight,
-        );
-    }
+    crown(S, px, 0.4, top1 + 0.26, 0.82);
+    for (const [u, len] of [
+      [px - 0.35, 1.48],
+      [px - 0.174, 0.928],
+    ])
+      vine(S, px, 0.4, top1 + 0.26, u, 0.775, top1 + 0.02, len);
     // Reed diffuser, framed mountain print.
     S.c(0.35, 0.4, top1, 0.05, 0.06, 0.24, lampBlack);
     for (let i = 0; i < 5; i++)
@@ -3423,33 +3215,7 @@ export function furnish({
   readingLamp(40, 602, 5.54);
   readingLamp(430, 752, 5.54);
   plant(frame(428, 636), 0, 0, 1.15);
-  const ficus = frame(262, 377);
-  ficus.block(0, 0, 0.88 * 1.1, 0.88 * 1.1);
-  pot(ficus, 0, 0, 0, 0.517, 0.88, stone);
-  const green = leaf.clone();
-  green.side = THREE.DoubleSide;
-  for (let j = 0; j < 18; j++) {
-    const a = j * 2.4,
-      x = 0.37 * Math.sin(a),
-      z = 0.37 * Math.cos(a),
-      y = 0.98 + j * 0.117;
-    ficus.l(0, 0, 0.82, x, z, y, 0.014, walnut);
-    surface(
-      ficus,
-      6,
-      14,
-      (u, t) => {
-        const w = (u - 0.5) * 0.39 * Math.sin(t * pi) ** 0.71;
-        return [
-          x * (1 + t) + w * Math.cos(a),
-          y + 0.36 * Math.sin(2.6 * t) - 0.34 * Math.abs(w),
-          z * (1 + t) - w * Math.sin(a),
-        ];
-      },
-      green,
-    );
-  }
-
+  plant(frame(262, 377), 0, 0, 1.1);
   // ---- Balconies: warm teak, woven rugs, slatted screens, lanterns, planters ----
   const weave = mat("#c9b08a", "linen"),
     weaveBand = mat("#8a5a3a", "linen"),
@@ -3491,20 +3257,16 @@ export function furnish({
     f.c(u, v, 1.02, 0.22, 0.05, 0.1, brass);
     light(...f.p(u, v), 0.9, 5, "#ffcf8a");
   }
-  function planter(f, u, v, len, lush = false) {
-    f.b(u, v, 0.03, len, 0.75, 0.6, planterStone, 0, 0.04);
+  function planter(f, u, v, len) {
+    f.b(u, v, 0.012, len, 0.77, 0.6, planterStone, 0, 0.04);
     f.block(u, v, len, 0.6);
     f.b(u, v, 0.77, len - 0.08, 0.04, 0.5, soil);
-    if (lush) return borderPlanting(f, len, makeSeeded(728));
-    const n = Math.floor(len / 0.5);
-    for (let i = 0; i < n; i++) {
-      const x = u - len / 2 + 0.3 + i * ((len - 0.6) / Math.max(1, n - 1));
-      f.e(x, v, 1.15 + 0.15 * (i % 3), 0.42, 0.55 + 0.12 * (i % 3), 0.38, i % 2 ? leaf : leafLight);
-      f.e(x + 0.1, v + 0.06, 1.0, 0.3, 0.38, 0.28, i % 2 ? leafLight : leaf);
-    }
+    for (const sign of [-1, 1]) f.b(0, sign * 0.301, 0.69, len, 0.034, 0.015, bronze);
+    borderPlanting(f, len, makeSeeded(728 + Math.round(len * 100)), greens);
   }
-  function ropeChair(f, side) {
-    const q = frame(...f.p(side * 1.22, 0), side * 0.4);
+  function ropeChair(f, side, angle = 0, cushionFinish = ivory) {
+    const q = frame(...f.p(side * 1.22, 0), angle + side * 0.4);
+    if (angle || !side) contact(q, 0, 0, 0.064, 2.1, 1.99);
     for (const i of [-1, 1])
       for (const j of [-1, 1]) {
         q.l(i * 0.73, j * 0.67, 0.058, i * 0.6, j * 0.5, 1.16, 0.062, oak);
@@ -3512,7 +3274,7 @@ export function furnish({
       }
     rounded(q, 0, 0, 1.07, 1.66, 0.18, 1.59, oak, 0.082);
     upholstered(q, 0, 0.042, 1.415, 1.58, 0.418, 1.47, velvet);
-    scatter(q, 0, -0.458, 2.063, 1.392, 1.04, 0.392, ivory, 0, -0.173);
+    scatter(q, 0, -0.458, 2.063, 1.392, 1.04, 0.392, cushionFinish, 0, -0.173);
     const rail = (t, h) => {
       const a = (t - 0.5) * 4.36;
       return [
@@ -3547,8 +3309,8 @@ export function furnish({
   function terrace(x, z, angle, scale = 1, woven = false) {
     const f = frame(x, z, angle);
     if (woven) {
-      ropeChair(f, -1);
-      ropeChair(f, 1);
+      ropeChair(f, -1, angle, angle ? moss : ivory);
+      ropeChair(f, 1, angle, angle ? saddle : ivory);
     } else {
       chair(f, -1.22, 0, -0.4, ivory);
       chair(f, 1.22, 0, 0.4, taupe);
@@ -3591,45 +3353,41 @@ export function furnish({
       f.c(0, 0.76, 1.16, 0.54, 0.5, 0.1, stone);
     }
     vase(f, 0, 0.76, 1.26, 0.14, 0.27, clay);
-    if (!woven) plant(f, -2.28, -0.9, scale);
-    else {
-      f.block(-2.28, -0.9, 0.88 * scale, 0.88 * scale);
-      pot(f, -2.28, -0.9, 0, 0.47 * scale, 0.8 * scale, stone);
-      const foliage = [leaf.clone(), leafLight.clone(), mat("#334828").clone()];
-      for (const m of foliage) m.side = THREE.DoubleSide;
-      for (let i = 0; i < 16; i++) {
-        const a = i * 2.4,
-          r = 0.16 + 0.024 * i,
-          height = 2.98 - 0.097 * i;
-        const x = -2.28 + r * Math.cos(a),
-          z = -0.9 + r * Math.sin(a);
-        f.l(-2.28, -0.9, 0.89, x, z, height, 0.014, leaf);
-        surface(
-          f,
-          6,
-          14,
-          (u, t) => {
-            const width = (2 * u - 1) * 0.205 * Math.sin(pi * t) ** 0.72;
-            const reach = t * (0.41 + 0.02 * i);
-            return [
-              x + reach * Math.cos(a) - width * Math.sin(a),
-              height + 0.74 * t - 0.58 * t * t + 0.32 * Math.sin(pi * t) - 0.4 * Math.abs(width),
-              z + reach * Math.sin(a) + width * Math.cos(a),
-            ];
-          },
-          foliage[i % 3],
-        );
-      }
-    }
+    plant(f, angle ? -3.04 : -2.65, angle ? -0.025 : -0.389, scale);
   }
   terrace(168, 264, 0, 1.22, true);
-  terrace(631, 109, pi, 1.0);
-  const sageBalcony = frame(458, 163, pi / 2);
-  chair(sageBalcony, 0, 0, -0.15, sage);
-  plant(sageBalcony, -1.32, -1.0, 0.93);
-  const eastBalcony = frame(1121, 439, pi);
-  chair(eastBalcony, 0, 0, -0.43, taupe);
-  plant(eastBalcony, -0.89, 0.1, 0.74);
+  terrace(631, 109, pi, 1, true);
+  ropeChair(frame(451, 157), 0, 1.92, sage);
+  ropeChair(frame(1120, 461), 0, -1.04, mat("#37546b", "linen"));
+  // Small stone drinks tables set beside the chairs, clear of the sliders.
+  for (const [x, z] of [
+    [484, 119],
+    [1074, 435],
+  ]) {
+    const f = frame(x, z);
+    f.c(0, 0, 0.014, 0.38, 0.4, 0.081, bronze);
+    f.c(0, 0, 0.095, 0.139, 0.257, 1.16, timber);
+    for (let i = 0; i < 18; i++) {
+      const a = (i * pi) / 9;
+      f.l(
+        Math.sin(a) * 0.256,
+        Math.cos(a) * 0.256,
+        0.097,
+        Math.sin(a) * 0.139,
+        Math.cos(a) * 0.139,
+        1.25,
+        0.014,
+        oak,
+      );
+    }
+    f.c(0, 0, 1.255, 0.495, 0.475, 0.085, travertine);
+    f.c(0, 0, 1.34, 0.218, 0.207, 0.02, brass);
+    f.c(0, 0, 1.36, 0.129, 0.105, 0.191, china);
+    f.c(0, 0, 1.551, 0.103, 0.103, 0.003, walnut);
+    f.mesh(new THREE.TorusGeometry(0.071, 0.014, 6, 20), china, 0.144, 0, 1.461);
+    contact(f, 0, 0, 0.064, 1.07, 1.07);
+    f.block(0, 0, 0.95, 0.95);
+  }
   // Living balcony
   const screen = frame(279.5, 276, -pi / 2);
   for (const y of [0.37, 3.55, 6.63]) screen.b(0, 0, y, 5.59, 0.094, 0.084, bronze);
@@ -3641,7 +3399,7 @@ export function furnish({
     for (const y of [3.65, 5.07]) screen.c(u, 0.362, y, 0.119, 0.119, 0.096, bronze);
   }
   balconyRug(frame(168, 268), 6.6, 4.4);
-  planter(frame(170, 207, 0), 0, 0, 6.4, true);
+  planter(frame(170, 207, 0), 0, 0, 6.4);
   const patio = frame(168, 264);
   contact(patio, 0, 0.76, 0.065, 1.42, 1.34);
   for (const side of [-1, 1]) {
@@ -3666,7 +3424,7 @@ export function furnish({
   // Sage bedroom balcony
   balconyRug(frame(458, 160), 4.4, 3.4);
   planter(frame(470, 61, 0), 0, 0, 4.6);
-  lantern(frame(512, 215), 0, 0);
+  lantern(frame(514, 79), 0, 0);
   lantern(frame(430, 215), 0, 0);
   // Primary bedroom balcony
   balconyRug(frame(631, 112), 6.2, 3.6);
@@ -3689,6 +3447,7 @@ export function furnish({
   utility.b(0, 0, 2.57, 2.66, 0.12, 1.04, stone);
   utility.block(0, 0, 2.61, 0.99);
   pot(utility, 0.61, 0, 2.69, 0.21, 0.31, clay);
+  crown(utility, 0.61, 0, 2.976);
   plant(frame(432, 1044), 0, 0, 0.79);
   // Select architectural switches and skirting-level outlets at occupied walls.
   for (const [x, z, a] of [
